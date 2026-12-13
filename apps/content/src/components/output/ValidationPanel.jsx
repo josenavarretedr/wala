@@ -1,5 +1,6 @@
 import React from 'react';
 import { useConfiguratorStore } from '../../store/configuratorStore';
+import { isYapScript } from '../../utils/yapHelpers';
 import { ShieldCheck, ShieldAlert, AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 export default function ValidationPanel() {
@@ -8,6 +9,7 @@ export default function ValidationPanel() {
   if (!generatedScript || !validationResults) return null;
 
   const { isValid, errors, warnings } = validationResults;
+  const isYap = isYapScript(generatedScript);
 
   return (
     <div className={`p-5 rounded-2xl border backdrop-blur-md transition-all duration-300 ${
@@ -22,7 +24,9 @@ export default function ValidationPanel() {
           <ShieldAlert className="text-rose-600 dark:text-rose-400" size={20} />
         )}
         <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
-          Autenticación y Validación Metodológica V10
+          {isYap
+            ? 'Autenticación y Validación Yap V11'
+            : 'Autenticación y Validación Metodológica V10'}
         </h3>
       </div>
 
@@ -66,7 +70,9 @@ export default function ValidationPanel() {
           <div className="flex items-center gap-2 p-3 bg-emerald-100/60 rounded-xl border border-emerald-200 text-emerald-800 dark:bg-emerald-500/5 dark:border-emerald-500/10 dark:text-emerald-400">
             <CheckCircle2 size={16} className="flex-shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span className="text-xs font-semibold">
-              El guión cumple con el 100% de las restricciones de la arquitectura V10 y metodología Hormozi.
+              {isYap
+                ? 'El Yap cumple con las reglas de oralidad, duración y separación de canales V11.'
+                : 'El guión cumple con el 100% de las restricciones de la arquitectura V10 y metodología Hormozi.'}
             </span>
           </div>
         )}

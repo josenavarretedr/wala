@@ -1,3 +1,10 @@
+import respaldoMesun from '@/assets/landing/respaldo-mesun.webp';
+import respaldoCampo from '@/assets/landing/respaldo-campo.webp';
+import respaldoWala from '@/assets/landing/respaldo-wala.webp';
+import joseAvatar from '@/assets/landing/jose-avatar.webp';
+import joseOitCredencial from '@/assets/diagnostico/jose-oit-credencial.webp';
+import acompanamientoSalon from '@/assets/diagnostico/acompanamiento-salon.webp';
+
 const landingImages = import.meta.glob('@/assets/landing/*.{webp,png,jpg,jpeg}', {
   eager: true,
   import: 'default',
@@ -10,16 +17,14 @@ const resolveLandingAsset = (filename) => {
   return matchKey ? landingImages[matchKey] : null;
 };
 
-// TODO: Subir imágenes reales en apps/web/src/assets/landing/ con estos nombres exactos:
-export const LANDING_ASSET_PATHS = {
-  joseOperador: 'apps/web/src/assets/landing/jose-operador.webp',
-  appCaja: 'apps/web/src/assets/landing/app-caja.webp',
-  appGastos: 'apps/web/src/assets/landing/app-gastos.webp',
-  appReporte: 'apps/web/src/assets/landing/app-reporte.webp',
-};
-
 export const LANDING_ASSETS = {
-  joseOperador: resolveLandingAsset('jose-operador.webp'),
+  respaldoMesun,
+  respaldoCampo,
+  respaldoWala,
+  joseAvatar,
+  joseOitCredencial,
+  acompanamientoSalon,
+  // Capturas opcionales de la app para Hero / Funcionalidades (usan fallback editorial si aún no existen)
   appCaja: resolveLandingAsset('app-caja.webp'),
   appGastos: resolveLandingAsset('app-gastos.webp'),
   appReporte: resolveLandingAsset('app-reporte.webp'),

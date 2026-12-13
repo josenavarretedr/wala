@@ -147,3 +147,44 @@ export function getPromptMaestro() {
 export function getRutasMaestras() {
   return promptFiles['/src/assets/prompts/RutasWala_v3.md'] || '';
 }
+
+export function getPromptYap() {
+  return promptFiles['/src/assets/prompts/PromptYap_V11.md'] || '';
+}
+
+/**
+ * Elige al azar una combinación válida de Área, Indicador y Nivel desde los bancos cargados.
+ * Evita repetir la combinación actualmente seleccionada cuando existen otras opciones.
+ */
+export function getRandomBancoSelection(current = {}) {
+  const bancos = getAllBancos();
+  const combinaciones = [];
+
+  for (const [areaKey, banco] of Object.entries(bancos)) {
+    const indicadores = banco?.indicadores || [];
+    for (const indicador of indicadores) {
+      const nivelKeys = Object.keys(indicador?.niveles || {});
+      for (const nivelKey of nivelKeys) {
+        combinaciones.push({
+          area: String(areaKey),
+          areaNombre: banco.area || '',
+          indicador: indicador.id,
+          indicadorNombre: indicador.nombre || '',
+          nivel: nivelKey
+        });
+      }
+    }
+  }
+
+  if (combinaciones.length === 0) return null;
+
+  const alternativas = combinaciones.filter(
+    (c) =>
+      c.area !== current.area ||
+      c.indicador !== current.indicador ||
+      c.nivel !== current.nivel
+  );
+
+  const pool = alternativas.length > 0 ? alternativas : combinaciones;
+  return pool[Math.floor(Math.random() * pool.length)];
+}

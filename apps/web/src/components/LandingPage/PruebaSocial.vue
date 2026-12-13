@@ -2,152 +2,220 @@
   <section
     v-if="SHOW_CASES_SECTION && activeCases.length > 0"
     id="testimonials-section"
-    class="py-20 md:py-28 px-4 bg-transparent relative overflow-hidden font-display"
+    class="scroll-mt-16 bg-dot-grid border-b border-wala-divider py-14 md:py-24 px-4 md:px-6"
   >
-    <div
-      class="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden -z-10"
-    >
-      <div
-        class="absolute top-1/4 left-1/4 w-96 h-96 bg-orange-50 rounded-full filter blur-3xl opacity-15"
-      ></div>
-      <div
-        class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-slate-100 rounded-full filter blur-3xl opacity-25"
-      ></div>
-    </div>
-
-    <div class="max-w-4xl mx-auto text-center">
-      <div class="space-y-4 mb-14">
-        <span
-          class="inline-block px-4 py-1.5 bg-orange-50 border border-orange-100 text-[#E35336] text-xs font-bold uppercase tracking-wider rounded-full"
-        >
+    <div class="max-w-4xl mx-auto">
+      <div class="text-center space-y-4 mb-12">
+        <EditorialEyebrow tone="alert">
           Prueba Social
-        </span>
+        </EditorialEyebrow>
         <h2
-          class="text-3xl sm:text-4xl md:text-5xl text-gray-900 font-extrabold leading-tight max-w-2xl mx-auto"
+          class="font-display font-extrabold text-3xl md:text-5xl text-wala-ink leading-[1.1] tracking-[-0.02em] max-w-2xl mx-auto [text-wrap:balance]"
         >
           Lo que dicen los emprendedores que
-          <span class="text-[#E35336]">ya pasaron por esto</span>
+          <span class="text-wala-primary">ya pasaron por esto</span>
         </h2>
-        <p class="text-base sm:text-lg text-gray-600 font-medium max-w-md mx-auto">
-          Casos reales de claridad y transformación que empezaron con una sesión de 30 minutos.
+        <p class="text-base md:text-lg text-wala-ink-secondary max-w-md mx-auto">
+          Casos reales de claridad y transformación que empezaron con una
+          sesión de 30 minutos.
         </p>
       </div>
 
-      <!-- Carrusel de Casos -->
-      <div class="relative max-w-2xl mx-auto">
-        <div class="relative min-h-[280px]">
-          <transition name="fade-slide" mode="out-in">
-            <div
-              :key="currentCase.id || currentIndex"
-              class="bg-white rounded-3xl border border-gray-200/60 shadow-sm p-6 sm:p-10 text-left space-y-5 relative overflow-hidden"
-            >
-              <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                  <div
-                    class="w-11 h-11 bg-[#E35336]/10 text-[#E35336] rounded-2xl flex items-center justify-center shrink-0"
-                  >
-                    <User class="w-5 h-5 stroke-[2.2]" />
-                  </div>
-                  <div>
-                    <p class="text-sm font-extrabold text-gray-900">
-                      {{ currentCase.rubro }}
-                    </p>
-                    <p class="text-xs font-semibold text-gray-600">
-                      {{ currentCase.ciudad }}
-                    </p>
-                  </div>
-                </div>
+      <!-- 1 sola hoja editorial -->
+      <div
+        class="bg-wala-surface border border-wala-divider rounded-xl p-6 sm:p-8 space-y-6"
+      >
+        <transition name="fade-slide" mode="out-in">
+          <div
+            :key="currentCase.id || currentIndex"
+            class="space-y-6"
+            aria-live="polite"
+          >
+            <!-- Cabecera con doodle del rubro en mix-blend-mode: multiply -->
+            <div class="flex items-center gap-3 pb-4 border-b border-wala-divider">
+              <div class="doodle-multiply shrink-0" aria-hidden="true">
+                <!-- Salón de Belleza -->
+                <svg
+                  v-if="sectorKind === 'salon'"
+                  width="46"
+                  height="46"
+                  viewBox="0 0 64 64"
+                  fill="none"
+                >
+                  <rect width="64" height="64" fill="#FFFFFF" />
+                  <circle cx="20" cy="44" r="8" stroke="#111827" stroke-width="3.2" />
+                  <circle cx="44" cy="44" r="8" stroke="#111827" stroke-width="3.2" />
+                  <path
+                    d="M 24 38 L 44 14 M 40 38 L 20 14"
+                    stroke="#E35336"
+                    stroke-width="3.4"
+                    stroke-linecap="round"
+                  />
+                </svg>
+
+                <!-- Minimarket -->
+                <svg
+                  v-else-if="sectorKind === 'minimarket'"
+                  width="46"
+                  height="46"
+                  viewBox="0 0 64 64"
+                  fill="none"
+                >
+                  <rect width="64" height="64" fill="#FFFFFF" />
+                  <path
+                    d="M 14 26 L 50 26 L 46 50 L 18 50 Z"
+                    fill="#FFF2EE"
+                    stroke="#111827"
+                    stroke-width="3.2"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M 22 26 L 28 14 M 42 26 L 36 14"
+                    stroke="#111827"
+                    stroke-width="3.2"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M 26 35 L 26 42 M 38 35 L 38 42"
+                    stroke="#E35336"
+                    stroke-width="3.2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+
+                <!-- Ropa / Comercio general -->
+                <svg v-else width="46" height="46" viewBox="0 0 64 64" fill="none">
+                  <rect width="64" height="64" fill="#FFFFFF" />
+                  <path
+                    d="M 32 14 C 36 14 37 19 32 21 L 32 25 L 52 38 Q 54 42 49 44 L 15 44 Q 10 42 12 38 L 32 25"
+                    fill="#E7F2F2"
+                    stroke="#111827"
+                    stroke-width="3.2"
+                    stroke-linejoin="round"
+                  />
+                </svg>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div class="bg-slate-50 border border-slate-200/70 rounded-xl p-3 space-y-1">
-                  <p class="font-bold uppercase tracking-wider text-gray-500 text-[10px]">
-                    Síntoma
-                  </p>
-                  <p class="text-gray-700 font-medium leading-snug">
-                    {{ currentCase.sintoma }}
-                  </p>
-                </div>
-                <div class="bg-[#FFF5F2] border border-[#E35336]/20 rounded-xl p-3 space-y-1">
-                  <p class="font-bold uppercase tracking-wider text-[#E35336] text-[10px]">
-                    Hallazgo
-                  </p>
-                  <p class="text-gray-800 font-medium leading-snug">
-                    {{ currentCase.hallazgo }}
-                  </p>
-                </div>
-                <div class="bg-emerald-50/70 border border-emerald-200/70 rounded-xl p-3 space-y-1">
-                  <p class="font-bold uppercase tracking-wider text-emerald-700 text-[10px]">
-                    Cambio
-                  </p>
-                  <p class="text-gray-800 font-medium leading-snug">
-                    {{ currentCase.cambio }}
-                  </p>
-                </div>
+              <div>
+                <p class="font-display text-base font-bold text-wala-ink">
+                  {{ currentCase.rubro }}
+                </p>
+                <p class="text-xs text-wala-ink-muted">
+                  {{ currentCase.ciudad }}
+                </p>
               </div>
-
-              <p class="text-base sm:text-lg text-gray-700 italic font-medium leading-relaxed">
-                “{{ currentCase.cita }}”
-              </p>
-
-              <p class="text-xs sm:text-sm font-extrabold text-gray-900 pt-1">
-                — {{ currentCase.autor }}
-              </p>
             </div>
-          </transition>
-        </div>
 
-        <!-- Controles de Navegación del Carrusel -->
-        <div class="flex justify-between items-center mt-6">
-          <div class="flex gap-2">
-            <button
-              v-for="(item, index) in activeCases"
-              :key="item.id || index"
-              type="button"
-              @click="currentIndex = index"
-              class="h-2.5 rounded-full transition-all duration-300 cursor-pointer focus:outline-none"
-              :class="
-                currentIndex === index
-                  ? 'bg-[#E35336] w-6'
-                  : 'bg-gray-300 hover:bg-gray-400 w-2.5'
-              "
-              :aria-label="`Ir a caso ${index + 1}`"
-            ></button>
-          </div>
+            <!-- Secuencia abierta Síntoma -> Hallazgo -> Cambio -->
+            <div
+              class="grid grid-cols-1 md:grid-cols-[1fr_28px_1fr_28px_1fr] gap-4 md:gap-2 items-start"
+            >
+              <div class="space-y-1">
+                <p
+                  class="font-display text-xs font-bold uppercase tracking-[0.12em] text-wala-primary"
+                >
+                  Síntoma
+                </p>
+                <p class="text-sm text-wala-ink-secondary leading-snug">
+                  {{ currentCase.sintoma }}
+                </p>
+              </div>
 
-          <div class="flex gap-2">
-            <button
-              type="button"
-              class="w-9 h-9 rounded-xl border border-gray-200/60 bg-white hover:bg-slate-50 flex items-center justify-center text-gray-600 shadow-sm active:scale-95 transition-all cursor-pointer"
-              @click="prevCase"
-              aria-label="Caso anterior"
+              <div class="flex justify-center md:pt-4 text-wala-ink">
+                <OrganicConnector
+                  variant="arrow"
+                  size="sm"
+                  orientation="responsive"
+                  :animate="false"
+                />
+              </div>
+
+              <div class="space-y-1">
+                <p
+                  class="font-display text-xs font-bold uppercase tracking-[0.12em] text-wala-ink"
+                >
+                  Hallazgo
+                </p>
+                <p class="text-sm font-medium text-wala-ink leading-snug">
+                  <EditorialHighlight :animate="false">
+                    {{ currentCase.hallazgo }}
+                  </EditorialHighlight>
+                </p>
+              </div>
+
+              <div class="flex justify-center md:pt-4 text-wala-ink">
+                <OrganicConnector
+                  variant="arrow"
+                  size="sm"
+                  orientation="responsive"
+                  :animate="false"
+                />
+              </div>
+
+              <div class="space-y-1">
+                <p
+                  class="font-display text-xs font-bold uppercase tracking-[0.12em] text-wala-system"
+                >
+                  Cambio
+                </p>
+                <p class="text-sm font-medium text-wala-ink leading-snug">
+                  {{ currentCase.cambio }}
+                </p>
+              </div>
+            </div>
+
+            <blockquote
+              class="bg-wala-quote border-l-2 border-wala-ink px-4 py-3 text-sm sm:text-base text-wala-ink-secondary italic leading-relaxed"
             >
-              <NavArrowLeft class="w-4 h-4 stroke-[2.2]" />
-            </button>
-            <button
-              type="button"
-              class="w-9 h-9 rounded-xl border border-gray-200/60 bg-white hover:bg-slate-50 flex items-center justify-center text-gray-600 shadow-sm active:scale-95 transition-all cursor-pointer"
-              @click="nextCase"
-              aria-label="Siguiente caso"
-            >
-              <NavArrowRight class="w-4 h-4 stroke-[2.2]" />
-            </button>
+              “{{ currentCase.cita }}”
+            </blockquote>
+
+            <p class="font-display text-sm font-bold text-wala-ink">
+              — {{ currentCase.autor }}
+            </p>
           </div>
-        </div>
+        </transition>
+
+        <EditorialCarouselControls
+          :total="activeCases.length"
+          :current-index="currentIndex"
+          tone="primary"
+          prev-label="Caso anterior"
+          next-label="Siguiente caso"
+          @prev="prevCase"
+          @next="nextCase"
+          @select="(idx) => (currentIndex = idx)"
+        />
       </div>
     </div>
   </section>
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
-import { NavArrowLeft, NavArrowRight, User } from "@iconoir/vue";
-import { LANDING_CASES, SHOW_CASES_SECTION } from "@/config/landingCases";
+import { computed, ref } from 'vue';
+import EditorialCarouselControls from '@/components/ui/editorial/EditorialCarouselControls.vue';
+import EditorialEyebrow from '@/components/ui/editorial/EditorialEyebrow.vue';
+import EditorialHighlight from '@/components/ui/editorial/EditorialHighlight.vue';
+import OrganicConnector from '@/components/ui/editorial/OrganicConnector.vue';
+import { LANDING_CASES, SHOW_CASES_SECTION } from '@/config/landingCases';
 
 const currentIndex = ref(0);
-const activeCases = computed(() => (Array.isArray(LANDING_CASES) ? LANDING_CASES : []));
+const activeCases = computed(() =>
+  Array.isArray(LANDING_CASES) ? LANDING_CASES : []
+);
 
 const currentCase = computed(() => activeCases.value[currentIndex.value] || {});
+
+const sectorKind = computed(() => {
+  const rubro = (currentCase.value.rubro || '').toLowerCase();
+  if (rubro.includes('salón') || rubro.includes('salon') || rubro.includes('belleza')) {
+    return 'salon';
+  }
+  if (rubro.includes('market') || rubro.includes('bodega') || rubro.includes('tienda')) {
+    return 'minimarket';
+  }
+  return 'ropa';
+});
 
 const nextCase = () => {
   if (!activeCases.value.length) return;
@@ -162,13 +230,10 @@ const prevCase = () => {
 </script>
 
 <style scoped>
-.font-display {
-  font-family: "Outfit", "Inter", sans-serif;
-}
-
 .fade-slide-enter-active,
 .fade-slide-leave-active {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .fade-slide-enter-from {
@@ -179,5 +244,12 @@ const prevCase = () => {
 .fade-slide-leave-to {
   opacity: 0;
   transform: translateY(-6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-slide-enter-active,
+  .fade-slide-leave-active {
+    transition: none;
+  }
 }
 </style>

@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-slate-50 text-slate-900 overflow-x-hidden font-sans">
+  <div class="min-h-screen bg-wala-paper text-wala-ink font-sans overflow-x-hidden">
     <NavbarLanding variant="diagnostico" />
     <main>
       <DiagnosticoHero />
@@ -9,7 +9,7 @@
       <InstitutionalValidation variant="diagnostico" />
       <FiltroWhatsAppForm />
     </main>
-    <FooterLandingPage class="bg-white" />
+    <FooterLandingPage />
   </div>
 </template>
 

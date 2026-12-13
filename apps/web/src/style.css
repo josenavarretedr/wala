@@ -2,67 +2,67 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Sombras de caja Premium ultra notorias */
-.shadow-premium {
-  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.16),
-              0 15px 30px -10px rgba(0, 0, 0, 0.10),
-              0 0 0 1px rgba(0, 0, 0, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(12px);
-  background-color: rgba(255, 255, 255, 0.95);
+@layer base {
+  :root {
+    --wala-paper: #FAF8F5;
+    --wala-dot: #E5DFD3;
+    --wala-surface: #FFFFFF;
+    --wala-muted: #EFECE6;
+    --wala-quote: #F4EFE6;
+    --wala-divider: #D6CFC4;
+    --wala-ink: #111827;
+    --wala-ink-secondary: #374151;
+    --wala-ink-muted: #6B7280;
+    --wala-primary: #E35336;
+    --wala-primary-hover: #C2412B;
+    --wala-primary-soft: #FFF2EE;
+    --wala-primary-dark: #FF6446;
+    --wala-system: #2F6F73;
+    --wala-system-hover: #245659;
+    --wala-system-soft: #E7F2F2;
+    --wala-highlight: #FBECC8;
+    --wala-in: #059669;
+    --wala-out: #DC2626;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 }
 
-.shadow-premium-hover {
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), 
-              box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1), 
-              border-color 0.4s ease;
+@layer components {
+  .wala-focus:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--wala-paper), 0 0 0 4px rgba(227, 83, 54, 0.4);
+  }
 }
 
-.shadow-premium-hover:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 35px 70px -15px rgba(0, 0, 0, 0.22),
-              0 20px 40px -10px rgba(0, 0, 0, 0.15),
-              0 0 0 1px rgba(0, 0, 0, 0.05);
-  border-color: rgba(227, 83, 54, 0.25);
+@layer utilities {
+  .bg-dot-grid {
+    background-color: var(--wala-paper);
+    background-image: radial-gradient(var(--wala-dot) 2px, transparent 2px);
+    background-size: 28px 28px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+
+  .doodle-multiply {
+    mix-blend-mode: multiply;
+  }
 }
 
-/* Efecto de revelado de abajo a arriba (Scroll Reveal) */
-.scroll-fade-up {
-  opacity: 0;
-  transform: translateY(40px);
-  transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1), 
-              transform 1s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform, opacity;
-}
-
-.scroll-fade-up.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Clases de retardo de transición (Transition Delays) */
-.delay-100 {
-  transition-delay: 100ms;
-}
-.delay-150 {
-  transition-delay: 150ms;
-}
-.delay-200 {
-  transition-delay: 200ms;
-}
-.delay-300 {
-  transition-delay: 300ms;
-}
-
-/* Transformación de todos los inputs de tipo texto a mayúsculas */
+/* Transformación de todos los inputs de tipo texto a mayúsculas (flujo operativo) */
 input[type="text"]:not([data-preserve-case="true"]),
 input:not([type]):not([data-preserve-case="true"]) {
   text-transform: uppercase;
 }
 
-/* Mantener el placeholder con el formato original (opcional, para mejor UX) */
+/* Mantener el placeholder con el formato original */
 input[type="text"]:not([data-preserve-case="true"])::placeholder,
 input:not([type]):not([data-preserve-case="true"])::placeholder {
   text-transform: none;
 }
-

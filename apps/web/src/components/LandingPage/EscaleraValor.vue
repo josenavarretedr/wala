@@ -1,203 +1,201 @@
 <template>
   <section
     id="escalera"
-    class="py-20 md:py-28 px-4 bg-transparent relative overflow-hidden font-display"
+    class="scroll-mt-16 bg-dot-grid border-b border-wala-divider py-14 md:py-24 px-4 md:px-6"
   >
-    <div
-      class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-orange-50/30 rounded-full blur-3xl pointer-events-none -z-10"
-    ></div>
-
     <div class="max-w-6xl mx-auto">
-      <!-- Header -->
-      <div class="text-center space-y-4 mb-14 md:mb-16">
-        <span
-          class="inline-block px-4 py-1.5 bg-orange-50 border border-orange-100 text-[#E35336] text-xs font-bold uppercase tracking-wider rounded-full"
-        >
+      <div class="max-w-3xl mx-auto text-center space-y-4 mb-12 md:mb-16">
+        <EditorialEyebrow tone="alert">
           Crece a Tu Ritmo
-        </span>
+        </EditorialEyebrow>
         <h2
-          class="text-3xl sm:text-4xl md:text-5xl text-gray-900 font-extrabold leading-tight max-w-3xl mx-auto"
+          class="font-display font-extrabold text-3xl md:text-5xl text-wala-ink leading-[1.1] tracking-[-0.02em] [text-wrap:balance]"
         >
-          Un solo sistema, <span class="text-[#E35336]">tres niveles</span> de claridad
+          Un solo sistema, <span class="text-wala-primary">tres niveles</span> de
+          claridad
         </h2>
-        <p
-          class="text-base sm:text-lg text-gray-600 font-medium max-w-2xl mx-auto leading-relaxed"
-        >
-          Empieza ordenando tu día a día gratis, activa reportes avanzados cuando necesites precisión o trabaja 1:1 para destrabar tu negocio en 2 meses.
+        <p class="text-base md:text-lg text-wala-ink-secondary leading-relaxed">
+          Empieza ordenando tu día a día gratis, activa reportes avanzados
+          cuando necesites precisión o trabaja 1:1 para destrabar tu negocio en
+          2 meses.
         </p>
       </div>
 
-      <!-- Grid de 3 niveles -->
+      <!-- Grid de 3 niveles: botón relleno únicamente en Nivel 3 -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-        <!-- Tarjeta 1 — Nivel 1 · WALA Freemium -->
+        <!-- Nivel 1 · WALA Freemium -->
         <div
-          class="bg-white rounded-3xl border border-slate-200 shadow-sm p-7 sm:p-8 flex flex-col justify-between transition-all duration-300 hover:shadow-lg hover:-translate-y-1"
+          class="bg-wala-surface border border-wala-divider rounded-xl p-6 sm:p-7 flex flex-col justify-between"
+          data-motion-group="plan"
         >
-          <div class="space-y-6">
-            <div class="space-y-2">
+          <div class="space-y-5">
+            <div class="space-y-1.5">
               <span
-                class="inline-block text-[11px] font-bold uppercase tracking-widest text-slate-500"
+                class="block font-display text-xs font-bold uppercase tracking-[0.12em] text-wala-ink-muted"
               >
                 Nivel 1
               </span>
-              <h3 class="text-2xl font-extrabold text-gray-900">
+              <h3 class="font-display text-2xl font-extrabold text-wala-ink">
                 WALA Freemium
               </h3>
-              <p class="text-lg font-extrabold text-[#E35336]">
+              <p class="font-display text-lg font-bold text-wala-system">
                 Gratis para siempre
               </p>
-              <p class="text-sm text-gray-600 font-medium leading-relaxed pt-1">
+              <p class="text-sm text-wala-ink-secondary leading-relaxed pt-1">
                 Quieres salir del cuaderno y registrar tu operación hoy.
               </p>
             </div>
 
-            <ul class="space-y-3 pt-2 border-t border-slate-100">
+            <ul
+              class="space-y-3 pt-4 border-t border-wala-divider text-sm text-wala-ink-secondary"
+            >
               <li
                 v-for="item in freemiumBullets"
                 :key="item"
-                class="flex items-start gap-3 text-sm text-gray-700 font-medium"
+                class="flex items-start gap-2.5"
               >
-                <span
-                  class="p-1 bg-emerald-50 text-emerald-600 rounded-lg shrink-0 mt-0.5"
-                >
-                  <Check class="w-3.5 h-3.5 stroke-[3]" />
-                </span>
+                <Check class="w-4 h-4 text-wala-system stroke-[2.2] shrink-0 mt-0.5" />
                 <span>{{ item }}</span>
               </li>
             </ul>
           </div>
 
-          <div class="mt-8 space-y-3">
-            <p class="text-xs text-gray-500 font-medium text-center">
+          <div class="mt-8 space-y-2.5">
+            <p class="text-xs text-wala-ink-muted text-center">
               Sin tarjeta de crédito.
             </p>
-            <router-link
-              :to="REGISTER_PATH"
-              class="w-full inline-flex items-center justify-center gap-2 border-2 border-[#E35336] text-[#E35336] hover:bg-[#E35336]/10 px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base transition-all duration-200"
-            >
+            <WalaButton :to="REGISTER_PATH" variant="outline" size="lg" full-width>
               <span>Crear cuenta gratis</span>
-              <ArrowRight class="w-4 h-4 stroke-[2.5]" />
-            </router-link>
+              <ArrowRight class="w-4 h-4 stroke-[2]" />
+            </WalaButton>
           </div>
         </div>
 
-        <!-- Tarjeta 2 — Nivel 2 · WALA Pro -->
+        <!-- Nivel 2 · WALA Pro -->
         <div
-          class="bg-white rounded-3xl border border-slate-200 shadow-sm p-7 sm:p-8 flex flex-col justify-between transition-all duration-300 hover:shadow-lg hover:-translate-y-1"
+          class="bg-wala-surface border border-wala-divider rounded-xl p-6 sm:p-7 flex flex-col justify-between"
+          data-motion-group="plan"
         >
-          <div class="space-y-6">
-            <div class="space-y-2">
+          <div class="space-y-5">
+            <div class="space-y-1.5">
               <span
-                class="inline-block text-[11px] font-bold uppercase tracking-widest text-slate-500"
+                class="block font-display text-xs font-bold uppercase tracking-[0.12em] text-wala-ink-muted"
               >
                 Nivel 2
               </span>
-              <h3 class="text-2xl font-extrabold text-gray-900">
+              <h3 class="font-display text-2xl font-extrabold text-wala-ink">
                 WALA Pro
               </h3>
-              <p class="text-lg font-extrabold text-gray-900">
+              <p class="font-display text-lg font-bold text-wala-ink">
                 Prueba 7 días gratis
               </p>
-              <p class="text-sm text-gray-600 font-medium leading-relaxed pt-1">
-                Ya registras datos y necesitas reportes, alertas y visibilidad real.
+              <p class="text-sm text-wala-ink-secondary leading-relaxed pt-1">
+                Ya registras datos y necesitas reportes, alertas y visibilidad
+                real.
               </p>
             </div>
 
-            <ul class="space-y-3 pt-2 border-t border-slate-100">
+            <ul
+              class="space-y-3 pt-4 border-t border-wala-divider text-sm text-wala-ink-secondary"
+            >
               <li
-                v-for="item in proBullets"
+                v-for="(item, idx) in proBullets"
                 :key="item"
-                class="flex items-start gap-3 text-sm text-gray-700 font-medium"
+                class="flex items-start gap-2.5"
               >
-                <span
-                  class="p-1 bg-emerald-50 text-emerald-600 rounded-lg shrink-0 mt-0.5"
-                >
-                  <Check class="w-3.5 h-3.5 stroke-[3]" />
+                <Check class="w-4 h-4 text-wala-system stroke-[2.2] shrink-0 mt-0.5" />
+                <span :class="idx === 0 ? 'font-semibold text-wala-ink' : ''">
+                  {{ item }}
                 </span>
-                <span>{{ item }}</span>
               </li>
             </ul>
           </div>
 
-          <div class="mt-8 space-y-3">
-            <p class="text-xs text-gray-500 font-medium text-center">
+          <div class="mt-8 space-y-2.5">
+            <p class="text-xs text-wala-ink-muted text-center">
               Cancela cuando quieras.
             </p>
-            <router-link
+            <WalaButton
               :to="`${REGISTER_PATH}?plan=pro`"
-              class="w-full inline-flex items-center justify-center gap-2 border-2 border-gray-900 text-gray-900 hover:bg-gray-900 hover:text-white px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base transition-all duration-200"
+              variant="outline-system"
+              size="lg"
+              full-width
             >
               <span>Probar 7 días gratis</span>
-              <ArrowRight class="w-4 h-4 stroke-[2.5]" />
-            </router-link>
+              <ArrowRight class="w-4 h-4 stroke-[2]" />
+            </WalaButton>
           </div>
         </div>
 
-        <!-- Tarjeta 3 — Nivel 3 · Acompañamiento 1:1 (Destacada) -->
+        <!-- Nivel 3 · Acompañamiento 1:1 (Destacada — ÚNICO botón relleno) -->
         <div
-          class="relative bg-white rounded-3xl border-2 border-[#E35336] shadow-[0_20px_50px_-15px_rgba(227,83,54,0.2)] p-7 sm:p-8 flex flex-col justify-between transition-all duration-300 hover:shadow-[0_25px_60px_-15px_rgba(227,83,54,0.28)] hover:-translate-y-1"
+          class="relative bg-wala-surface border-2 border-wala-primary rounded-xl p-6 sm:p-7 flex flex-col justify-between"
+          data-motion-group="plan"
         >
-          <!-- Badge superior -->
-          <div
-            class="absolute -top-3.5 right-6 px-3.5 py-1 rounded-full bg-[#E35336] text-white text-[10px] font-extrabold tracking-widest uppercase shadow-md shadow-[#E35336]/25"
+          <span
+            class="absolute -top-3.5 right-5 px-3 py-1 rounded-full bg-wala-primary text-white font-display text-xs font-bold uppercase tracking-[0.12em]"
           >
             Método WALA
-          </div>
+          </span>
 
-          <div class="space-y-6">
-            <div class="space-y-2">
+          <div class="space-y-5">
+            <div class="space-y-1.5">
               <span
-                class="inline-block text-[11px] font-bold uppercase tracking-widest text-[#E35336]"
+                class="block font-display text-xs font-bold uppercase tracking-[0.12em] text-wala-primary"
               >
                 Nivel 3
               </span>
-              <h3 class="text-2xl font-extrabold text-gray-900">
+              <h3 class="font-display text-2xl font-extrabold text-wala-ink">
                 Acompañamiento 1:1
               </h3>
               <div>
-                <p class="text-lg font-extrabold text-gray-900">
+                <p class="font-display text-lg font-bold text-wala-ink">
                   Programa de 2 meses
                 </p>
-                <p class="text-xs font-semibold text-[#E35336]">
+                <p class="text-xs font-semibold text-wala-primary">
                   Postulación vía diagnóstico gratuito
                 </p>
               </div>
-              <p class="text-sm text-gray-600 font-medium leading-relaxed pt-1">
-                Ya facturas, sientes fugas o desorden y quieres criterio directivo 1:1.
+              <p class="text-sm text-wala-ink-secondary leading-relaxed pt-1">
+                Ya facturas, sientes fugas o desorden y quieres criterio
+                directivo 1:1.
               </p>
             </div>
 
-            <ul class="space-y-3 pt-2 border-t border-slate-100">
+            <ul
+              class="space-y-3 pt-4 border-t border-wala-divider text-sm text-wala-ink-secondary"
+            >
               <li
                 v-for="item in acompBullets"
                 :key="item"
-                class="flex items-start gap-3 text-sm text-gray-700 font-medium"
+                class="flex items-start gap-2.5"
               >
-                <span
-                  class="p-1 bg-emerald-50 text-emerald-600 rounded-lg shrink-0 mt-0.5"
-                >
-                  <Check class="w-3.5 h-3.5 stroke-[3]" />
-                </span>
+                <Check class="w-4 h-4 text-wala-system stroke-[2.2] shrink-0 mt-0.5" />
                 <span>{{ item }}</span>
               </li>
             </ul>
           </div>
 
-          <div class="mt-8 space-y-4">
+          <div class="mt-7 space-y-4">
             <div
-              class="bg-[#FFF5F2] border border-[#E35336]/20 rounded-xl p-3 text-xs text-gray-700 leading-relaxed font-medium"
+              class="bg-wala-quote border-t border-wala-divider px-4 py-3 rounded-lg text-xs text-wala-ink-secondary leading-relaxed"
             >
-              <strong class="text-gray-900 font-bold">Garantía de claridad:</strong>
-              si en 2 meses de acompañamiento no tienes más claridad sobre tu negocio que hoy, no te cobramos.
+              <strong class="text-wala-ink font-semibold">
+                Garantía de claridad:
+              </strong>
+              si en 2 meses de acompañamiento no tienes más claridad sobre tu
+              negocio que hoy, no te cobramos.
             </div>
 
-            <router-link
+            <WalaButton
               :to="DIAGNOSTICO_PATH"
-              class="w-full inline-flex items-center justify-center gap-2 bg-[#E35336] hover:bg-[#c2412b] text-white px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base shadow-lg shadow-[#E35336]/25 transition-all duration-200"
+              variant="primary"
+              size="lg"
+              full-width
             >
               <span>Agendar diagnóstico (30 min)</span>
-              <ArrowRight class="w-4 h-4 stroke-[2.5]" />
-            </router-link>
+              <ArrowRight class="w-4 h-4 stroke-[2]" />
+            </WalaButton>
           </div>
         </div>
       </div>
@@ -206,34 +204,30 @@
 </template>
 
 <script setup>
-import { ArrowRight, Check } from "@iconoir/vue";
-import { DIAGNOSTICO_PATH, REGISTER_PATH } from "@/config/ctaLinks";
+import { ArrowRight, Check } from '@iconoir/vue';
+import EditorialEyebrow from '@/components/ui/editorial/EditorialEyebrow.vue';
+import WalaButton from '@/components/ui/editorial/WalaButton.vue';
+import { DIAGNOSTICO_PATH, REGISTER_PATH } from '@/config/ctaLinks';
 
 const freemiumBullets = [
-  "Registro diario de ventas y gastos",
-  "Separación de cuentas y retiros personales",
-  "Control básico de stock y clientes",
-  "100% web móvil, sin instalar nada",
+  'Registro diario de ventas y gastos',
+  'Separación de cuentas y retiros personales',
+  'Control básico de stock y clientes',
+  '100% web móvil, sin instalar nada',
 ];
 
 const proBullets = [
-  "Todo lo de Freemium, más:",
-  "Reportes semanales y mensuales claros",
-  "Alertas de stock bajo y flujo proyectado",
-  "Comparativa de resultados mes a mes",
-  "Visibilidad real de márgenes por producto",
+  'Todo lo de Freemium, más:',
+  'Reportes semanales y mensuales claros',
+  'Alertas de stock bajo y flujo proyectado',
+  'Comparativa de resultados mes a mes',
+  'Visibilidad real de márgenes por producto',
 ];
 
 const acompBullets = [
-  "Diagnóstico inicial en 7 áreas y 21 indicadores",
-  "3 ciclos / 7 sesiones 1:1 con José Navarrete",
-  "Plan de acción focalizado en tus 3 frenos críticos",
-  "WALA Pro incluido durante todo el programa",
+  'Diagnóstico inicial en 7 áreas y 21 indicadores',
+  '3 ciclos / 7 sesiones 1:1 con José Navarrete',
+  'Plan de acción focalizado en tus 3 frenos críticos',
+  'WALA Pro incluido durante todo el programa',
 ];
 </script>
-
-<style scoped>
-.font-display {
-  font-family: "Outfit", "Inter", sans-serif;
-}
-</style>

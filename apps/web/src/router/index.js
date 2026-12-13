@@ -75,6 +75,17 @@ const routes = [
     ]
   },
 
+  // Propuestas de consultoría (públicas, respaldadas por .md)
+  {
+    path: '/propuestas/:slug',
+    name: 'Propuesta',
+    component: () => import('@/views/PropuestaView.vue'),
+    meta: {
+      title: 'Propuesta de Consultoría | WALA',
+      useExactTitle: true
+    }
+  },
+
   // Layout principal para rutas autenticadas (incluye onboarding y selector)
   {
     path: '/',

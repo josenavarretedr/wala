@@ -1,134 +1,141 @@
 <template>
   <section
-    class="px-4 relative overflow-hidden font-display"
+    id="respaldo-section"
+    class="scroll-mt-16 bg-wala-surface py-14 md:py-24 px-4 md:px-6"
     :class="
       variant === 'diagnostico'
-        ? 'py-16 sm:py-20 bg-white border-y border-slate-200'
-        : 'py-16 sm:py-24 bg-transparent'
+        ? 'border-y border-wala-divider'
+        : 'border-b border-wala-divider'
     "
   >
-    <!-- Elementos de fondo sutiles solo en home -->
-    <template v-if="variant === 'home'">
-      <div
-        class="absolute top-0 right-0 w-[500px] h-[500px] bg-[#E35336]/5 rounded-full filter blur-3xl opacity-60 -z-10 translate-x-1/2 -translate-y-1/4 pointer-events-none"
-      ></div>
-      <div
-        class="absolute bottom-0 left-0 w-[400px] h-[400px] bg-blue-50 rounded-full filter blur-3xl opacity-40 -z-10 -translate-x-1/2 translate-y-1/4 pointer-events-none"
-      ></div>
-    </template>
-
     <div class="max-w-6xl mx-auto">
-      <div class="text-center mb-12 sm:mb-16 space-y-4">
-        <span
-          class="inline-block px-4 py-1.5 bg-orange-50 border border-orange-100 text-[#E35336] text-xs font-bold uppercase tracking-wider rounded-full"
-        >
+      <div class="text-center mb-10 md:mb-14 space-y-4 max-w-3xl mx-auto">
+        <EditorialEyebrow tone="system">
           Respaldo Metodológico
-        </span>
+        </EditorialEyebrow>
         <h2
-          class="text-3xl sm:text-4xl md:text-5xl text-gray-900 font-extrabold leading-tight max-w-3xl mx-auto"
+          class="font-display font-extrabold text-3xl md:text-5xl text-wala-ink leading-[1.1] tracking-[-0.02em] [text-wrap:balance]"
         >
-          Una metodología <span class="text-[#E35336]">probada en campo</span>,
+          Una metodología <span class="text-wala-system">probada en campo</span>,
           no teoría de escritorio
         </h2>
-        <p
-          class="text-base sm:text-lg text-gray-500 max-w-2xl mx-auto leading-relaxed font-semibold"
-        >
+        <p class="text-base md:text-lg text-wala-ink-secondary leading-relaxed">
           El Método WALA adapta estándares internacionales a la realidad diaria
           de emprendedores y negocios en crecimiento, validado en programas
           municipales y de cooperación.
         </p>
       </div>
 
-      <!-- Carrusel -->
-      <div class="relative max-w-3xl mx-auto px-2 sm:px-10">
-        <div class="relative min-h-[260px] flex items-center justify-center">
-          <transition name="card-fade" mode="out-in">
+      <!-- Layout editorial: Ficha fotográfica 4:3 + Lista abierta (Desktop) / Tabs compactas debajo de la foto (Móvil < md) -->
+      <div
+        class="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-8 lg:gap-12 items-center"
+      >
+        <!-- Izquierda: Ficha fotográfica única (1 nivel, 0 sombra blur) -->
+        <div>
+          <figure class="m-0">
             <div
-              :key="currentIndex"
-              class="w-full bg-white rounded-3xl p-6 sm:p-8 md:p-10 flex flex-col items-start transition-shadow duration-300"
-              :class="
-                variant === 'diagnostico'
-                  ? 'border border-slate-200 shadow-sm'
-                  : 'border border-gray-200 shadow-[0_15px_50px_-20px_rgba(0,0,0,0.06)] hover:shadow-xl'
-              "
+              class="aspect-[4/3] rounded-xl overflow-hidden border border-wala-divider bg-wala-muted relative"
             >
-              <div
-                class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl mb-5 flex items-center justify-center shadow-inner"
-                :class="getCardStyles(currentIndex).iconBg"
-              >
-                <component
-                  :is="getCardStyles(currentIndex).icon"
-                  class="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.2]"
-                  :class="getCardStyles(currentIndex).iconColor"
-                />
-              </div>
+              <img
+                :src="activeItem.photo"
+                :alt="activeItem.alt"
+                loading="lazy"
+                decoding="async"
+                class="w-full h-full object-cover object-center saturate-[0.9] contrast-[1.04] transition-opacity duration-300"
+                :class="isFading ? 'opacity-20' : 'opacity-100'"
+              />
+            </div>
+            <figcaption class="mt-2.5 font-mono text-xs text-wala-ink-muted">
+              {{ activeItem.caption }}
+            </figcaption>
+          </figure>
 
-              <h3
-                class="text-xl sm:text-2xl font-extrabold text-gray-900 mb-3 leading-snug"
+          <!-- Móvil (< md): pestañas compactas justo debajo de la foto para que la imagen nunca salga del viewport -->
+          <div class="md:hidden mt-4 space-y-4">
+            <div
+              class="grid grid-cols-3 gap-1 p-1 bg-wala-muted rounded-lg"
+              role="tablist"
+              aria-label="Evidencia de respaldo en campo"
+            >
+              <button
+                v-for="(item, idx) in items"
+                :key="item.num"
+                type="button"
+                role="tab"
+                :aria-selected="activeIndex === idx"
+                class="min-h-[44px] px-2 rounded-lg font-display text-xs font-bold transition-colors cursor-pointer wala-focus truncate"
+                :class="
+                  activeIndex === idx
+                    ? 'bg-wala-surface text-wala-system border border-wala-divider'
+                    : 'text-wala-ink-muted hover:text-wala-ink'
+                "
+                @click="selectItem(idx)"
               >
-                {{ cards[currentIndex].titlePrefix }}
-                <span :class="cards[currentIndex].highlightClass">{{
-                  cards[currentIndex].titleHighlight
-                }}</span>
-              </h3>
+                {{ item.mobileTab }}
+              </button>
+            </div>
 
+            <div class="pt-3 border-t border-wala-divider space-y-1.5">
               <p
-                v-if="cards[currentIndex].subtitle"
-                class="text-emerald-700 font-extrabold text-xs sm:text-sm mb-3 flex items-center gap-2 bg-emerald-50 px-3 py-1.5 rounded-lg"
+                class="font-display text-xs font-bold uppercase tracking-[0.12em] text-wala-system"
               >
-                <span
-                  class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"
-                ></span>
-                <span>{{ cards[currentIndex].subtitle }}</span>
+                {{ activeItem.num }} · {{ activeItem.kicker }}
               </p>
-
-              <p
-                class="text-gray-600 text-sm sm:text-base md:text-lg leading-relaxed font-medium"
-              >
-                {{ cards[currentIndex].description }}
+              <h3 class="font-display text-lg font-bold text-wala-ink leading-snug">
+                {{ activeItem.title }}
+              </h3>
+              <p class="text-sm text-wala-ink-secondary leading-relaxed">
+                {{ activeItem.desc }}
               </p>
             </div>
-          </transition>
+          </div>
         </div>
 
-        <!-- Controles -->
+        <!-- Desktop / Tablet (>= md): 3 respaldos visibles simultáneamente en lista abierta -->
         <div
-          class="flex sm:block items-center justify-center gap-4 mt-6 sm:mt-0"
+          class="hidden md:block divide-y divide-wala-divider border-y border-wala-divider"
+          role="tablist"
+          aria-label="Evidencia de respaldo en campo"
         >
           <button
+            v-for="(item, idx) in items"
+            :key="item.num"
             type="button"
-            class="sm:absolute sm:top-1/2 sm:-translate-y-1/2 sm:left-0 w-10 h-10 rounded-xl bg-white border border-gray-200 shadow-sm text-gray-700 flex items-center justify-center hover:bg-[#E35336] hover:text-white hover:border-[#E35336] active:scale-95 transition-all duration-200 cursor-pointer"
-            @click="prevCard"
-            aria-label="Tarjeta anterior"
-          >
-            <NavArrowLeft class="w-5 h-5 stroke-[2.2]" />
-          </button>
-
-          <button
-            type="button"
-            class="sm:absolute sm:top-1/2 sm:-translate-y-1/2 sm:right-0 w-10 h-10 rounded-xl bg-white border border-gray-200 shadow-sm text-gray-700 flex items-center justify-center hover:bg-[#E35336] hover:text-white hover:border-[#E35336] active:scale-95 transition-all duration-200 cursor-pointer"
-            @click="nextCard"
-            aria-label="Siguiente tarjeta"
-          >
-            <NavArrowRight class="w-5 h-5 stroke-[2.2]" />
-          </button>
-        </div>
-
-        <!-- Dots Indicadores -->
-        <div class="flex justify-center items-center gap-2.5 mt-6 sm:mt-8">
-          <button
-            v-for="(card, index) in cards"
-            :key="index"
-            type="button"
-            class="h-2.5 rounded-full transition-all duration-300 focus:outline-none cursor-pointer"
+            role="tab"
+            :aria-selected="activeIndex === idx"
+            class="w-full min-h-[48px] py-4 pr-3 text-left transition-colors cursor-pointer wala-focus border-l-2 pl-4"
             :class="
-              currentIndex === index
-                ? 'bg-[#E35336] w-8'
-                : 'bg-gray-200 hover:bg-gray-300 w-2.5'
+              activeIndex === idx
+                ? 'border-wala-system bg-wala-paper/70'
+                : 'border-transparent hover:bg-wala-paper/40'
             "
-            @click="selectCard(index)"
-            :aria-label="`Ir a tarjeta ${index + 1}`"
-          ></button>
+            @click="selectItem(idx)"
+          >
+            <div class="flex items-center gap-2.5 mb-1">
+              <span
+                class="font-mono text-xs font-semibold"
+                :class="
+                  activeIndex === idx ? 'text-wala-system' : 'text-wala-ink-muted'
+                "
+              >
+                {{ item.num }}
+              </span>
+              <span
+                class="font-display text-xs font-bold uppercase tracking-[0.12em]"
+                :class="
+                  activeIndex === idx ? 'text-wala-system' : 'text-wala-ink-muted'
+                "
+              >
+                {{ item.kicker }}
+              </span>
+            </div>
+            <p class="font-display text-lg font-bold text-wala-ink leading-snug">
+              {{ item.title }}
+            </p>
+            <p class="text-sm text-wala-ink-secondary leading-relaxed mt-1">
+              {{ item.desc }}
+            </p>
+          </button>
         </div>
       </div>
     </div>
@@ -136,126 +143,68 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from "vue";
-import {
-  Building,
-  Globe,
-  Network,
-  NavArrowLeft,
-  NavArrowRight,
-} from "@iconoir/vue";
+import { computed, onUnmounted, ref } from 'vue';
+import EditorialEyebrow from '@/components/ui/editorial/EditorialEyebrow.vue';
+import { LANDING_ASSETS } from '@/config/landingAssets';
 
 defineProps({
   variant: {
     type: String,
-    default: "home",
-    validator: (value) => ["home", "diagnostico"].includes(value),
+    default: 'home',
+    validator: (value) => ['home', 'diagnostico'].includes(value),
   },
 });
 
-const currentIndex = ref(0);
-let autoplayInterval = null;
-
-const cards = [
+const items = [
   {
-    titlePrefix: "Metodología alineada con",
-    titleHighlight: "MESUN · OIT",
-    highlightClass: "text-emerald-600",
-    subtitle: "Mejore su Negocio — Organización Internacional del Trabajo",
-    description:
-      "Aplicamos el mismo estándar técnico internacional utilizado en los programas de fortalecimiento empresarial de mayor impacto en América Latina, traducido a indicadores accionables.",
+    num: '01',
+    mobileTab: '01 OIT',
+    kicker: 'MESUN · OIT',
+    title: 'Metodología alineada con MESUN · OIT',
+    desc: 'Aplicamos el mismo estándar técnico internacional utilizado en los programas de fortalecimiento empresarial de mayor impacto en América Latina, traducido a indicadores accionables.',
+    photo: LANDING_ASSETS.respaldoMesun,
+    caption: 'FIG. 01 · Certificación de facilitadores IMESUN — OIT',
+    alt: 'Certificación de facilitadores metodología IMESUN - OIT',
   },
   {
-    titlePrefix: "Programas municipales y de",
-    titleHighlight: "cooperación para emprendedores",
-    highlightClass: "text-blue-600",
-    subtitle: "Implementación real en campo",
-    description:
-      "Trabajamos junto a gobiernos locales y programas de cooperación internacional para impulsar el desarrollo económico local con herramientas digitales y seguimiento práctico.",
+    num: '02',
+    mobileTab: '02 Campo',
+    kicker: 'Implementación en campo',
+    title: 'Programas municipales y de cooperación',
+    desc: 'Trabajamos junto a gobiernos locales y programas de cooperación internacional para impulsar el desarrollo económico local con herramientas digitales y seguimiento práctico.',
+    photo: LANDING_ASSETS.respaldoCampo,
+    caption: 'FIG. 02 · Taller de planificación y producción — UNOPS / UE',
+    alt: 'Taller de planificación y producción UNOPS y Unión Europea',
   },
   {
-    titlePrefix: "Fortalecemos el",
-    titleHighlight: "ecosistema emprendedor",
-    highlightClass: "text-[#E35336]",
-    subtitle: "De la intuición al control diario",
-    description:
-      "Construimos bases sólidas conectando a dueños de negocios con software simple y criterio metodológico para una gestión profesional y sostenible.",
+    num: '03',
+    mobileTab: '03 WALA',
+    kicker: 'Software + criterio',
+    title: 'Ecosistema emprendedor con herramientas simples',
+    desc: 'Construimos bases sólidas conectando a dueños de negocios con software simple y criterio metodológico para una gestión profesional y sostenible.',
+    photo: LANDING_ASSETS.respaldoWala,
+    caption: 'FIG. 03 · Presentación en vivo de WALA con emprendedores',
+    alt: 'Presentación en vivo de WALA con emprendedores',
   },
 ];
 
-const getCardStyles = (index) => {
-  const styles = [
-    {
-      icon: Globe,
-      iconBg: "bg-emerald-50",
-      iconColor: "text-emerald-600",
-    },
-    {
-      icon: Building,
-      iconBg: "bg-blue-50",
-      iconColor: "text-blue-600",
-    },
-    {
-      icon: Network,
-      iconBg: "bg-orange-50",
-      iconColor: "text-[#E35336]",
-    },
-  ];
-  return styles[index];
-};
+const activeIndex = ref(0);
+const isFading = ref(false);
+let fadeTimer = null;
 
-const nextCard = () => {
-  currentIndex.value = (currentIndex.value + 1) % cards.length;
-  resetAutoplay();
-};
+const activeItem = computed(() => items[activeIndex.value] || items[0]);
 
-const prevCard = () => {
-  currentIndex.value = (currentIndex.value - 1 + cards.length) % cards.length;
-  resetAutoplay();
+const selectItem = (idx) => {
+  if (idx === activeIndex.value) return;
+  clearTimeout(fadeTimer);
+  isFading.value = true;
+  fadeTimer = setTimeout(() => {
+    activeIndex.value = idx;
+    isFading.value = false;
+  }, 120);
 };
-
-const selectCard = (index) => {
-  currentIndex.value = index;
-  resetAutoplay();
-};
-
-const startAutoplay = () => {
-  autoplayInterval = setInterval(() => {
-    currentIndex.value = (currentIndex.value + 1) % cards.length;
-  }, 6000);
-};
-
-const resetAutoplay = () => {
-  clearInterval(autoplayInterval);
-  startAutoplay();
-};
-
-onMounted(() => {
-  startAutoplay();
-});
 
 onUnmounted(() => {
-  clearInterval(autoplayInterval);
+  clearTimeout(fadeTimer);
 });
 </script>
-
-<style scoped>
-.font-display {
-  font-family: "Outfit", "Inter", sans-serif;
-}
-
-.card-fade-enter-active,
-.card-fade-leave-active {
-  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.card-fade-enter-from {
-  opacity: 0;
-  transform: scale(0.98) translateY(4px);
-}
-
-.card-fade-leave-to {
-  opacity: 0;
-  transform: scale(0.98) translateY(-4px);
-}
-</style>

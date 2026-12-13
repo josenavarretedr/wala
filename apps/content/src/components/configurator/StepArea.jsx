@@ -1,7 +1,9 @@
 import React from 'react';
 import { useConfiguratorStore } from '../../store/configuratorStore';
 import { useLibraryStore } from '../../store/libraryStore';
-import { Briefcase, Megaphone, ShoppingCart, Archive, DollarSign, FileText, Calendar } from 'lucide-react';
+import { useToastStore } from '../../store/toastStore';
+import { getRandomBancoSelection } from '../../services/fileParser';
+import { Briefcase, Megaphone, ShoppingCart, Archive, DollarSign, FileText, Calendar, Dices } from 'lucide-react';
 
 const AREAS = [
   { id: '1', name: 'Negocios y Familia', icon: Briefcase, color: 'from-amber-500/20 to-orange-500/20 border-amber-500/30 text-amber-600 dark:text-amber-400', activeClass: 'bg-amber-50/80 border-amber-500 text-amber-900 ring-amber-500/20' },
@@ -14,15 +16,52 @@ const AREAS = [
 ];
 
 export default function StepArea() {
-  const { selectedArea, setArea } = useConfiguratorStore();
+  const { selectedArea, selectedIndicador, selectedNivel, setArea, setRandomSelection } = useConfiguratorStore();
   const { scripts } = useLibraryStore();
+  const { addToast } = useToastStore();
+
+  const handleRandomize = () => {
+    const pick = getRandomBancoSelection({
+      area: selectedArea,
+      indicador: selectedIndicador,
+      nivel: selectedNivel
+    });
+
+    if (!pick) {
+      addToast('No se encontraron combinaciones disponibles en los bancos WALA.', 'warning');
+      return;
+    }
+
+    setRandomSelection({
+      area: pick.area,
+      indicador: pick.indicador,
+      nivel: pick.nivel
+    });
+
+    addToast(
+      `Selección aleatoria: Área ${pick.area} · Ind. ${pick.indicador} · Nivel ${pick.nivel.replace('_', ' → ')}`,
+      'info'
+    );
+  };
 
   return (
     <div className="bg-white border border-slate-200 dark:bg-slate-900/60 dark:border-slate-800/80 backdrop-blur-md rounded-2xl p-5 shadow-sm dark:shadow-xl transition-all duration-300">
-      <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4 flex items-center gap-2">
-        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-wala-600 text-xs font-bold text-white">1</span>
-        Selecciona el Área WALA
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-wala-600 text-xs font-bold text-white">1</span>
+          Selecciona el Área WALA
+        </h3>
+
+        <button
+          type="button"
+          onClick={handleRandomize}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-wala-500/30 bg-wala-500/10 text-wala-700 hover:bg-wala-500/20 hover:border-wala-500/50 dark:bg-wala-500/15 dark:text-wala-400 dark:border-wala-500/30 dark:hover:bg-wala-500/25 transition-all duration-200 cursor-pointer active:scale-95"
+          title="Elegir Área, Indicador y Nivel de forma aleatoria"
+        >
+          <Dices size={15} />
+          <span>Aleatorio (Área · Ind. · Nivel)</span>
+        </button>
+      </div>
       
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
         {AREAS.map((a) => {

@@ -101,7 +101,7 @@ window.addEventListener('unhandledrejection', (event) => {
 // ✅ INICIALIZACIÓN CORREGIDA
 const authStore = useAuthStore()
 
-const PUBLIC_FEEDBACK_PREFIXES = ['/diagnostico', '/auth', '/legal']
+const PUBLIC_FEEDBACK_PREFIXES = ['/diagnostico', '/auth', '/legal', '/propuestas']
 let feedbackWidget = null
 
 const isPublicFeedbackRoute = (path = '/') => {

@@ -1,42 +1,71 @@
 <template>
-  <section class="bg-white border-y border-slate-200 py-16 sm:py-20 px-4">
+  <section class="bg-wala-surface border-b border-wala-divider py-14 md:py-24 px-4 md:px-6">
     <div class="max-w-6xl mx-auto">
-      <div class="max-w-3xl mx-auto text-center space-y-3 mb-12">
-        <span class="inline-block px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-slate-700 text-xs font-medium tracking-wide">
+      <div class="max-w-3xl mx-auto text-center space-y-4 mb-12 md:mb-14">
+        <EditorialEyebrow tone="alert">
           Si decides continuar acompañado
-        </span>
-        <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900">
+        </EditorialEyebrow>
+        <h2
+          class="font-display font-extrabold text-3xl md:text-4xl text-wala-ink leading-[1.1] tracking-[-0.02em] [text-wrap:balance]"
+        >
           Así funciona el acompañamiento 1:1 del Método WALA
         </h2>
-        <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+        <p class="text-sm sm:text-base text-wala-ink-secondary leading-relaxed">
           Dos meses de trabajo focalizado en tus 3 áreas críticas para pasar de apagar incendios a operar con números claros.
         </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div
-          v-for="cycle in cycles"
-          :key="cycle.title"
-          class="bg-slate-50/70 border border-slate-200 rounded-2xl p-6 space-y-3"
-        >
-          <div class="w-9 h-9 rounded-lg bg-white border border-slate-200 text-[#E35336] flex items-center justify-center">
-            <component :is="cycle.icon" class="w-4 h-4 stroke-[2]" />
+      <!-- Layout editorial 2 columnas: Foto acompañamiento real + 3 ciclos abiertos -->
+      <div class="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-8 lg:gap-12 items-center">
+        <figure class="m-0">
+          <div class="aspect-[4/3] rounded-xl overflow-hidden border border-wala-divider bg-wala-muted">
+            <img
+              :src="LANDING_ASSETS.acompanamientoSalon"
+              alt="Acompañamiento 1:1 de José Navarrete en negocio real en Chiclayo"
+              loading="lazy"
+              decoding="async"
+              class="w-full h-full object-cover object-center saturate-[0.9] contrast-[1.04]"
+            />
           </div>
-          <h3 class="font-display font-bold text-lg text-slate-900">
-            {{ cycle.title }}
-          </h3>
-          <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
-            {{ cycle.description }}
-          </p>
+          <figcaption class="mt-2.5 font-mono text-xs text-wala-ink-muted">
+            FIG. 04 · Seguimiento 1:1 en negocio real — Chiclayo
+          </figcaption>
+        </figure>
+
+        <div class="divide-y divide-wala-divider border-y border-wala-divider">
+          <div
+            v-for="cycle in cycles"
+            :key="cycle.num"
+            class="py-5 space-y-1.5"
+          >
+            <div class="flex items-center gap-2.5">
+              <span class="font-mono text-xs font-semibold text-wala-primary tabular-nums">
+                {{ cycle.num }}
+              </span>
+              <span class="font-display text-xs font-bold uppercase tracking-[0.12em] text-wala-ink-muted">
+                {{ cycle.kicker }}
+              </span>
+            </div>
+            <h3 class="font-display font-bold text-lg text-wala-ink leading-snug">
+              {{ cycle.title }}
+            </h3>
+            <p class="text-sm sm:text-base text-wala-ink-secondary leading-relaxed">
+              {{ cycle.description }}
+            </p>
+          </div>
         </div>
       </div>
 
-      <div class="mt-8 bg-[#FFF5F2] border border-[#E35336]/25 rounded-2xl p-6 space-y-2 text-sm sm:text-base text-slate-800 leading-relaxed">
-        <p class="font-medium">
+      <!-- Garantía alineada con Nivel 3 de Home.vue -->
+      <div
+        class="mt-10 bg-wala-quote border-t border-wala-divider rounded-xl p-6 space-y-2 text-sm sm:text-base text-wala-ink-secondary leading-relaxed"
+      >
+        <p class="font-medium text-wala-ink">
           Incluye: 7 sesiones privadas en 2 meses + acceso completo a WALA Pro + Expediente de Seguimiento con trazabilidad.
         </p>
-        <p class="text-slate-700">
-          <span class="font-semibold text-slate-900">Garantía de Claridad Total:</span> Si tras 2 meses de acompañamiento no tienes más claridad sobre tu negocio que hoy, no te cobramos.
+        <p>
+          <strong class="font-semibold text-wala-ink">Garantía de Claridad Total:</strong>
+          Si tras 2 meses de acompañamiento no tienes más claridad sobre tu negocio que hoy, no te cobramos.
         </p>
       </div>
     </div>
@@ -44,26 +73,30 @@
 </template>
 
 <script setup>
-import { ClipboardCheck, GraphUp, ShieldCheck } from '@iconoir/vue';
+import EditorialEyebrow from '@/components/ui/editorial/EditorialEyebrow.vue';
+import { LANDING_ASSETS } from '@/config/landingAssets';
 
 const cycles = [
   {
-    title: 'Ciclo 1 · Comprensión y arranque',
+    num: '01',
+    kicker: 'Ciclo 1',
+    title: 'Comprensión y arranque',
     description:
       'Bajamos a tierra tus 3 frenos críticos y co-diseñamos tu primer plan de acción sobre tu operación real.',
-    icon: ClipboardCheck,
   },
   {
-    title: 'Ciclo 2 · Ajuste y consolidación',
+    num: '02',
+    kicker: 'Ciclo 2',
+    title: 'Ajuste y consolidación',
     description:
       'Medimos cumplimiento sesión a sesión, corregimos desvíos en caja, costos o stock y fortalecemos el hábito.',
-    icon: GraphUp,
   },
   {
-    title: 'Ciclo 3 · Autonomía y cierre',
+    num: '03',
+    kicker: 'Ciclo 3',
+    title: 'Autonomía y cierre',
     description:
       'Reevaluamos tus 21 indicadores (comparativa Pre vs. Post) para dejarte operando de forma autónoma con tu Expediente WALA.',
-    icon: ShieldCheck,
   },
 ];
 </script>
