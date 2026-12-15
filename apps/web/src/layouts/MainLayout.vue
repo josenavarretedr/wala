@@ -1,24 +1,18 @@
 <template>
-  <div class="min-h-screen relative overflow-x-hidden">
-    <!-- Capa de fondo fija de alta resolución para coherencia visual en dashboard -->
-    <div
-      class="dashboard-bg"
-      :style="{ backgroundImage: `url(${bgWall})` }"
-    ></div>
-
+  <div class="min-h-screen bg-wala-paper text-wala-ink relative overflow-x-clip">
     <!-- Overlay para todos los tamaños de pantalla -->
     <div
       v-if="sidebarOpen"
       @click="sidebarOpen = false"
-      class="fixed inset-0 z-50 bg-black/50 transition-opacity"
+      class="fixed inset-0 bg-wala-ink/40 transition-opacity duration-200"
       style="z-index: 9998"
     ></div>
 
     <!-- ASIDE: drawer/overlay para todos los tamaños -->
     <aside
-      class="fixed inset-y-0 left-0 z-50 w-full max-w-[18rem] sm:max-w-[20rem] bg-white shadow-2xl transform transition-transform duration-300 overflow-y-auto"
+      class="fixed inset-y-0 left-0 w-full max-w-[18rem] sm:max-w-[20rem] bg-white bg-wala-surface border-r border-wala-divider transform transition-transform duration-200 overflow-y-auto"
       :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
-      style="z-index: 9999"
+      style="z-index: 9999; background-color: var(--wala-surface, #ffffff)"
       role="dialog"
       aria-modal="true"
     >
@@ -52,9 +46,6 @@
       v-if="showBusinessSelector"
       @close="showBusinessSelector = false"
     />
-
-    <!-- Botón flotante global para tours y feedback -->
-    <FloatingActionButtons :show-report="true" :show-quick-action="true" />
   </div>
 </template>
 
@@ -68,13 +59,8 @@ import { useAuthStore } from "@/stores/authStore";
 import { useUserStore } from "@/stores/useUserStore";
 import { useBusinessStore } from "@/stores/businessStore";
 import { useProgramStore } from "@/stores/programStore";
-import bgWall from "@/assets/bg_wall.png";
 
-// Imports de componentes
-import SidebarSection from "@/components/layout/SidebarSection.vue";
-import ProfileDropdown from "@/components/layout/ProfileDropdown.vue";
 import BusinessSelectorModal from "@/components/business/BusinessSelectorModal.vue";
-import FloatingActionButtons from "@/components/Dashboard/FloatingActionButtons.vue";
 
 const router = useRouter();
 const route = useRoute();
@@ -272,23 +258,3 @@ const hasAccess = (item) => {
   return true;
 };
 </script>
-
-<style scoped>
-.dashboard-bg {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: -10;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  pointer-events: none;
-  /* GPU-accelerated layer for smooth scrolling performance on mobile */
-  transform: translate3d(0, 0, 0);
-  will-change: transform;
-}
-</style>

@@ -1,10 +1,11 @@
 <template>
   <svg
-    class="animate-spin"
+    class="wala-spin"
     :class="sizeClass"
     xmlns="http://www.w3.org/2000/svg"
     fill="none"
     viewBox="0 0 24 24"
+    aria-hidden="true"
   >
     <circle
       class="opacity-25"
@@ -44,18 +45,3 @@ const sizeClass = computed(() => {
   return sizes[props.size];
 });
 </script>
-
-<style scoped>
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.animate-spin {
-  animation: spin 1s linear infinite;
-}
-</style>

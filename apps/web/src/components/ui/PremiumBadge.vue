@@ -1,52 +1,65 @@
 <template>
-  <div class="premium-badge-wrapper inline-flex">
-    <!-- Badge Pago -->
-    <div
+  <div class="inline-flex">
+    <!-- Badge Pago (cero degradados) -->
+    <button
       v-if="isPremium"
+      type="button"
       :class="[
-        'inline-flex items-center gap-2 px-3 py-1.5 text-white text-sm font-semibold rounded-full shadow-md hover:shadow-lg transition-shadow cursor-pointer',
-        isMax ? 'bg-gradient-to-r from-amber-500 to-orange-500' : 'bg-gradient-to-r from-indigo-500 to-blue-600'
+        'inline-flex items-center gap-1.5 font-display font-bold rounded-full transition-colors cursor-pointer wala-focus',
+        sizeClasses,
+        isMax
+          ? 'bg-wala-ink text-wala-highlight hover:opacity-90'
+          : 'bg-wala-primary text-white hover:bg-wala-primary-hover',
       ]"
       @click="handleClick"
       :title="tooltipText"
     >
-      <span class="text-base">{{ planInfo.badge }}</span>
+      <BrightCrown class="w-3.5 h-3.5 shrink-0" />
       <span>{{ planInfo.name }}</span>
-      <span v-if="showDays && daysRemaining" class="text-xs opacity-90">
+      <span v-if="showDays && daysRemaining" class="text-xs opacity-90 tabular-nums">
         ({{ daysRemaining }}d)
       </span>
-    </div>
+    </button>
 
     <!-- Badge Trial -->
-    <div
+    <button
       v-else-if="isTrialActive"
-      class="inline-flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-blue-500 to-indigo-500 text-white text-sm font-semibold rounded-full shadow-md hover:shadow-lg transition-shadow cursor-pointer"
+      type="button"
+      :class="[
+        'inline-flex items-center gap-1.5 bg-wala-primary-soft border border-wala-primary/30 text-wala-primary font-display font-bold rounded-full hover:bg-wala-primary/10 transition-colors cursor-pointer wala-focus',
+        sizeClasses,
+      ]"
       @click="handleClick"
       :title="tooltipText"
     >
-      <span class="text-base">🎁</span>
+      <BrightCrown class="w-3.5 h-3.5 shrink-0" />
       <span>Prueba Gratis</span>
-      <span v-if="daysRemaining" class="text-xs opacity-90">
+      <span v-if="daysRemaining" class="text-xs opacity-90 tabular-nums">
         ({{ daysRemaining }}d)
       </span>
-    </div>
+    </button>
 
     <!-- Badge Free -->
-    <div
+    <button
       v-else
-      class="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-200 text-gray-700 text-sm font-medium rounded-full hover:bg-gray-300 transition-colors cursor-pointer"
+      type="button"
+      :class="[
+        'inline-flex items-center gap-1.5 bg-wala-muted border border-wala-divider text-wala-ink-secondary font-display font-semibold rounded-full hover:bg-wala-divider/60 transition-colors cursor-pointer wala-focus',
+        sizeClasses,
+      ]"
       @click="handleClick"
       :title="tooltipText"
     >
-      <span class="text-base">🆓</span>
+      <Crown class="w-3.5 h-3.5 shrink-0" />
       <span>Free</span>
-      <span v-if="clickable" class="text-xs opacity-75 ml-1">→</span>
-    </div>
+      <span v-if="clickable" class="text-xs opacity-75 ml-0.5">→</span>
+    </button>
   </div>
 </template>
 
 <script setup>
 import { computed } from "vue";
+import { BrightCrown, Crown } from "@iconoir/vue";
 import { useSubscription } from "@/composables/useSubscription";
 
 /**
@@ -96,8 +109,17 @@ const props = defineProps({
 
 const emit = defineEmits(["click"]);
 
-const { isPremium, isPro, isMax, isFree, isTrialActive, daysRemaining, planInfo, goToPlans } =
+const { isPremium, isMax, isTrialActive, daysRemaining, planInfo, goToPlans } =
   useSubscription();
+
+const sizeClasses = computed(() => {
+  const sizes = {
+    sm: "px-2.5 py-0.5 text-xs",
+    md: "px-3 py-1 text-xs",
+    lg: "px-3.5 py-1.5 text-sm",
+  };
+  return sizes[props.size] || sizes.md;
+});
 
 const tooltipText = computed(() => {
   if (isPremium.value) {
@@ -124,20 +146,3 @@ const handleClick = () => {
   }
 };
 </script>
-
-<style scoped>
-/* Animación sutil para badge premium */
-@keyframes shimmer {
-  0% {
-    background-position: -200% center;
-  }
-  100% {
-    background-position: 200% center;
-  }
-}
-
-.premium-badge-wrapper:hover .bg-gradient-to-r {
-  background-size: 200% auto;
-  animation: shimmer 2s linear infinite;
-}
-</style>

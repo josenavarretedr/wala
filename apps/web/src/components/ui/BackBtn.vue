@@ -1,40 +1,24 @@
 <template>
-  <!-- Botón volver minimalista -->
-  <div class="relative group">
+  <!-- Botón volver editorial -->
+  <div class="relative inline-flex">
     <button
+      type="button"
       @click="handleBack"
-      class="w-10 h-10 text-gray-400 hover:text-gray-700 rounded-lg flex items-center justify-center transition-all duration-200 transform hover:scale-105 active:scale-95 hover:bg-gray-50"
+      :aria-label="tooltipText"
+      :title="showTooltip ? tooltipText : undefined"
+      class="w-11 h-11 text-wala-ink-muted hover:text-wala-ink hover:bg-wala-muted rounded-lg flex items-center justify-center transition-colors wala-focus"
       :disabled="isNavigating"
       :class="{ 'opacity-50 cursor-not-allowed': isNavigating }"
     >
-      <svg
-        class="w-5 h-5"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M15 19l-7-7 7-7"
-        ></path>
-      </svg>
+      <NavArrowLeft class="w-5 h-5" />
     </button>
-
-    <!-- Tooltip simple -->
-    <div
-      v-if="showTooltip"
-      class="absolute z-20 px-2 py-1 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 -bottom-8 left-1/2 transform -translate-x-1/2 pointer-events-none whitespace-nowrap"
-    >
-      {{ tooltipText }}
-    </div>
   </div>
 </template>
 
 <script setup>
 import { ref } from "vue";
 import { useRouter, useRoute } from "vue-router";
+import { NavArrowLeft } from "@iconoir/vue";
 
 // Props para hacer el componente reutilizable
 const props = defineProps({

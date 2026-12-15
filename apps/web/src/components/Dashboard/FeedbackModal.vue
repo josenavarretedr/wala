@@ -1,26 +1,26 @@
 <template>
-  <!-- Modal de Feedback con estilo coherente -->
+  <!-- Modal de Feedback con estilo Editorial Serena -->
   <Transition name="fade">
     <div
       v-if="modelValue"
-      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4"
+      class="fixed inset-0 bg-wala-ink/40 flex items-center justify-center z-[60] p-4"
       @click.self="$emit('update:modelValue', false)"
     >
       <div
-        class="w-full max-w-md bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6 transform transition-all"
+        class="wala-slide w-full max-w-md bg-wala-surface rounded-xl border border-wala-divider p-5 sm:p-6"
       >
         <!-- Header del modal -->
         <div class="flex items-center gap-3 mb-4">
           <div
-            class="w-10 h-10 bg-red-50 rounded-lg flex items-center justify-center"
+            class="w-10 h-10 bg-wala-primary-soft rounded-lg flex items-center justify-center shrink-0"
           >
-            <Megaphone class="w-5 h-5 text-red-600" />
+            <Megaphone class="w-5 h-5 text-wala-primary" />
           </div>
           <div>
-            <h3 class="text-lg font-semibold text-gray-900">
+            <h3 class="font-display text-lg font-bold text-wala-ink">
               Reportar un problema
             </h3>
-            <p class="text-xs text-gray-500">
+            <p class="text-xs text-wala-ink-muted">
               Cuéntanos qué ha pasado o envía tu feedback
             </p>
           </div>
@@ -30,39 +30,42 @@
         <form @submit.prevent="handleSubmit" class="space-y-4">
           <!-- Nombre -->
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1.5">
+            <label class="block text-sm font-medium text-wala-ink mb-1.5">
               Nombre (opcional)
             </label>
             <input
               v-model="form.name"
               type="text"
-              class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all text-sm"
+              data-preserve-case="true"
+              class="w-full px-3.5 py-2.5 bg-wala-paper border border-wala-divider rounded-lg text-sm text-wala-ink focus:border-wala-primary wala-focus transition-colors"
               placeholder="Tu nombre"
             />
           </div>
 
           <!-- Email -->
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1.5">
+            <label class="block text-sm font-medium text-wala-ink mb-1.5">
               Email (opcional)
             </label>
             <input
               v-model="form.email"
               type="email"
-              class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all text-sm"
+              data-preserve-case="true"
+              class="w-full px-3.5 py-2.5 bg-wala-paper border border-wala-divider rounded-lg text-sm text-wala-ink focus:border-wala-primary wala-focus transition-colors"
               placeholder="tu@email.com"
             />
           </div>
 
           <!-- Mensaje -->
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1.5">
-              Mensaje <span class="text-red-500">*</span>
+            <label class="block text-sm font-medium text-wala-ink mb-1.5">
+              Mensaje <span class="text-wala-primary">*</span>
             </label>
             <textarea
               v-model="form.message"
               rows="4"
-              class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all text-sm resize-none"
+              data-preserve-case="true"
+              class="w-full px-3.5 py-2.5 bg-wala-paper border border-wala-divider rounded-lg text-sm text-wala-ink focus:border-wala-primary wala-focus transition-colors resize-none"
               placeholder="Describe el problema o envía tu feedback..."
               required
             ></textarea>
@@ -73,14 +76,14 @@
             <button
               type="button"
               @click="$emit('update:modelValue', false)"
-              class="flex-1 px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+              class="flex-1 min-h-[44px] px-4 text-sm font-semibold text-wala-ink border border-wala-divider bg-wala-surface rounded-xl hover:bg-wala-muted transition-colors wala-focus"
             >
               Cancelar
             </button>
             <button
               type="submit"
               :disabled="!form.message || isSubmitting"
-              class="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-red-500 rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              class="flex-1 min-h-[44px] px-4 text-sm font-semibold text-white bg-wala-primary rounded-xl hover:bg-wala-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed wala-focus"
             >
               {{ isSubmitting ? "Enviando..." : "Enviar" }}
             </button>

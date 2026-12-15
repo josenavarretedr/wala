@@ -1,38 +1,85 @@
 <template>
-  <Transition name="fade">
-    <div v-if="isVisible" class="full-screen-loader">
-      <div class="loader-content">
-        <!-- Icono principal -->
-        <div class="loader-icon-wrapper">
-          <div class="loader-icon-bg">
-            <DatabaseRestore class="loader-icon" />
-          </div>
+  <Transition name="wala-loader-fade">
+    <div
+      v-if="isVisible"
+      class="fixed inset-0 z-[99999] bg-wala-paper flex items-center justify-center p-4"
+      role="status"
+      aria-live="polite"
+    >
+      <div class="w-full max-w-sm text-center space-y-6 wala-fade">
+        <!-- Doodle editorial en multiply sobre #FAF8F5 -->
+        <div class="doodle-multiply flex justify-center" aria-hidden="true">
+          <svg width="96" height="82" viewBox="0 0 220 190" fill="none">
+            <rect width="220" height="190" fill="#FFFFFF" />
+            <path
+              d="M 38 30 Q 110 24 180 32 L 174 162 Q 110 168 36 160 Z"
+              fill="#FFFFFF"
+              stroke="#111827"
+              stroke-width="6"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M 60 72 L 154 72 M 60 104 L 138 104"
+              stroke="#2F6F73"
+              stroke-width="6"
+              stroke-linecap="round"
+            />
+            <circle
+              cx="158"
+              cy="134"
+              r="18"
+              fill="#FFF2EE"
+              stroke="#E35336"
+              stroke-width="5"
+            />
+          </svg>
         </div>
 
-        <!-- Título -->
-        <h2 class="loader-title">Cargando tu negocio</h2>
-        <p class="loader-subtitle">Preparando todo para ti</p>
+        <div class="space-y-1">
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-wala-ink tracking-tight">
+            Cargando tu negocio
+          </h2>
+          <p class="text-sm text-wala-ink-muted">Preparando todo para ti</p>
+        </div>
 
-        <!-- Pasos de carga minimalistas -->
-        <div class="loading-steps">
+        <!-- Pasos de carga sobre superficie limpia -->
+        <div class="bg-wala-surface border border-wala-divider rounded-xl p-4 sm:p-5 text-left space-y-3">
           <div
             v-for="(step, index) in loadingSteps"
             :key="index"
-            class="step-item"
-            :class="{
-              'step-completed': step.completed,
-              'step-loading': step.loading,
-            }"
+            class="flex items-center gap-3 text-sm transition-colors duration-200"
           >
-            <div class="step-icon-wrapper">
-              <!-- Spinner mientras carga -->
-              <div v-if="step.loading" class="mini-spinner"></div>
-              <!-- Check cuando completa -->
-              <Check v-else-if="step.completed" class="check-icon" />
-              <!-- Dot gris cuando está pendiente -->
-              <div v-else class="pending-dot"></div>
+            <div class="w-6 h-6 rounded-full flex items-center justify-center shrink-0">
+              <span
+                v-if="step.completed"
+                class="w-5 h-5 rounded-full bg-wala-in text-white flex items-center justify-center"
+              >
+                <Check class="w-3.5 h-3.5" stroke-width="2.5" />
+              </span>
+              <span
+                v-else-if="step.loading"
+                class="w-5 h-5 rounded-full border-2 border-wala-system border-t-transparent wala-spin"
+              ></span>
+              <span
+                v-else
+                class="w-5 h-5 rounded-full bg-wala-muted flex items-center justify-center"
+              >
+                <span class="w-2 h-2 rounded-full bg-wala-divider"></span>
+              </span>
             </div>
-            <span class="step-label">{{ step.label }}</span>
+
+            <span
+              :class="[
+                'flex-1',
+                step.completed
+                  ? 'text-wala-in font-medium'
+                  : step.loading
+                    ? 'text-wala-system font-semibold'
+                    : 'text-wala-ink-muted font-normal',
+              ]"
+            >
+              {{ step.label }}
+            </span>
           </div>
         </div>
       </div>
@@ -43,7 +90,7 @@
 <script setup>
 import { ref, watch, onMounted } from "vue";
 import { useAppLoader } from "@/composables/useAppLoader";
-import { Check, DatabaseRestore } from "@iconoir/vue";
+import { Check } from "@iconoir/vue";
 
 const { isVisible, isLoading } = useAppLoader();
 
@@ -165,257 +212,13 @@ function completeAllSteps() {
 </script>
 
 <style scoped>
-.full-screen-loader {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 99999;
+.wala-loader-fade-enter-active,
+.wala-loader-fade-leave-active {
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.loader-content {
-  text-align: center;
-  max-width: 480px;
-  padding: 48px 32px;
-}
-
-/* Icono principal animado */
-.loader-icon-wrapper {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 32px;
-}
-
-.loader-icon-bg {
-  width: 80px;
-  height: 80px;
-  background: white;
-  border-radius: 20px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: pulse-scale 2s ease-in-out infinite;
-}
-
-.loader-icon {
-  width: 40px;
-  height: 40px;
-  color: #6366f1;
-  stroke-width: 1.5;
-}
-
-@keyframes pulse-scale {
-  0%,
-  100% {
-    transform: scale(1);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
-  }
-  50% {
-    transform: scale(1.05);
-    box-shadow: 0 8px 20px rgba(99, 102, 241, 0.15),
-      0 0 0 1px rgba(99, 102, 241, 0.1);
-  }
-}
-
-/* Título */
-.loader-title {
-  font-size: 24px;
-  font-weight: 600;
-  margin-bottom: 8px;
-  color: #111827;
-  letter-spacing: -0.02em;
-}
-
-.loader-subtitle {
-  font-size: 14px;
-  color: #6b7280;
-  margin-bottom: 40px;
-  font-weight: 400;
-}
-
-/* Pasos de carga */
-.loading-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  background: white;
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
-}
-
-.step-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 0;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.step-icon-wrapper {
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: #f3f4f6;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.step-item.step-loading .step-icon-wrapper {
-  background: #e0e7ff;
-  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
-}
-
-.step-item.step-completed .step-icon-wrapper {
-  background: #10b981;
-  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
-}
-
-/* Dot pendiente */
-.pending-dot {
-  width: 8px;
-  height: 8px;
-  background: #d1d5db;
-  border-radius: 50%;
-  transition: all 0.3s ease;
-}
-
-/* Spinner minimalista */
-.mini-spinner {
-  width: 16px;
-  height: 16px;
-  border: 2px solid #e0e7ff;
-  border-top-color: #6366f1;
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
-}
-
-@keyframes spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-/* Icono Check */
-.check-icon {
-  width: 18px;
-  height: 18px;
-  color: white;
-  stroke-width: 2.5;
-  animation: check-pop 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-@keyframes check-pop {
-  0% {
-    transform: scale(0);
-  }
-  50% {
-    transform: scale(1.2);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-/* Label del paso */
-.step-label {
-  font-size: 14px;
-  font-weight: 500;
-  color: #9ca3af;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  text-align: left;
-  flex: 1;
-}
-
-.step-item.step-loading .step-label {
-  color: #6366f1;
-  font-weight: 600;
-}
-
-.step-item.step-completed .step-label {
-  color: #10b981;
-  font-weight: 600;
-}
-
-/* Transiciones */
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.4s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
+.wala-loader-fade-enter-from,
+.wala-loader-fade-leave-to {
   opacity: 0;
-}
-
-/* Responsive */
-@media (max-width: 640px) {
-  .loader-content {
-    max-width: 90%;
-    padding: 32px 20px;
-  }
-
-  .loader-icon-bg {
-    width: 64px;
-    height: 64px;
-    border-radius: 16px;
-  }
-
-  .loader-icon {
-    width: 32px;
-    height: 32px;
-  }
-
-  .loader-title {
-    font-size: 20px;
-    margin-bottom: 6px;
-  }
-
-  .loader-subtitle {
-    font-size: 13px;
-    margin-bottom: 32px;
-  }
-
-  .loading-steps {
-    gap: 12px;
-    padding: 20px 16px;
-    border-radius: 12px;
-  }
-
-  .step-item {
-    gap: 10px;
-    padding: 6px 0;
-  }
-
-  .step-icon-wrapper {
-    width: 24px;
-    height: 24px;
-  }
-
-  .mini-spinner {
-    width: 14px;
-    height: 14px;
-  }
-
-  .check-icon {
-    width: 16px;
-    height: 16px;
-  }
-
-  .step-label {
-    font-size: 13px;
-  }
 }
 </style>

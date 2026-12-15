@@ -330,7 +330,7 @@
           WALA · Claridad financiera y operativa
         </p>
         <p class="font-serif italic text-sm text-neutral-500">
-          Documento preparado para revisión privada entre socios.
+          Documento preparado para revisión privada.
         </p>
       </footer>
     </main>
@@ -366,7 +366,7 @@ const getCellClass = (header = '', rawText = '', colIdx = 0) => {
   if (isInvestmentCol) {
     return 'font-mono font-semibold text-neutral-950 whitespace-nowrap tabular-nums'
   }
-  if (colIdx === 0 && /fase/i.test(rawText)) {
+  if (colIdx === 0 && /(fase|paso|opci[oó]n pack|servicio adicional)/i.test(rawText)) {
     return 'font-medium text-neutral-950'
   }
   return 'text-neutral-700'

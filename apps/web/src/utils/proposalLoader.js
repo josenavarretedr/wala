@@ -161,7 +161,7 @@ function parseBlocks(lines) {
 }
 
 function parseSubsection(rawHeading, contentLines) {
-  const phaseMatch = rawHeading.match(/^(Fase\s+\d+)\s*:\s*(.+)$/i)
+  const phaseMatch = rawHeading.match(/^((?:Fase|Paso)\s+\d+|Servicio adicional)\s*:\s*(.+)$/i)
   const eyebrow = phaseMatch ? phaseMatch[1].trim() : null
   const title = phaseMatch ? phaseMatch[2].trim() : rawHeading.trim()
 

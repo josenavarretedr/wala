@@ -4,7 +4,7 @@
     <!-- Contador simple -->
     <div
       :class="[
-        'flex items-center justify-center w-8 h-8 rounded-full text-xs font-medium',
+        'flex items-center justify-center w-8 h-8 rounded-full font-display text-xs font-bold tabular-nums',
         counterBgColor,
         counterTextColor,
       ]"
@@ -13,19 +13,19 @@
     </div>
 
     <!-- Barra de progreso horizontal -->
-    <div class="flex items-center gap-1">
+    <div class="flex items-center gap-1.5">
       <div
         v-for="(step, index) in steps"
         :key="index"
         :class="[
-          'w-2 h-2 rounded-full transition-all duration-300',
+          'w-2 h-2 rounded-full transition-colors duration-200',
           index <= currentStep ? activeColorClass : inactiveColorClass,
         ]"
       ></div>
     </div>
 
     <!-- Indicador de total -->
-    <span class="text-xs text-gray-400 font-medium">
+    <span class="text-xs font-mono text-wala-ink-muted tabular-nums">
       / {{ steps.length }}
     </span>
   </div>
@@ -46,22 +46,22 @@ const props = defineProps({
     required: true,
     default: () => [],
   },
-  // Props opcionales para personalizar estilos
+  // Props opcionales para personalizar estilos (unificado al rol wala-system)
   activeColor: {
     type: String,
-    default: "bg-blue-500",
+    default: "bg-wala-system",
   },
   inactiveColor: {
     type: String,
-    default: "bg-gray-200",
+    default: "bg-wala-divider",
   },
   counterBgColor: {
     type: String,
-    default: "bg-gray-100",
+    default: "bg-wala-system-soft",
   },
   counterTextColor: {
     type: String,
-    default: "text-gray-600",
+    default: "text-wala-system",
   },
 });
 
