@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { db } from '../config/firebase';
+import { isYapScript } from '../utils/yapHelpers';
 import {
   collection,
   doc,
@@ -93,6 +94,7 @@ export const useLibraryStore = create((set, get) => ({
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
         config: {
+          modo: config.scriptMode || (isYapScript(scriptData) ? 'yap' : 'v10'),
           area: config.selectedArea || null,
           indicador: config.selectedIndicador || null,
           nivel: config.selectedNivel || null,

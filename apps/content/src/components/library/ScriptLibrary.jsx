@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useLibraryStore } from '../../store/libraryStore';
 import { useToastStore } from '../../store/toastStore';
 import { useConfiguratorStore } from '../../store/configuratorStore';
+import { isYapScript } from '../../utils/yapHelpers';
 import ScriptCard from './ScriptCard';
 import { FolderHeart, Search, Filter, ArrowUpDown, Sparkles } from 'lucide-react';
 
@@ -11,6 +12,7 @@ export default function ScriptLibrary() {
   const activeConfig = useConfiguratorStore();
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [filterModo, setFilterModo] = useState('ALL');
   const [filterFunnel, setFilterFunnel] = useState('ALL');
   const [filterArea, setFilterArea] = useState('ALL');
   const [filterRuta, setFilterRuta] = useState('ALL');
@@ -61,15 +63,24 @@ export default function ScriptLibrary() {
   };
 
   const filtered = scripts.filter((s) => {
-    const matchSearch = 
-      s.config.sector.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.config.indicador.includes(searchTerm) ||
-      s.script.guion.toLowerCase().includes(searchTerm.toLowerCase());
+    const sectorStr = (s.config?.sector || '').toLowerCase();
+    const indicadorStr = s.config?.indicador || '';
+    const guionStr = (s.script?.guion || '').toLowerCase();
+    const titularStr = (s.script?.titular_pantalla || '').toLowerCase();
+    const term = searchTerm.toLowerCase();
 
-    const matchFunnel = filterFunnel === 'ALL' || s.config.funnel === filterFunnel;
-    const matchArea = filterArea === 'ALL' || s.config.area === filterArea;
-    const matchRuta = filterRuta === 'ALL' || s.config.ruta === filterRuta;
-    const matchVoz = filterVoz === 'ALL' || s.config.voz === filterVoz;
+    const matchSearch =
+      sectorStr.includes(term) ||
+      indicadorStr.includes(searchTerm) ||
+      guionStr.includes(term) ||
+      titularStr.includes(term);
+
+    const entryModo = s.config?.modo || (isYapScript(s.script) ? 'yap' : 'v10');
+    const matchModo = filterModo === 'ALL' || entryModo === filterModo;
+    const matchFunnel = filterFunnel === 'ALL' || s.config?.funnel === filterFunnel;
+    const matchArea = filterArea === 'ALL' || s.config?.area === filterArea;
+    const matchRuta = filterRuta === 'ALL' || s.config?.ruta === filterRuta;
+    const matchVoz = filterVoz === 'ALL' || s.config?.voz === filterVoz;
 
     let matchRelated = true;
     if (onlyRelated) {
@@ -77,7 +88,7 @@ export default function ScriptLibrary() {
       matchRelated = activeParams > 0 && score > 0;
     }
 
-    return matchSearch && matchFunnel && matchArea && matchRuta && matchVoz && matchRelated;
+    return matchSearch && matchModo && matchFunnel && matchArea && matchRuta && matchVoz && matchRelated;
   });
 
   const sorted = [...filtered].sort((a, b) => {
@@ -85,7 +96,7 @@ export default function ScriptLibrary() {
       case 'DATE_ASC':
         return new Date(a.createdAt) - new Date(b.createdAt);
       case 'SECTOR_ASC':
-        return a.config.sector.localeCompare(b.config.sector);
+        return (a.config?.sector || '').localeCompare(b.config?.sector || '');
       case 'PARENTESCO_DESC':
         const scoreA = getParentescoScore(a).score;
         const scoreB = getParentescoScore(b).score;
@@ -167,8 +178,22 @@ export default function ScriptLibrary() {
           </div>
 
           {/* Fila secundaria: selectores de filtro */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3.5 bg-slate-950/20 rounded-xl border border-slate-850/50">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 p-3.5 bg-slate-950/20 rounded-xl border border-slate-850/50">
             
+            {/* Filtro Modo */}
+            <div className="space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-450 block">Filtrar por Modo</span>
+              <select
+                value={filterModo}
+                onChange={(e) => setFilterModo(e.target.value)}
+                className="w-full bg-slate-950/60 border border-slate-850 rounded-lg px-2.5 py-1.5 text-xs text-slate-350 focus:outline-none focus:border-wala-500 font-semibold"
+              >
+                <option value="ALL">Todos los modos</option>
+                <option value="yap">⚡ Yap Rápido (V11)</option>
+                <option value="v10">📋 Guión Completo (V10)</option>
+              </select>
+            </div>
+
             {/* Filtro Área */}
             <div className="space-y-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-450 block">Filtrar por Área</span>

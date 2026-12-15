@@ -1,89 +1,61 @@
 <template>
   <section
-    class="py-20 md:py-28 px-4 bg-transparent relative overflow-hidden font-display"
+    id="cta-section"
+    class="scroll-mt-16 bg-wala-ink text-white py-16 md:py-24 px-4 md:px-6"
   >
-    <!-- Ambient blurs -->
-    <div
-      class="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden -z-10"
-    >
-      <div
-        class="absolute top-0 left-0 w-96 h-96 bg-orange-50 rounded-full filter blur-3xl opacity-20"
-      ></div>
-      <div
-        class="absolute bottom-0 right-0 w-96 h-96 bg-emerald-50 rounded-full filter blur-3xl opacity-15"
-      ></div>
-    </div>
+    <div class="max-w-4xl mx-auto text-center space-y-8">
+      <div class="space-y-4">
+        <EditorialEyebrow tone="dark">
+          Empieza Hoy
+        </EditorialEyebrow>
 
-    <!-- Main Container -->
-    <div class="max-w-4xl mx-auto text-center space-y-10">
-      <!-- Badge -->
-      <span
-        class="inline-block px-4 py-1.5 bg-orange-50 border border-orange-100 text-[#E35336] text-xs font-bold uppercase tracking-wider rounded-full"
-      >
-        Toma Acción
-      </span>
-
-      <h2
-        class="text-3xl sm:text-4xl md:text-5xl text-gray-900 font-extrabold leading-tight max-w-2xl mx-auto"
-      >
-        Tu negocio ya tiene suficiente trabajo.
-        <span class="text-[#E35336]">WALA pone la claridad</span>.
-      </h2>
-
-      <p
-        class="text-base sm:text-lg text-gray-500 font-semibold max-w-lg mx-auto leading-relaxed"
-      >
-        El primer paso hacia la tranquilidad financiera no te cuesta nada.
-        Comienza tu diagnóstico gratuito hoy mismo.
-      </p>
-
-      <!-- CTA Buttons -->
-      <div
-        class="flex flex-col sm:flex-row gap-4 justify-center items-center pt-2"
-      >
-        <button
-          class="w-full sm:w-auto bg-[#E35336] hover:bg-[#c2412b] text-white px-8 py-4 rounded-xl font-semibold text-base sm:text-lg shadow-lg shadow-[#E35336]/20 transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
-          @click="openWhatsApp"
+        <h2
+          class="font-display font-extrabold text-3xl md:text-5xl text-white leading-[1.1] tracking-[-0.02em] max-w-2xl mx-auto [text-wrap:balance]"
         >
-          <span class="inline-flex items-center gap-2">
-            <Rocket class="w-5 h-5" />
-            Diagnóstico gratuito!
-          </span>
-        </button>
+          Tu negocio ya exige suficiente trabajo.
+          <OrganicUnderline tone="primary-dark">
+            WALA pone la claridad.
+          </OrganicUnderline>
+        </h2>
 
-        <button
-          class="w-full sm:w-auto border-2 border-[#E35336] text-[#E35336] px-8 py-4 rounded-xl font-semibold text-base sm:text-lg transition-all duration-300 hover:bg-[#E35336]/10 hover:-translate-y-0.5 cursor-pointer"
-          @click="goToSignup"
+        <p
+          class="text-base md:text-lg text-wala-divider max-w-lg mx-auto leading-relaxed pt-2"
         >
-          <span class="inline-flex items-center gap-2">
-            Herramienta gratis!
-            <ArrowRight class="w-5 h-5" />
-          </span>
-        </button>
+          Empieza hoy gratis con la herramienta o reserva tu diagnóstico de 30
+          minutos.
+        </p>
+      </div>
+
+      <div
+        class="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-stretch sm:items-center pt-1"
+      >
+        <WalaButton
+          :to="REGISTER_PATH"
+          variant="primary"
+          size="lg"
+          class="w-full sm:w-auto"
+        >
+          <span>Crear cuenta gratis</span>
+          <ArrowRight class="w-4 h-4 stroke-[2]" />
+        </WalaButton>
+
+        <WalaButton
+          :to="DIAGNOSTICO_PATH"
+          variant="outline-dark"
+          size="lg"
+          class="w-full sm:w-auto"
+        >
+          <span>Ver diagnóstico 1:1</span>
+        </WalaButton>
       </div>
     </div>
   </section>
 </template>
 
 <script setup>
-import { useRouter } from "vue-router";
-import { ArrowRight, Rocket } from "@iconoir/vue";
-
-const router = useRouter();
-const whatsappLink =
-  "https://api.whatsapp.com/send?phone=51921492993&text=Hola%20Jos%C3%A9%2C%20vi%20la%20p%C3%A1gina%20de%20WALA%20y%20quiero%20agendar%20mi%20diagn%C3%B3stico%20gratuito%20de%2020%20minutos.%20%C2%BFAgendamos%20para%20esta%20semana%3F";
-
-const openWhatsApp = () => {
-  window.open(whatsappLink, "_blank", "noopener,noreferrer");
-};
-
-const goToSignup = () => {
-  router.push("/auth/login");
-};
+import { ArrowRight } from '@iconoir/vue';
+import EditorialEyebrow from '@/components/ui/editorial/EditorialEyebrow.vue';
+import OrganicUnderline from '@/components/ui/editorial/OrganicUnderline.vue';
+import WalaButton from '@/components/ui/editorial/WalaButton.vue';
+import { DIAGNOSTICO_PATH, REGISTER_PATH } from '@/config/ctaLinks';
 </script>
-
-<style scoped>
-.font-display {
-  font-family: "Outfit", "Inter", sans-serif;
-}
-</style>

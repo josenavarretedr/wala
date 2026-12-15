@@ -12,30 +12,25 @@
         v-for="toast in toasts"
         :key="toast.id"
         :class="[
-          'rounded-xl shadow-lg border-2 p-4 flex items-center gap-3 toast-item',
-          typeClasses[toast.type],
+          'rounded-xl shadow-sm border p-4 flex items-center gap-3 toast-item',
+          typeClasses[toast.type] || typeClasses.info,
         ]"
       >
         <!-- Icon -->
         <div class="flex-shrink-0">
           <component
-            :is="icons[toast.type]"
-            :class="['w-6 h-6', iconColorClasses[toast.type]]"
+            :is="icons[toast.type] || icons.info"
+            :class="['w-5 h-5', iconColorClasses[toast.type] || iconColorClasses.info]"
           />
         </div>
 
         <!-- Message -->
-        <div
-          :class="['flex-1 text-sm font-medium', textColorClasses[toast.type]]"
-        >
+        <div class="flex-1 text-sm font-medium text-wala-ink">
           <template v-if="toast.actionLink">
             {{ toast.message.split(toast.actionLink.text)[0] }} <br />
             <router-link
               :to="toast.actionLink.route"
-              :class="[
-                'underline font-semibold hover:opacity-80',
-                textColorClasses[toast.type],
-              ]"
+              class="underline font-semibold text-wala-ink hover:opacity-80"
               @click="removeToast(toast.id)"
             >
               {{ toast.actionLink.text }}
@@ -50,25 +45,12 @@
         <!-- Close Button -->
         <button
           v-if="toast.closable"
+          type="button"
           @click="removeToast(toast.id)"
-          :class="[
-            'flex-shrink-0 p-1 rounded-lg transition-colors',
-            closeButtonClasses[toast.type],
-          ]"
+          aria-label="Cerrar notificación"
+          class="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-wala-ink-muted hover:text-wala-ink hover:bg-wala-ink/5 transition-colors wala-focus"
         >
-          <svg
-            class="w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
+          <Xmark class="w-4 h-4" />
         </button>
       </div>
     </transition-group>
@@ -82,6 +64,7 @@ import {
   WarningCircle,
   XmarkCircle,
   BrightCrown,
+  Xmark,
 } from "@iconoir/vue";
 import { useToast } from "@/composables/useToast";
 
@@ -96,70 +79,40 @@ const icons = {
 };
 
 const typeClasses = {
-  info: "bg-blue-50 border-blue-200",
-  success: "bg-green-50 border-green-200",
-  warning: "bg-amber-50 border-amber-200",
-  error: "bg-red-50 border-red-200",
-  premium: "bg-orange-50 border-orange-200",
+  info: "bg-wala-system-soft border-wala-system/30",
+  success: "bg-wala-in-soft border-wala-in/30",
+  warning: "bg-wala-highlight border-wala-divider",
+  error: "bg-wala-out-soft border-wala-out/30",
+  premium: "bg-wala-primary-soft border-wala-primary/30",
 };
 
 const iconColorClasses = {
-  info: "text-blue-600",
-  success: "text-green-600",
-  warning: "text-amber-600",
-  error: "text-red-600",
-  premium: "text-orange-600",
-};
-
-const textColorClasses = {
-  info: "text-blue-900",
-  success: "text-green-900",
-  warning: "text-amber-900",
-  error: "text-red-900",
-  premium: "text-orange-900",
-};
-
-const closeButtonClasses = {
-  info: "text-blue-600 hover:bg-blue-100",
-  success: "text-green-600 hover:bg-green-100",
-  warning: "text-amber-600 hover:bg-amber-100",
-  error: "text-red-600 hover:bg-red-100",
-  premium: "text-orange-600 hover:bg-orange-100",
+  info: "text-wala-system",
+  success: "text-wala-in",
+  warning: "text-wala-ink",
+  error: "text-wala-out",
+  premium: "text-wala-primary",
 };
 </script>
 
 <style scoped>
-/* Animaciones de entrada y salida con fade out de 1 segundo */
 .toast-enter-active {
-  transition: all 0.3s ease-out;
+  transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .toast-leave-active {
-  transition: all 1s ease-in;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.toast-enter-from {
-  opacity: 0;
-  transform: translateY(1rem) scale(0.95);
-}
-
-.toast-enter-to {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-}
-
-.toast-leave-from {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-}
-
+.toast-enter-from,
 .toast-leave-to {
   opacity: 0;
-  transform: translateY(1rem) scale(0.95);
+  transform: translateY(8px);
 }
 
-/* Animación de movimiento cuando otros toasts se eliminan */
 .toast-move {
-  transition: transform 0.3s ease;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 </style>

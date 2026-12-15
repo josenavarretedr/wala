@@ -1,113 +1,125 @@
 <template>
-  <footer
-    class="bg-transparent border-t border-gray-100 py-12 lg:py-16 px-4 sm:px-6 lg:px-8 font-display"
-  >
+  <footer class="bg-wala-surface py-12 md:py-16 px-4 md:px-6">
     <div class="max-w-6xl mx-auto">
-      <!-- Grid principal: 5 bloques -->
-      <div
-        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-6 mb-10"
-      >
-        <!-- 1️⃣ BLOQUE MARCA -->
-        <div class="lg:col-span-2">
-          <div class="flex items-center gap-3 mb-4">
-            <div
-              class="w-8 h-8 bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg flex items-center justify-center"
-            >
-              <span class="text-white font-bold text-sm">W</span>
-            </div>
-            <span class="text-xl font-semibold text-gray-900">WALA</span>
-          </div>
-          <p class="text-sm text-gray-600 leading-relaxed mb-3">
-            Mi copiloto empresarial para emprendedores latinoamericanos.
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 mb-10">
+        <!-- Marca (logo unificado idéntico a NavbarLanding) -->
+        <div class="lg:col-span-2 space-y-3">
+          <router-link
+            to="/"
+            class="inline-flex items-center wala-focus rounded-lg py-1"
+          >
+            <WalaLogo label="WALA" />
+          </router-link>
+          <p class="text-sm text-wala-ink-secondary leading-relaxed max-w-sm">
+            Software y metodología de claridad financiera y operativa para
+            negocios en Latinoamérica.
           </p>
-          <p class="text-sm text-gray-700 font-medium">
+          <p class="text-sm font-medium text-wala-ink">
             Construimos inclusión financiera desde abajo.
           </p>
         </div>
 
-        <!-- 2️⃣ BLOQUE SECCIONES -->
+        <!-- Secciones -->
         <div>
-          <h4 class="text-sm font-bold text-gray-900 mb-4 uppercase tracking-wider text-xs">Secciones</h4>
-          <nav class="space-y-2.5">
-            <a
-              href="#hero-section"
-              class="block text-sm text-gray-600 hover:text-orange-600 transition-colors duration-200"
+          <h4
+            class="font-display text-xs font-bold uppercase tracking-[0.12em] text-wala-ink mb-4"
+          >
+            Secciones
+          </h4>
+          <nav class="space-y-2.5 text-sm text-wala-ink-secondary">
+            <router-link
+              :to="{ path: '/', hash: '#producto' }"
+              class="block hover:text-wala-primary transition-colors"
             >
-              Inicio
-            </a>
-            <a
-              href="#pain-section"
-              class="block text-sm text-gray-600 hover:text-orange-600 transition-colors duration-200"
+              La App
+            </router-link>
+            <router-link
+              :to="{ path: '/', hash: '#escalera' }"
+              class="block hover:text-wala-primary transition-colors"
             >
-              Síntomas de caos
-            </a>
-            <a
-              href="#testimonials-section"
-              class="block text-sm text-gray-600 hover:text-orange-600 transition-colors duration-200"
-            >
-              Testimonios
-            </a>
-            <a
-              href="#routes-section"
-              class="block text-sm text-gray-600 hover:text-orange-600 transition-colors duration-200"
-            >
-              Elige tu camino
-            </a>
-            <a
-              href="#how-section"
-              class="block text-sm text-gray-600 hover:text-orange-600 transition-colors duration-200"
+              Planes y Método
+            </router-link>
+            <router-link
+              :to="{ path: '/', hash: '#how-section' }"
+              class="block hover:text-wala-primary transition-colors"
             >
               Cómo funciona
-            </a>
+            </router-link>
+            <router-link
+              :to="{ path: '/', hash: '#faq-section' }"
+              class="block hover:text-wala-primary transition-colors"
+            >
+              Preguntas frecuentes
+            </router-link>
+            <router-link
+              :to="DIAGNOSTICO_PATH"
+              class="block hover:text-wala-primary transition-colors"
+            >
+              Diagnóstico 1:1
+            </router-link>
           </nav>
         </div>
 
-        <!-- 3️⃣ BLOQUE SOPORTE Y CONTACTO -->
+        <!-- Contacto -->
         <div>
-          <h4 class="text-sm font-bold text-gray-900 mb-4 uppercase tracking-wider text-xs">Contacto</h4>
-          <nav class="space-y-2.5">
+          <h4
+            class="font-display text-xs font-bold uppercase tracking-[0.12em] text-wala-ink mb-4"
+          >
+            Contacto
+          </h4>
+          <nav class="space-y-2.5 text-sm text-wala-ink-secondary">
             <a
               href="mailto:hola@wala.lat"
-              class="block text-sm text-gray-600 hover:text-[#E35336] transition-colors duration-200"
+              class="block hover:text-wala-primary transition-colors"
             >
               Escríbenos por correo
             </a>
+            <router-link
+              :to="DIAGNOSTICO_PATH"
+              class="block hover:text-wala-primary transition-colors"
+            >
+              Diagnóstico 30 min
+            </router-link>
             <a
-              href="https://api.whatsapp.com/send?phone=51921492993&text=Hola%20Jos%C3%A9%2C%20vi%20la%20p%C3%A1gina%20de%20WALA%20y%20tengo%20una%20consulta."
+              :href="soporteWhatsAppUrl"
               target="_blank"
               rel="noopener noreferrer"
-              class="block text-sm text-gray-600 hover:text-orange-600 transition-colors duration-200"
+              class="block hover:text-wala-primary transition-colors"
             >
               Soporte por WhatsApp
             </a>
             <router-link
-              to="/auth/login"
-              class="block text-sm text-gray-600 hover:text-orange-600 transition-colors duration-200"
+              :to="LOGIN_PATH"
+              class="block hover:text-wala-primary transition-colors"
             >
               Iniciar sesión
             </router-link>
           </nav>
         </div>
 
-        <!-- 4️⃣ BLOQUE LEGAL -->
+        <!-- Legal -->
         <div>
-          <h4 class="text-sm font-bold text-gray-900 mb-4 uppercase tracking-wider text-xs">Legal</h4>
-          <nav class="space-y-2.5">
+          <h4
+            class="font-display text-xs font-bold uppercase tracking-[0.12em] text-wala-ink mb-4"
+          >
+            Legal
+          </h4>
+          <nav class="space-y-2.5 text-sm text-wala-ink-secondary">
             <router-link
               to="/legal/politica-privacidad"
-              class="block text-sm text-gray-600 hover:text-[#E35336] transition-colors duration-200"
+              class="block hover:text-wala-primary transition-colors"
             >
               Política de privacidad
             </router-link>
             <router-link
               to="/legal/terminos-condiciones"
-              class="block text-sm text-gray-600 hover:text-[#E35336] transition-colors duration-200"
+              class="block hover:text-wala-primary transition-colors"
             >
               Términos de servicio
             </router-link>
             <router-link
               to="/legal/politica-privacidad"
-              class="block text-sm text-gray-600 hover:text-[#E35336] transition-colors duration-200"
+              class="block hover:text-wala-primary transition-colors"
             >
               Uso responsable de datos
             </router-link>
@@ -115,44 +127,39 @@
         </div>
       </div>
 
-      <!-- BLOQUE SOPORTE (ANCHO COMPLETO) -->
-      <div class="bg-white rounded-3xl border border-gray-100 shadow-[0_15px_50px_-20px_rgba(0,0,0,0.06)] p-6 mb-8 text-center relative overflow-hidden">
-        <div class="relative z-10 flex flex-col sm:flex-row items-center justify-center gap-2 text-sm">
-          <span class="text-gray-500 font-semibold">¿Necesitas soporte técnico o estratégico? Escríbenos a:</span>
-          <a
-            href="mailto:hola@wala.lat"
-            class="text-[#E35336] hover:text-[#c2412b] font-black tracking-wide transition-colors duration-200"
-          >
-            hola@wala.lat
-          </a>
-        </div>
+      <!-- Soporte plano (cero tarjeta / cero sombra) -->
+      <div
+        class="border-t border-wala-divider py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm"
+      >
+        <span class="text-wala-ink-secondary">
+          ¿Necesitas soporte técnico o estratégico? Escríbenos a:
+        </span>
+        <a
+          href="mailto:hola@wala.lat"
+          class="font-display font-bold text-wala-primary hover:text-wala-primary-hover transition-colors"
+        >
+          hola@wala.lat
+        </a>
       </div>
 
-      <!-- Separador -->
-      <div class="border-t border-slate-200 pt-6">
-        <!-- Fila inferior -->
-        <div
-          class="flex flex-col sm:flex-row justify-between items-center gap-3 text-sm text-gray-500"
-        >
-          <p>© 2025 WALA. Todos los derechos reservados.</p>
-          <p>Hecho con ❤️ en Perú para Latinoamérica</p>
-        </div>
+      <div
+        class="border-t border-wala-divider pt-6 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs sm:text-sm text-wala-ink-muted"
+      >
+        <p>© 2026 WALA. Todos los derechos reservados.</p>
+        <p>Hecho en Perú para Latinoamérica</p>
       </div>
     </div>
   </footer>
 </template>
 
 <script setup>
-// Footer institucional para WALA
+import WalaLogo from '@/components/ui/editorial/WalaLogo.vue';
+import {
+  buildWhatsAppUrl,
+  DEFAULT_SOPORTE_MESSAGE,
+  DIAGNOSTICO_PATH,
+  LOGIN_PATH,
+} from '@/config/ctaLinks';
+
+const soporteWhatsAppUrl = buildWhatsAppUrl(DEFAULT_SOPORTE_MESSAGE);
 </script>
-
-<style scoped>
-.font-display {
-  font-family: "Outfit", "Inter", sans-serif;
-}
-
-/* Transiciones suaves */
-a, router-link {
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-</style>

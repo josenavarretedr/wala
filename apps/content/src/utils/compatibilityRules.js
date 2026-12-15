@@ -8,12 +8,20 @@ export const RUTAS_POR_FUNNEL = {
 };
 
 // Voces disponibles por etapa
-// Fuente: PromptMaestro V10, sección 13
+// Fuente: PromptMaestro V10, sección 13 y RutasWala_v3.md, sección 11
 export const VOCES_POR_FUNNEL = {
   'TOFU': ['Jose', 'WALA'],
   'MOFU-A': ['Jose'],        // MOFU-A exclusivo José (V10 regla crítica)
-  'MOFU-B': ['Jose', 'WALA'],
+  'MOFU-B': ['WALA'],        // MOFU-B (WALA Pro) exclusivo WALA (alineado con RutasWala_v3 y separación de canales)
   'BOFU': ['Jose']         // BOFU siempre José (principio #14)
+};
+
+// Resumen de 1 línea del ángulo por ruta para modo Yap
+export const RUTAS_ANGULO_YAP = {
+  'Diagnostico': 'Espejo de identificación',
+  'Contraste': 'Antes vs. orden claro',
+  'Revelacion': 'Costo oculto invisible',
+  'Activacion': 'Acción rápida en <5 min'
 };
 
 // Metadatos de cada ruta para mostrar en UI

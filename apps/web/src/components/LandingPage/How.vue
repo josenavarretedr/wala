@@ -1,99 +1,214 @@
 <template>
-  <section id="how-section" class="py-20 md:py-28 px-4 bg-transparent relative overflow-hidden font-display">
-    <!-- Glowing background elements -->
-    <div
-      class="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden -z-10"
-    >
-      <div
-        class="absolute top-1/3 left-1/3 w-96 h-96 bg-orange-50 rounded-full filter blur-3xl opacity-10"
-      ></div>
-      <div
-        class="absolute bottom-1/3 right-1/3 w-96 h-96 bg-emerald-50 rounded-full filter blur-3xl opacity-10"
-      ></div>
-    </div>
-
-    <div class="max-w-5xl mx-auto">
-      <div class="text-center space-y-4 mb-16">
-        <span
-          class="inline-block px-4 py-1.5 bg-orange-50 border border-orange-100 text-[#E35336] text-xs font-bold uppercase tracking-wider rounded-full"
-        >
-          Metodología Wala
-        </span>
+  <section
+    id="how-section"
+    class="scroll-mt-16 bg-wala-surface border-b border-wala-divider py-14 md:py-24 px-4 md:px-6"
+  >
+    <div class="max-w-6xl mx-auto">
+      <div class="max-w-3xl mx-auto text-center space-y-4 mb-10 md:mb-14">
+        <EditorialEyebrow tone="system">
+          Diagnóstico Gratuito
+        </EditorialEyebrow>
         <h2
-          class="text-3xl sm:text-4xl md:text-5xl text-gray-900 font-extrabold leading-tight text-center max-w-2xl mx-auto"
+          class="font-display font-extrabold text-3xl md:text-5xl text-wala-ink leading-[1.1] tracking-[-0.02em] [text-wrap:balance]"
         >
-          Así es el diagnóstico gratuito
+          ¿Qué pasa si decides empezar con el diagnóstico de
+          <span class="text-wala-system">30 minutos</span>?
         </h2>
-        <p class="text-base sm:text-lg text-gray-500 font-semibold max-w-md mx-auto">
-          Un proceso sencillo, transparente y diseñado al 100% para aportarte valor inmediato.
+        <p class="text-base md:text-lg text-wala-ink-secondary max-w-xl mx-auto leading-relaxed">
+          Una sesión privada 1:1 para radiografiar tu negocio sin presiones
+          comerciales.
         </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <!-- Paso 1 -->
-        <div class="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 space-y-5 transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
-          <div class="w-12 h-12 rounded-2xl bg-[#E35336]/10 text-[#E35336] flex items-center justify-center shadow-inner shrink-0">
-            <Calendar class="w-6 h-6 stroke-[2]" />
+      <!-- Doodle checklist + cronómetro en mix-blend-mode: multiply -->
+      <div class="flex justify-center mb-8 md:mb-10 doodle-multiply" aria-hidden="true">
+        <svg width="150" height="98" viewBox="0 0 260 170" fill="none">
+          <rect width="260" height="170" fill="#FFFFFF" />
+          <path
+            d="M 34 26 Q 94 22 146 26 L 144 150 Q 90 154 32 150 Z"
+            fill="#FFFFFF"
+            stroke="#111827"
+            stroke-width="6"
+            stroke-linejoin="round"
+          />
+          <rect
+            x="66"
+            y="14"
+            width="46"
+            height="20"
+            rx="5"
+            fill="#E7F2F2"
+            stroke="#111827"
+            stroke-width="5"
+          />
+          <path
+            d="M 50 62 L 58 70 L 72 54 M 84 62 Q 108 60 128 62"
+            stroke="#2F6F73"
+            stroke-width="5.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M 50 96 L 58 104 L 72 88 M 84 96 Q 108 94 128 96"
+            stroke="#111827"
+            stroke-width="5.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M 50 128 L 58 136 L 72 120 M 84 128 Q 106 126 122 128"
+            stroke="#111827"
+            stroke-width="5.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <circle
+            cx="198"
+            cy="100"
+            r="46"
+            fill="#FFFFFF"
+            stroke="#111827"
+            stroke-width="6"
+          />
+          <path
+            d="M 184 42 L 212 42 M 198 42 L 198 54"
+            stroke="#111827"
+            stroke-width="6"
+            stroke-linecap="round"
+          />
+          <path
+            d="M 198 100 L 198 72 M 198 100 L 222 112"
+            stroke="#2F6F73"
+            stroke-width="6"
+            stroke-linecap="round"
+          />
+        </svg>
+      </div>
+
+      <!-- Flujo abierto 01 -> 02 -> 03 con ScrollTrigger individual en cada conector -->
+      <div
+        class="grid grid-cols-1 lg:grid-cols-[1fr_64px_1fr_64px_1fr] gap-6 lg:gap-4 items-start border-t border-wala-divider pt-8"
+      >
+        <!-- Paso 01 -->
+        <div class="space-y-3" data-motion-group="how">
+          <div class="flex items-center gap-3">
+            <span
+              class="font-display text-3xl md:text-4xl font-extrabold text-wala-system tabular-nums"
+            >
+              01
+            </span>
+            <EditorialEyebrow tone="neutral" variant="kicker">
+              Registro breve
+            </EditorialEyebrow>
           </div>
-          <div class="space-y-2">
-            <div class="flex items-center gap-2">
-              <span class="text-[10px] font-black uppercase tracking-widest text-[#E35336]">Paso 1</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-gray-300"></span>
-              <span class="text-xs text-gray-400 font-bold uppercase tracking-wide">Agendar</span>
-            </div>
-            <h3 class="text-lg font-extrabold text-gray-900">Coordinas la Sesión</h3>
-            <p class="text-sm text-gray-500 font-medium leading-relaxed">
-              Me escribes por <span class="text-[#E35336] font-semibold">WhatsApp</span> y coordinamos una reunión privada de <span class="text-gray-900 font-semibold">20 minutos</span> por videollamada esta semana.
+          <h3 class="font-display text-xl font-bold text-wala-ink">
+            Cuéntanos tu situación
+          </h3>
+          <p class="text-sm md:text-base text-wala-ink-secondary leading-relaxed">
+            Completas un filtro rápido de 1 minuto en
+            <span class="font-semibold text-wala-system">wala.lat/diagnostico</span>
+            y coordinas tu horario de videollamada por WhatsApp.
+          </p>
+        </div>
+
+        <!-- Conector 1 -> 2 -->
+        <div class="flex justify-center lg:pt-8">
+          <OrganicConnector variant="arrow" orientation="responsive" />
+        </div>
+
+        <!-- Paso 02 -->
+        <div class="space-y-3" data-motion-group="how">
+          <div class="flex items-center gap-3">
+            <span
+              class="font-display text-3xl md:text-4xl font-extrabold text-wala-system tabular-nums"
+            >
+              02
+            </span>
+            <EditorialEyebrow tone="neutral" variant="kicker">
+              Auditoría en 30 min
+            </EditorialEyebrow>
+          </div>
+          <h3 class="font-display text-xl font-bold text-wala-ink">
+            Evaluamos las 7 áreas
+          </h3>
+          <p class="text-sm md:text-base text-wala-ink-secondary leading-relaxed">
+            Revisamos tus números y operación sobre la matriz del Método WALA
+            para detectar exactamente tus
+            <strong class="font-semibold text-wala-ink">3 frenos críticos</strong>.
+          </p>
+        </div>
+
+        <!-- Conector 2 -> 3 -->
+        <div class="flex justify-center lg:pt-8">
+          <OrganicConnector variant="arrow" orientation="responsive" />
+        </div>
+
+        <!-- Paso 03 -->
+        <div class="space-y-3" data-motion-group="how">
+          <div class="flex items-center gap-3">
+            <span
+              class="font-display text-3xl md:text-4xl font-extrabold text-wala-system tabular-nums"
+            >
+              03
+            </span>
+            <EditorialEyebrow tone="neutral" variant="kicker">
+              Decisión clara
+            </EditorialEyebrow>
+          </div>
+          <h3 class="font-display text-xl font-bold text-wala-ink">
+            Te llevas tu ruta
+          </h3>
+          <p class="text-sm md:text-base text-wala-ink-secondary leading-relaxed">
+            Sales con un plan concreto y decides libremente entre dos salidas:
+            ordenar por tu cuenta con
+            <strong class="font-semibold text-wala-ink">WALA Pro</strong>
+            o avanzar al
+            <strong class="font-semibold text-wala-system">Programa 1:1 de 2 meses</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Firma editorial del fundador -->
+      <div
+        class="border-t border-wala-divider pt-6 mt-10 flex flex-col sm:flex-row items-center justify-between gap-4"
+      >
+        <div class="flex items-center gap-4 text-left">
+          <img
+            :src="LANDING_ASSETS.joseAvatar"
+            alt="José Navarrete, Consultor certificado OIT y Fundador de WALA"
+            loading="lazy"
+            decoding="async"
+            class="w-16 h-16 rounded-full object-cover object-center border border-wala-divider shrink-0 saturate-[0.9] contrast-[1.04]"
+          />
+          <div>
+            <p class="font-display text-base font-bold text-wala-ink">
+              Sesión directa 1:1 con José Navarrete
+            </p>
+            <p class="text-sm text-wala-ink-secondary">
+              Consultor certificado OIT · Fundador de WALA
             </p>
           </div>
         </div>
 
-        <!-- Paso 2 -->
-        <div class="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 space-y-5 transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
-          <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shadow-inner shrink-0">
-            <GraphUp class="w-6 h-6 stroke-[2]" />
-          </div>
-          <div class="space-y-2">
-            <div class="flex items-center gap-2">
-              <span class="text-[10px] font-black uppercase tracking-widest text-blue-600">Paso 2</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-gray-300"></span>
-              <span class="text-xs text-gray-400 font-bold uppercase tracking-wide">Diagnóstico</span>
-            </div>
-            <h3 class="text-lg font-extrabold text-gray-900">Encontramos los Frenos</h3>
-            <p class="text-sm text-gray-500 font-medium leading-relaxed">
-              Evaluamos tu negocio en las <span class="text-blue-600 font-semibold">7 áreas clave</span> y encontramos con exactitud tus <span class="text-gray-900 font-semibold">3 frenos principales</span>.
-            </p>
-          </div>
-        </div>
-
-        <!-- Paso 3 -->
-        <div class="bg-white rounded-3xl border border-gray-100 p-6 sm:p-8 space-y-5 transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
-          <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shadow-inner shrink-0">
-            <BookStack class="w-6 h-6 stroke-[2]" />
-          </div>
-          <div class="space-y-2">
-            <div class="flex items-center gap-2">
-              <span class="text-[10px] font-black uppercase tracking-widest text-emerald-600">Paso 3</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-gray-300"></span>
-              <span class="text-xs text-gray-400 font-bold uppercase tracking-wide">Plan Claro</span>
-            </div>
-            <h3 class="text-lg font-extrabold text-gray-900">Te llevas tu Plan</h3>
-            <p class="text-sm text-gray-500 font-medium leading-relaxed">
-              Te vas con un <span class="text-emerald-600 font-semibold">plan de acción de inmediato</span> — y tú decides si sigues acompañado o usas <span class="text-[#E35336] font-semibold">WALA solo</span>.
-            </p>
-          </div>
-        </div>
+        <WalaButton
+          :to="DIAGNOSTICO_PATH"
+          variant="outline-system"
+          size="md"
+          class="w-full sm:w-auto shrink-0"
+        >
+          <span>Reservar diagnóstico gratuito</span>
+          <ArrowRight class="w-4 h-4 stroke-[2]" />
+        </WalaButton>
       </div>
     </div>
   </section>
 </template>
 
 <script setup>
-import { BookStack, Calendar, GraphUp } from "@iconoir/vue";
+import { ArrowRight } from '@iconoir/vue';
+import EditorialEyebrow from '@/components/ui/editorial/EditorialEyebrow.vue';
+import OrganicConnector from '@/components/ui/editorial/OrganicConnector.vue';
+import WalaButton from '@/components/ui/editorial/WalaButton.vue';
+import { DIAGNOSTICO_PATH } from '@/config/ctaLinks';
+import { LANDING_ASSETS } from '@/config/landingAssets';
 </script>
-
-<style scoped>
-.font-display {
-  font-family: "Outfit", "Inter", sans-serif;
-}
-</style>

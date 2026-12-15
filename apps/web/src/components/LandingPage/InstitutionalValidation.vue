@@ -1,96 +1,141 @@
 <template>
-  <section class="py-20 md:py-28 px-4 bg-transparent relative overflow-hidden font-display">
-    <!-- Elementos de fondo sutiles para diseño premium -->
-    <div
-      class="absolute top-0 right-0 w-[500px] h-[500px] bg-[#E35336]/5 rounded-full filter blur-3xl opacity-60 -z-10 translate-x-1/2 -translate-y-1/4"
-    ></div>
-    <div
-      class="absolute bottom-0 left-0 w-[400px] h-[400px] bg-blue-50 rounded-full filter blur-3xl opacity-40 -z-10 -translate-x-1/2 translate-y-1/4"
-    ></div>
-
+  <section
+    id="respaldo-section"
+    class="scroll-mt-16 bg-wala-surface py-14 md:py-24 px-4 md:px-6"
+    :class="
+      variant === 'diagnostico'
+        ? 'border-y border-wala-divider'
+        : 'border-b border-wala-divider'
+    "
+  >
     <div class="max-w-6xl mx-auto">
-      <div class="text-center mb-16 space-y-4">
-        <span
-          class="inline-block px-4 py-1.5 bg-orange-50 border border-orange-100 text-[#E35336] text-xs font-bold uppercase tracking-wider rounded-full animate-none"
-        >
-          Aval Institucional
-        </span>
+      <div class="text-center mb-10 md:mb-14 space-y-4 max-w-3xl mx-auto">
+        <EditorialEyebrow tone="system">
+          Respaldo Metodológico
+        </EditorialEyebrow>
         <h2
-          class="text-3xl sm:text-4xl md:text-5xl text-gray-900 font-extrabold leading-tight mb-5 max-w-3xl mx-auto"
+          class="font-display font-extrabold text-3xl md:text-5xl text-wala-ink leading-[1.1] tracking-[-0.02em] [text-wrap:balance]"
         >
-          Una metodología que <span class="text-[#E35336]">ya funciona</span> en programas reales
+          Una metodología <span class="text-wala-system">probada en campo</span>,
+          no teoría de escritorio
         </h2>
-        <p class="text-base sm:text-lg text-gray-500 max-w-2xl mx-auto leading-relaxed font-semibold">
-          El Método WALA <span class="text-[#E35336] font-extrabold">no es teoría</span>. Es el mismo sistema utilizado en
-          programas de emprendimiento con respaldo de cooperación internacional.
+        <p class="text-base md:text-lg text-wala-ink-secondary leading-relaxed">
+          El Método WALA adapta estándares internacionales a la realidad diaria
+          de emprendedores y negocios en crecimiento, validado en programas
+          municipales y de cooperación.
         </p>
       </div>
 
-      <!-- Carrusel Premium -->
-      <div class="relative max-w-3xl mx-auto px-4 sm:px-8">
-        <!-- Contenedor de Tarjeta Interactiva con Glassmorphism sutil -->
-        <div class="relative min-h-[280px] flex items-center justify-center">
-          <transition name="card-fade" mode="out-in">
+      <!-- Layout editorial: Ficha fotográfica 4:3 + Lista abierta (Desktop) / Tabs compactas debajo de la foto (Móvil < md) -->
+      <div
+        class="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-8 lg:gap-12 items-center"
+      >
+        <!-- Izquierda: Ficha fotográfica única (1 nivel, 0 sombra blur) -->
+        <div>
+          <figure class="m-0">
             <div
-              :key="currentIndex"
-              class="w-full bg-white rounded-3xl border border-gray-100 shadow-[0_15px_50px_-20px_rgba(0,0,0,0.06)] p-8 md:p-10 flex flex-col items-start hover:shadow-xl transition-shadow duration-300"
+              class="aspect-[4/3] rounded-xl overflow-hidden border border-wala-divider bg-wala-muted relative"
             >
-              <div
-                class="w-14 h-14 rounded-2xl mb-6 flex items-center justify-center shadow-inner"
-                :class="getCardStyles(currentIndex).iconBg"
-              >
-                <component
-                  :is="getCardStyles(currentIndex).icon"
-                  class="w-7 h-7 stroke-[2.2]"
-                  :class="getCardStyles(currentIndex).iconColor"
-                />
-              </div>
-
-              <h3 class="text-xl sm:text-2xl font-extrabold text-gray-900 mb-3 leading-snug" v-html="cards[currentIndex].title"></h3>
-
-              <p v-if="cards[currentIndex].subtitle" class="text-emerald-700 font-extrabold text-sm sm:text-base mb-3 flex items-center gap-2 bg-emerald-50 px-3 py-1 rounded-lg">
-                <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                {{ cards[currentIndex].subtitle }}
-              </p>
-
-              <p class="text-gray-500 text-base sm:text-lg leading-relaxed font-medium" v-html="cards[currentIndex].description"></p>
+              <img
+                :src="activeItem.photo"
+                :alt="activeItem.alt"
+                loading="lazy"
+                decoding="async"
+                class="w-full h-full object-cover object-center saturate-[0.9] contrast-[1.04] transition-opacity duration-300"
+                :class="isFading ? 'opacity-20' : 'opacity-100'"
+              />
             </div>
-          </transition>
+            <figcaption class="mt-2.5 font-mono text-xs text-wala-ink-muted">
+              {{ activeItem.caption }}
+            </figcaption>
+          </figure>
+
+          <!-- Móvil (< md): pestañas compactas justo debajo de la foto para que la imagen nunca salga del viewport -->
+          <div class="md:hidden mt-4 space-y-4">
+            <div
+              class="grid grid-cols-3 gap-1 p-1 bg-wala-muted rounded-lg"
+              role="tablist"
+              aria-label="Evidencia de respaldo en campo"
+            >
+              <button
+                v-for="(item, idx) in items"
+                :key="item.num"
+                type="button"
+                role="tab"
+                :aria-selected="activeIndex === idx"
+                class="min-h-[44px] px-2 rounded-lg font-display text-xs font-bold transition-colors cursor-pointer wala-focus truncate"
+                :class="
+                  activeIndex === idx
+                    ? 'bg-wala-surface text-wala-system border border-wala-divider'
+                    : 'text-wala-ink-muted hover:text-wala-ink'
+                "
+                @click="selectItem(idx)"
+              >
+                {{ item.mobileTab }}
+              </button>
+            </div>
+
+            <div class="pt-3 border-t border-wala-divider space-y-1.5">
+              <p
+                class="font-display text-xs font-bold uppercase tracking-[0.12em] text-wala-system"
+              >
+                {{ activeItem.num }} · {{ activeItem.kicker }}
+              </p>
+              <h3 class="font-display text-lg font-bold text-wala-ink leading-snug">
+                {{ activeItem.title }}
+              </h3>
+              <p class="text-sm text-wala-ink-secondary leading-relaxed">
+                {{ activeItem.desc }}
+              </p>
+            </div>
+          </div>
         </div>
 
-        <!-- Controles Flotantes Ultra Finos -->
-        <div class="absolute inset-y-0 -left-4 -right-4 sm:-left-8 sm:-right-8 flex items-center justify-between pointer-events-none">
+        <!-- Desktop / Tablet (>= md): 3 respaldos visibles simultáneamente en lista abierta -->
+        <div
+          class="hidden md:block divide-y divide-wala-divider border-y border-wala-divider"
+          role="tablist"
+          aria-label="Evidencia de respaldo en campo"
+        >
           <button
-            class="pointer-events-auto w-10 h-10 rounded-xl bg-white border border-gray-150 shadow-sm text-gray-700 flex items-center justify-center hover:bg-[#E35336] hover:text-white hover:border-[#E35336] active:scale-95 transition-all duration-200 cursor-pointer"
-            @click="prevCard"
-            aria-label="Tarjeta anterior"
-          >
-            <NavArrowLeft class="w-5 h-5 stroke-[2.2]" />
-          </button>
-
-          <button
-            class="pointer-events-auto w-10 h-10 rounded-xl bg-white border border-gray-150 shadow-sm text-gray-700 flex items-center justify-center hover:bg-[#E35336] hover:text-white hover:border-[#E35336] active:scale-95 transition-all duration-200 cursor-pointer"
-            @click="nextCard"
-            aria-label="Siguiente tarjeta"
-          >
-            <NavArrowRight class="w-5 h-5 stroke-[2.2]" />
-          </button>
-        </div>
-
-        <!-- Dots Indicadores Estilizados -->
-        <div class="flex justify-center items-center gap-2.5 mt-10">
-          <button
-            v-for="(card, index) in cards"
-            :key="index"
-            class="h-2.5 rounded-full transition-all duration-300 focus:outline-none cursor-pointer"
+            v-for="(item, idx) in items"
+            :key="item.num"
+            type="button"
+            role="tab"
+            :aria-selected="activeIndex === idx"
+            class="w-full min-h-[48px] py-4 pr-3 text-left transition-colors cursor-pointer wala-focus border-l-2 pl-4"
             :class="
-              currentIndex === index
-                ? 'bg-[#E35336] w-8'
-                : 'bg-gray-250 hover:bg-gray-300 w-2.5'
+              activeIndex === idx
+                ? 'border-wala-system bg-wala-paper/70'
+                : 'border-transparent hover:bg-wala-paper/40'
             "
-            @click="currentIndex = index"
-            :aria-label="`Ir a tarjeta ${index + 1}`"
-          ></button>
+            @click="selectItem(idx)"
+          >
+            <div class="flex items-center gap-2.5 mb-1">
+              <span
+                class="font-mono text-xs font-semibold"
+                :class="
+                  activeIndex === idx ? 'text-wala-system' : 'text-wala-ink-muted'
+                "
+              >
+                {{ item.num }}
+              </span>
+              <span
+                class="font-display text-xs font-bold uppercase tracking-[0.12em]"
+                :class="
+                  activeIndex === idx ? 'text-wala-system' : 'text-wala-ink-muted'
+                "
+              >
+                {{ item.kicker }}
+              </span>
+            </div>
+            <p class="font-display text-lg font-bold text-wala-ink leading-snug">
+              {{ item.title }}
+            </p>
+            <p class="text-sm text-wala-ink-secondary leading-relaxed mt-1">
+              {{ item.desc }}
+            </p>
+          </button>
         </div>
       </div>
     </div>
@@ -98,99 +143,68 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from "vue";
-import { Building, Globe, Network, NavArrowLeft, NavArrowRight } from "@iconoir/vue";
+import { computed, onUnmounted, ref } from 'vue';
+import EditorialEyebrow from '@/components/ui/editorial/EditorialEyebrow.vue';
+import { LANDING_ASSETS } from '@/config/landingAssets';
 
-const currentIndex = ref(0);
-let autoplayInterval = null;
-
-const cards = ref([
-  {
-    title: "Fortalecemos el <span class='text-[#E35336]'>ecosistema emprendedor</span>",
-    description: "Construimos <span class='text-gray-900 font-extrabold'>bases sólidas</span> conectando a dueños de negocios con herramientas digitales que facilitan una gestión profesional y sostenible.",
+defineProps({
+  variant: {
+    type: String,
+    default: 'home',
+    validator: (value) => ['home', 'diagnostico'].includes(value),
   },
-  {
-    title: "Metodología alineada con <span class='text-emerald-600'>MESUN · OIT</span>",
-    subtitle: "Mejore su negocio — Organización Internacional del Trabajo",
-    description: "Aplicamos el mismo <span class='text-emerald-650 font-extrabold'>estándar técnico internacional</span> utilizado en los programas de fortalecimiento empresarial de mayor impacto en América Latina.",
-  },
-  {
-    title: "Programas municipales de <span class='text-blue-600'>fortalecimiento empresarial</span>",
-    description: "Trabajamos de la mano con gobiernos locales para impulsar el <span class='text-blue-600 font-extrabold'>desarrollo económico local</span>. Trabajamos en comunidad para los negocios de todos.",
-  },
-]);
-
-const getCardStyles = (index) => {
-  const styles = [
-    {
-      icon: Network,
-      iconBg: "bg-orange-50",
-      iconColor: "text-[#E35336]",
-    },
-    {
-      icon: Globe,
-      iconBg: "bg-emerald-50",
-      iconColor: "text-emerald-600",
-    },
-    {
-      icon: Building,
-      iconBg: "bg-blue-50",
-      iconColor: "text-blue-600",
-    },
-  ];
-  return styles[index];
-};
-
-const nextCard = () => {
-  currentIndex.value = (currentIndex.value + 1) % cards.value.length;
-  resetAutoplay();
-};
-
-const prevCard = () => {
-  currentIndex.value =
-    (currentIndex.value - 1 + cards.value.length) % cards.value.length;
-  resetAutoplay();
-};
-
-// Autoplay sutil para dinamismo
-const startAutoplay = () => {
-  autoplayInterval = setInterval(() => {
-    currentIndex.value = (currentIndex.value + 1) % cards.value.length;
-  }, 6000);
-};
-
-const resetAutoplay = () => {
-  clearInterval(autoplayInterval);
-  startAutoplay();
-};
-
-onMounted(() => {
-  startAutoplay();
 });
+
+const items = [
+  {
+    num: '01',
+    mobileTab: '01 OIT',
+    kicker: 'MESUN · OIT',
+    title: 'Metodología alineada con MESUN · OIT',
+    desc: 'Aplicamos el mismo estándar técnico internacional utilizado en los programas de fortalecimiento empresarial de mayor impacto en América Latina, traducido a indicadores accionables.',
+    photo: LANDING_ASSETS.respaldoMesun,
+    caption: 'FIG. 01 · Certificación de facilitadores IMESUN — OIT',
+    alt: 'Certificación de facilitadores metodología IMESUN - OIT',
+  },
+  {
+    num: '02',
+    mobileTab: '02 Campo',
+    kicker: 'Implementación en campo',
+    title: 'Programas municipales y de cooperación',
+    desc: 'Trabajamos junto a gobiernos locales y programas de cooperación internacional para impulsar el desarrollo económico local con herramientas digitales y seguimiento práctico.',
+    photo: LANDING_ASSETS.respaldoCampo,
+    caption: 'FIG. 02 · Taller de planificación y producción — UNOPS / UE',
+    alt: 'Taller de planificación y producción UNOPS y Unión Europea',
+  },
+  {
+    num: '03',
+    mobileTab: '03 WALA',
+    kicker: 'Software + criterio',
+    title: 'Ecosistema emprendedor con herramientas simples',
+    desc: 'Construimos bases sólidas conectando a dueños de negocios con software simple y criterio metodológico para una gestión profesional y sostenible.',
+    photo: LANDING_ASSETS.respaldoWala,
+    caption: 'FIG. 03 · Presentación en vivo de WALA con emprendedores',
+    alt: 'Presentación en vivo de WALA con emprendedores',
+  },
+];
+
+const activeIndex = ref(0);
+const isFading = ref(false);
+let fadeTimer = null;
+
+const activeItem = computed(() => items[activeIndex.value] || items[0]);
+
+const selectItem = (idx) => {
+  if (idx === activeIndex.value) return;
+  clearTimeout(fadeTimer);
+  isFading.value = true;
+  fadeTimer = setTimeout(() => {
+    activeIndex.value = idx;
+    isFading.value = false;
+  }, 120);
+};
 
 onUnmounted(() => {
-  clearInterval(autoplayInterval);
+  clearTimeout(fadeTimer);
 });
 </script>
-
-<style scoped>
-.font-display {
-  font-family: "Outfit", "Inter", sans-serif;
-}
-
-/* Transición premium y fluida para las tarjetas */
-.card-fade-enter-active,
-.card-fade-leave-active {
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.card-fade-enter-from {
-  opacity: 0;
-  transform: scale(0.97) translateY(4px);
-}
-
-.card-fade-leave-to {
-  opacity: 0;
-  transform: scale(0.97) translateY(-4px);
-}
-</style>

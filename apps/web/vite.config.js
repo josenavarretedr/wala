@@ -2,14 +2,23 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import path from 'path'
 
-
 // https://vite.dev/config/
 export default defineConfig({
-  // configure Vite to recognize the "@" symbol as the "src" folder in your project, you can modify the "resolve.alias"
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src')
-    }
+      '@': path.resolve(__dirname, './src'),
+    },
   },
   plugins: [vue()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/gsap')) {
+            return 'vendor-motion'
+          }
+        },
+      },
+    },
+  },
 })

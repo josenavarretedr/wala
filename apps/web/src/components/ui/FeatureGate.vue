@@ -8,44 +8,77 @@
     <!-- 🔒 Contenido bloqueado -->
     <div v-else class="feature-locked">
       <slot name="locked">
-        <!-- UI por defecto cuando está bloqueado -->
+        <!-- UI editorial por defecto cuando está bloqueado -->
         <div
-          class="bg-gradient-to-br from-gray-50 to-gray-100 border-2 border-dashed border-gray-300 rounded-xl p-8 text-center transition-all hover:border-gray-400"
+          class="bg-wala-surface border border-dashed border-wala-divider rounded-xl text-center space-y-4 wala-fade"
           :class="sizeClasses"
         >
-          <!-- Icono de bloqueo -->
-          <div class="mb-4">
-            <span class="text-5xl">🔒</span>
+          <!-- Doodle candado en multiply -->
+          <div class="doodle-multiply flex justify-center" aria-hidden="true">
+            <svg width="84" height="84" viewBox="0 0 180 180" fill="none">
+              <rect width="180" height="180" fill="#FFFFFF" />
+              <path
+                d="M 62 76 L 62 56 Q 62 32 90 32 Q 118 32 118 56 L 118 76"
+                stroke="#111827"
+                stroke-width="6"
+                stroke-linecap="round"
+              />
+              <rect
+                x="44"
+                y="76"
+                width="92"
+                height="72"
+                rx="10"
+                fill="#FFF2EE"
+                stroke="#111827"
+                stroke-width="6"
+              />
+              <circle cx="90" cy="108" r="8" fill="#111827" />
+              <path
+                d="M 90 116 L 90 130"
+                stroke="#111827"
+                stroke-width="6"
+                stroke-linecap="round"
+              />
+            </svg>
           </div>
 
-          <!-- Título -->
-          <h3 class="text-xl font-semibold text-gray-800 mb-2">
-            {{ computedTitle }}
-          </h3>
+          <!-- Título y descripción -->
+          <div class="space-y-1.5">
+            <h3 class="font-display text-lg sm:text-xl font-bold text-wala-ink">
+              {{ computedTitle }}
+            </h3>
+            <p class="text-sm text-wala-ink-secondary max-w-md mx-auto">
+              {{ computedDescription }}
+            </p>
+          </div>
 
-          <!-- Descripción -->
-          <p class="text-gray-600 mb-6 max-w-md mx-auto">
-            {{ computedDescription }}
-          </p>
-
-          <!-- Badge Premium -->
-          <div class="mb-6 flex justify-center">
+          <!-- Badges editoriales (cero degradados) -->
+          <div class="flex flex-wrap justify-center gap-2">
             <span
-              class="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-500 to-blue-500 text-white text-sm font-semibold rounded-full shadow-lg"
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-wala-primary text-white font-display text-xs font-bold"
             >
-              <span>⚡</span>
-              <span>Función Pro o Max</span>
+              <BrightCrown class="w-3.5 h-3.5" />
+              <span>Plan Pro</span>
+            </span>
+            <span
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-wala-ink text-wala-highlight font-display text-xs font-bold"
+            >
+              <BrightCrown class="w-3.5 h-3.5" />
+              <span>Plan Max</span>
             </span>
           </div>
 
           <!-- Botón de upgrade -->
-          <button
-            v-if="showUpgradeButton"
-            @click="handleUpgrade"
-            class="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-lg font-medium hover:shadow-xl hover:scale-105 transition-all duration-200"
-          >
-            ✨ Ver planes disponibles
-          </button>
+          <div v-if="showUpgradeButton" class="pt-1">
+            <button
+              type="button"
+              @click="handleUpgrade"
+              class="min-h-[44px] px-5 rounded-xl bg-wala-primary hover:bg-wala-primary-hover text-white font-semibold text-sm transition-colors wala-focus"
+            >
+              Ver planes disponibles
+            </button>
+          </div>
 
           <!-- Slot para botón personalizado -->
           <slot name="actions"></slot>
@@ -57,6 +90,7 @@
 
 <script setup>
 import { computed } from "vue";
+import { BrightCrown } from "@iconoir/vue";
 import { useSubscription } from "@/composables/useSubscription";
 
 /**
@@ -205,8 +239,8 @@ const computedDescription = computed(() => {
 const sizeClasses = computed(() => {
   const sizes = {
     sm: "p-4 text-sm",
-    md: "p-8",
-    lg: "p-12 text-lg",
+    md: "p-6 sm:p-8",
+    lg: "p-8 sm:p-10",
   };
   return sizes[props.size];
 });
@@ -220,31 +254,9 @@ const handleUpgrade = () => {
 </script>
 
 <style scoped>
-.feature-gate {
-  @apply w-full;
-}
-
-.feature-unlocked {
-  @apply w-full;
-}
-
+.feature-gate,
+.feature-unlocked,
 .feature-locked {
-  @apply w-full;
-}
-
-/* Animación para el estado bloqueado */
-.feature-locked > * {
-  animation: fadeIn 0.3s ease-in-out;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  width: 100%;
 }
 </style>

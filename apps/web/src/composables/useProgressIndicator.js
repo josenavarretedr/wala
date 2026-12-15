@@ -41,52 +41,24 @@ export const FLOW_TYPES = {
   ADD_STOCK: 'add_stock'
 };
 
+const UNIFIED_FLOW_COLORS = {
+  activeColor: 'bg-wala-system',
+  inactiveColor: 'bg-wala-divider',
+  counterBgColor: 'bg-wala-system-soft',
+  counterTextColor: 'text-wala-system'
+};
+
 /**
- * Configuraciones de colores para diferentes tipos de flows
+ * Configuraciones de colores unificadas al rol estructural wala-system
  */
 export const FLOW_COLORS = {
-  [FLOW_TYPES.TRANSACTION]: {
-    activeColor: 'bg-blue-500',
-    inactiveColor: 'bg-gray-200',
-    counterBgColor: 'bg-blue-50',
-    counterTextColor: 'text-blue-600'
-  },
-  [FLOW_TYPES.CASH]: {
-    activeColor: 'bg-green-500',
-    inactiveColor: 'bg-gray-200',
-    counterBgColor: 'bg-green-50',
-    counterTextColor: 'text-green-600'
-  },
-  [FLOW_TYPES.INVENTORY]: {
-    activeColor: 'bg-purple-500',
-    inactiveColor: 'bg-gray-200',
-    counterBgColor: 'bg-purple-50',
-    counterTextColor: 'text-purple-600'
-  },
-  [FLOW_TYPES.BUSINESS]: {
-    activeColor: 'bg-orange-500',
-    inactiveColor: 'bg-gray-200',
-    counterBgColor: 'bg-orange-50',
-    counterTextColor: 'text-orange-600'
-  },
-  [FLOW_TYPES.ACCOUNT_BALANCE]: {
-    activeColor: 'bg-teal-500',
-    inactiveColor: 'bg-gray-200',
-    counterBgColor: 'bg-teal-50',
-    counterTextColor: 'text-teal-600'
-  },
-  [FLOW_TYPES.REMOVE_STOCK]: {
-    activeColor: 'bg-red-500',
-    inactiveColor: 'bg-gray-200',
-    counterBgColor: 'bg-red-50',
-    counterTextColor: 'text-red-600'
-  },
-  [FLOW_TYPES.ADD_STOCK]: {
-    activeColor: 'bg-green-500',
-    inactiveColor: 'bg-gray-200',
-    counterBgColor: 'bg-green-50',
-    counterTextColor: 'text-green-600'
-  }
+  [FLOW_TYPES.TRANSACTION]: UNIFIED_FLOW_COLORS,
+  [FLOW_TYPES.CASH]: UNIFIED_FLOW_COLORS,
+  [FLOW_TYPES.INVENTORY]: UNIFIED_FLOW_COLORS,
+  [FLOW_TYPES.BUSINESS]: UNIFIED_FLOW_COLORS,
+  [FLOW_TYPES.ACCOUNT_BALANCE]: UNIFIED_FLOW_COLORS,
+  [FLOW_TYPES.REMOVE_STOCK]: UNIFIED_FLOW_COLORS,
+  [FLOW_TYPES.ADD_STOCK]: UNIFIED_FLOW_COLORS
 };
 
 /**

@@ -18,7 +18,7 @@
 .dot {
   width: 0.5rem;
   height: 0.5rem;
-  background-color: #64748b;
+  background-color: var(--wala-ink-muted, #6B7280);
   border-radius: 50%;
   animation: pulse 1.5s ease-in-out infinite;
 }

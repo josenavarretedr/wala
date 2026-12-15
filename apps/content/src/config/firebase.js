@@ -28,13 +28,12 @@ if (typeof window !== 'undefined') {
   });
 }
 
-// Conectar a los emuladores locales de Firebase si estamos en localhost (con guardia HMR)
+// Conectar a los emuladores locales de Firebase únicamente con opt-in explícito (con guardia HMR)
+export const isEmulatorActive = Boolean(
+  import.meta.env.DEV && import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true'
+);
 const EMULATOR_CONNECTED_KEY = '__WALA_CONTENT_EMULATORS_CONNECTED__';
-if (
-  typeof window !== 'undefined' &&
-  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
-  !globalThis[EMULATOR_CONNECTED_KEY]
-) {
+if (isEmulatorActive && !globalThis[EMULATOR_CONNECTED_KEY]) {
   try {
     connectFirestoreEmulator(db, 'localhost', 8080);
     connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });

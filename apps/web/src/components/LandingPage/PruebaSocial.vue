@@ -1,140 +1,239 @@
 <template>
-  <section id="testimonials-section" class="py-20 md:py-28 px-4 bg-transparent relative overflow-hidden font-display">
-    <div
-      class="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden -z-10"
-    >
-      <div
-        class="absolute top-1/4 left-1/4 w-96 h-96 bg-orange-50 rounded-full filter blur-3xl opacity-15"
-      ></div>
-      <div
-        class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-blue-50 rounded-full filter blur-3xl opacity-15"
-      ></div>
-    </div>
-
-    <div class="max-w-4xl mx-auto text-center">
-      <div class="space-y-4 mb-16">
-        <span
-          class="inline-block px-4 py-1.5 bg-orange-50 border border-orange-100 text-[#E35336] text-xs font-bold uppercase tracking-wider rounded-full animate-none"
-        >
+  <section
+    v-if="SHOW_CASES_SECTION && activeCases.length > 0"
+    id="testimonials-section"
+    class="scroll-mt-16 bg-dot-grid border-b border-wala-divider py-14 md:py-24 px-4 md:px-6"
+  >
+    <div class="max-w-4xl mx-auto">
+      <div class="text-center space-y-4 mb-12">
+        <EditorialEyebrow tone="alert">
           Prueba Social
-        </span>
+        </EditorialEyebrow>
         <h2
-          class="text-3xl sm:text-4xl md:text-5xl text-gray-900 font-extrabold leading-tight max-w-2xl mx-auto"
+          class="font-display font-extrabold text-3xl md:text-5xl text-wala-ink leading-[1.1] tracking-[-0.02em] max-w-2xl mx-auto [text-wrap:balance]"
         >
-          Lo que dicen los emprendedores que <span class="text-[#E35336]">ya pasaron por esto</span>
+          Lo que dicen los emprendedores que
+          <span class="text-wala-primary">ya pasaron por esto</span>
         </h2>
-        <p class="text-base sm:text-lg text-gray-500 font-semibold max-w-md mx-auto">
-          Casos reales de claridad y transformación que empezaron con una sesión de 20 minutos.
+        <p class="text-base md:text-lg text-wala-ink-secondary max-w-md mx-auto">
+          Casos reales de claridad y transformación que empezaron con una
+          sesión de 30 minutos.
         </p>
       </div>
 
-      <!-- Carrusel de Testimonios -->
-      <div class="relative max-w-2xl mx-auto">
-        <!-- Card Container -->
-        <div class="relative min-h-[220px]">
-          <transition name="fade-slide" mode="out-in">
-            <div
-              :key="currentIndex"
-              class="bg-gray-50/50 rounded-3xl border border-gray-150/50 p-6 sm:p-10 text-left space-y-4 relative overflow-hidden"
-            >
-              <div
-                class="w-12 h-12 bg-[#E35336]/10 text-[#E35336] rounded-2xl flex items-center justify-center shadow-inner"
-              >
-                <User class="w-6 h-6 stroke-[2.2]" />
+      <!-- 1 sola hoja editorial -->
+      <div
+        class="bg-wala-surface border border-wala-divider rounded-xl p-6 sm:p-8 space-y-6"
+      >
+        <transition name="fade-slide" mode="out-in">
+          <div
+            :key="currentCase.id || currentIndex"
+            class="space-y-6"
+            aria-live="polite"
+          >
+            <!-- Cabecera con doodle del rubro en mix-blend-mode: multiply -->
+            <div class="flex items-center gap-3 pb-4 border-b border-wala-divider">
+              <div class="doodle-multiply shrink-0" aria-hidden="true">
+                <!-- Salón de Belleza -->
+                <svg
+                  v-if="sectorKind === 'salon'"
+                  width="46"
+                  height="46"
+                  viewBox="0 0 64 64"
+                  fill="none"
+                >
+                  <rect width="64" height="64" fill="#FFFFFF" />
+                  <circle cx="20" cy="44" r="8" stroke="#111827" stroke-width="3.2" />
+                  <circle cx="44" cy="44" r="8" stroke="#111827" stroke-width="3.2" />
+                  <path
+                    d="M 24 38 L 44 14 M 40 38 L 20 14"
+                    stroke="#E35336"
+                    stroke-width="3.4"
+                    stroke-linecap="round"
+                  />
+                </svg>
+
+                <!-- Minimarket -->
+                <svg
+                  v-else-if="sectorKind === 'minimarket'"
+                  width="46"
+                  height="46"
+                  viewBox="0 0 64 64"
+                  fill="none"
+                >
+                  <rect width="64" height="64" fill="#FFFFFF" />
+                  <path
+                    d="M 14 26 L 50 26 L 46 50 L 18 50 Z"
+                    fill="#FFF2EE"
+                    stroke="#111827"
+                    stroke-width="3.2"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M 22 26 L 28 14 M 42 26 L 36 14"
+                    stroke="#111827"
+                    stroke-width="3.2"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M 26 35 L 26 42 M 38 35 L 38 42"
+                    stroke="#E35336"
+                    stroke-width="3.2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+
+                <!-- Ropa / Comercio general -->
+                <svg v-else width="46" height="46" viewBox="0 0 64 64" fill="none">
+                  <rect width="64" height="64" fill="#FFFFFF" />
+                  <path
+                    d="M 32 14 C 36 14 37 19 32 21 L 32 25 L 52 38 Q 54 42 49 44 L 15 44 Q 10 42 12 38 L 32 25"
+                    fill="#E7F2F2"
+                    stroke="#111827"
+                    stroke-width="3.2"
+                    stroke-linejoin="round"
+                  />
+                </svg>
               </div>
-              <p class="text-base sm:text-lg text-gray-700 italic font-medium leading-relaxed" v-html="`“${testimonials[currentIndex].quote}”`"></p>
-              <p class="text-xs sm:text-sm font-black text-gray-900 pt-2">
-                — {{ testimonials[currentIndex].author }}
-              </p>
+
+              <div>
+                <p class="font-display text-base font-bold text-wala-ink">
+                  {{ currentCase.rubro }}
+                </p>
+                <p class="text-xs text-wala-ink-muted">
+                  {{ currentCase.ciudad }}
+                </p>
+              </div>
             </div>
-          </transition>
-        </div>
 
-        <!-- Controles de Navegación del Carrusel -->
-        <div class="flex justify-between items-center mt-6">
-          <!-- Dots Indicadores -->
-          <div class="flex gap-2">
-            <button
-              v-for="(testimonial, index) in testimonials"
-              :key="index"
-              @click="currentIndex = index"
-              class="w-2.5 h-2.5 rounded-full transition-all duration-300 cursor-pointer focus:outline-none"
-              :class="
-                currentIndex === index
-                  ? 'bg-[#E35336] w-6'
-                  : 'bg-gray-300 hover:bg-gray-400'
-              "
-              :aria-label="`Ir a testimonio ${index + 1}`"
-            ></button>
-          </div>
+            <!-- Secuencia abierta Síntoma -> Hallazgo -> Cambio -->
+            <div
+              class="grid grid-cols-1 md:grid-cols-[1fr_28px_1fr_28px_1fr] gap-4 md:gap-2 items-start"
+            >
+              <div class="space-y-1">
+                <p
+                  class="font-display text-xs font-bold uppercase tracking-[0.12em] text-wala-primary"
+                >
+                  Síntoma
+                </p>
+                <p class="text-sm text-wala-ink-secondary leading-snug">
+                  {{ currentCase.sintoma }}
+                </p>
+              </div>
 
-          <!-- Botones Prev/Next -->
-          <div class="flex gap-2">
-            <button
-              class="w-8 h-8 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-650 shadow-sm active:scale-95 transition-all cursor-pointer"
-              @click="prevTestimonial"
-              aria-label="Testimonio anterior"
+              <div class="flex justify-center md:pt-4 text-wala-ink">
+                <OrganicConnector
+                  variant="arrow"
+                  size="sm"
+                  orientation="responsive"
+                  :animate="false"
+                />
+              </div>
+
+              <div class="space-y-1">
+                <p
+                  class="font-display text-xs font-bold uppercase tracking-[0.12em] text-wala-ink"
+                >
+                  Hallazgo
+                </p>
+                <p class="text-sm font-medium text-wala-ink leading-snug">
+                  <EditorialHighlight :animate="false">
+                    {{ currentCase.hallazgo }}
+                  </EditorialHighlight>
+                </p>
+              </div>
+
+              <div class="flex justify-center md:pt-4 text-wala-ink">
+                <OrganicConnector
+                  variant="arrow"
+                  size="sm"
+                  orientation="responsive"
+                  :animate="false"
+                />
+              </div>
+
+              <div class="space-y-1">
+                <p
+                  class="font-display text-xs font-bold uppercase tracking-[0.12em] text-wala-system"
+                >
+                  Cambio
+                </p>
+                <p class="text-sm font-medium text-wala-ink leading-snug">
+                  {{ currentCase.cambio }}
+                </p>
+              </div>
+            </div>
+
+            <blockquote
+              class="bg-wala-quote border-l-2 border-wala-ink px-4 py-3 text-sm sm:text-base text-wala-ink-secondary italic leading-relaxed"
             >
-              <NavArrowLeft class="w-4 h-4 stroke-[2.2]" />
-            </button>
-            <button
-              class="w-8 h-8 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-650 shadow-sm active:scale-95 transition-all cursor-pointer"
-              @click="nextTestimonial"
-              aria-label="Siguiente testimonio"
-            >
-              <NavArrowRight class="w-4 h-4 stroke-[2.2]" />
-            </button>
+              “{{ currentCase.cita }}”
+            </blockquote>
+
+            <p class="font-display text-sm font-bold text-wala-ink">
+              — {{ currentCase.autor }}
+            </p>
           </div>
-        </div>
+        </transition>
+
+        <EditorialCarouselControls
+          :total="activeCases.length"
+          :current-index="currentIndex"
+          tone="primary"
+          prev-label="Caso anterior"
+          next-label="Siguiente caso"
+          @prev="prevCase"
+          @next="nextCase"
+          @select="(idx) => (currentIndex = idx)"
+        />
       </div>
     </div>
   </section>
 </template>
 
 <script setup>
-import { ref } from "vue";
-import { User, NavArrowLeft, NavArrowRight } from "@iconoir/vue";
+import { computed, ref } from 'vue';
+import EditorialCarouselControls from '@/components/ui/editorial/EditorialCarouselControls.vue';
+import EditorialEyebrow from '@/components/ui/editorial/EditorialEyebrow.vue';
+import EditorialHighlight from '@/components/ui/editorial/EditorialHighlight.vue';
+import OrganicConnector from '@/components/ui/editorial/OrganicConnector.vue';
+import { LANDING_CASES, SHOW_CASES_SECTION } from '@/config/landingCases';
 
 const currentIndex = ref(0);
+const activeCases = computed(() =>
+  Array.isArray(LANDING_CASES) ? LANDING_CASES : []
+);
 
-const testimonials = ref([
-  {
-    quote:
-      "Pensé que mi problema era que vendía poco. En <span class='text-[#E35336] font-semibold'>20 minutos</span> José me mostró que el freno era el costeo — llevaba meses vendiendo <span class='text-[#E35336] font-semibold'>sin cubrir mi costo real</span>.",
-    author: "Estela R., Salón de Belleza, Chiclayo",
-  },
-  {
-    quote:
-      "El diagnóstico de 20 minutos con José me abrió los ojos. Descubrí que la falta de control de inventario estaba devorando mi flujo de caja.",
-    author: "Carlos M., Minimarket, Trujillo",
-  },
-  {
-    quote:
-      "WALA y José me ayudaron a entender que mi negocio sí era rentable, pero mezclaba todo con mi caja personal. El plan de acción fue súper práctico.",
-    author: "Sofía G., Marca de Ropa, Lima",
+const currentCase = computed(() => activeCases.value[currentIndex.value] || {});
+
+const sectorKind = computed(() => {
+  const rubro = (currentCase.value.rubro || '').toLowerCase();
+  if (rubro.includes('salón') || rubro.includes('salon') || rubro.includes('belleza')) {
+    return 'salon';
   }
-]);
+  if (rubro.includes('market') || rubro.includes('bodega') || rubro.includes('tienda')) {
+    return 'minimarket';
+  }
+  return 'ropa';
+});
 
-const nextTestimonial = () => {
-  currentIndex.value = (currentIndex.value + 1) % testimonials.value.length;
+const nextCase = () => {
+  if (!activeCases.value.length) return;
+  currentIndex.value = (currentIndex.value + 1) % activeCases.value.length;
 };
 
-const prevTestimonial = () => {
+const prevCase = () => {
+  if (!activeCases.value.length) return;
   currentIndex.value =
-    (currentIndex.value - 1 + testimonials.value.length) %
-    testimonials.value.length;
+    (currentIndex.value - 1 + activeCases.value.length) % activeCases.value.length;
 };
 </script>
 
 <style scoped>
-.font-display {
-  font-family: "Outfit", "Inter", sans-serif;
-}
-
-/* Transición suave para el carrusel */
 .fade-slide-enter-active,
 .fade-slide-leave-active {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .fade-slide-enter-from {
@@ -145,5 +244,12 @@ const prevTestimonial = () => {
 .fade-slide-leave-to {
   opacity: 0;
   transform: translateY(-6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-slide-enter-active,
+  .fade-slide-leave-active {
+    transition: none;
+  }
 }
 </style>
