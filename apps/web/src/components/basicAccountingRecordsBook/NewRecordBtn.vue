@@ -1,50 +1,25 @@
 <template>
   <div class="w-full">
     <template v-if="!isDisabled">
-      <!-- Botón habilitado con estilo mejorado -->
+      <!-- Botón habilitado (único CTA primary activo cuando el día está abierto) -->
       <router-link
         :to="{ name: 'BasicAccountingRecordsBook' }"
-        class="w-full py-3 px-4 sm:py-4 sm:px-6 bg-gradient-to-r from-blue-600 to-blue-700 text-white text-base sm:text-lg font-semibold rounded-xl shadow-lg shadow-blue-500/25 hover:from-blue-700 hover:to-blue-800 hover:shadow-blue-500/35 transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 sm:gap-3 backdrop-blur-sm"
+        class="w-full min-h-[48px] px-4 rounded-xl bg-wala-primary hover:bg-wala-primary-hover text-white font-display font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors wala-focus"
       >
-        <DatabaseScriptPlus class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
-        <span class="font-bold tracking-wide text-sm sm:text-base"
-          >REGISTRAR</span
-        >
+        <DatabaseScriptPlus class="w-5 h-5 shrink-0" />
+        <span class="tracking-wide">REGISTRAR</span>
       </router-link>
     </template>
 
     <template v-else>
-      <!-- Botón deshabilitado con estilo mejorado -->
+      <!-- Botón bloqueado sobrio (sin gradiente ni badge rojo) -->
       <button
+        type="button"
         @click="handleClick"
-        class="w-full py-3 px-4 sm:py-4 sm:px-6 bg-gradient-to-r from-gray-400 to-gray-500 text-white text-base sm:text-lg font-semibold rounded-xl shadow-lg shadow-gray-500/15 cursor-not-allowed flex items-center justify-center gap-2 sm:gap-3 backdrop-blur-sm relative overflow-hidden"
+        class="w-full min-h-[48px] px-4 rounded-xl bg-wala-muted text-wala-ink-muted font-display font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors cursor-not-allowed wala-focus"
       >
-        <!-- Efecto de deshabilitado -->
-        <div class="absolute inset-0 bg-gray-200/20 backdrop-blur-[1px]"></div>
-
-        <DatabaseScriptPlus
-          class="w-5 h-5 sm:w-6 sm:h-6 relative z-10 flex-shrink-0"
-        />
-        <span class="font-bold tracking-wide relative z-10 text-sm sm:text-base"
-          >REGISTRAR</span
-        >
-
-        <!-- Icono de bloqueo -->
-        <div
-          class="absolute top-1 right-1 sm:top-2 sm:right-2 w-3 h-3 sm:w-4 sm:h-4 bg-red-500 rounded-full flex items-center justify-center"
-        >
-          <svg
-            class="w-2 h-2 sm:w-2.5 sm:h-2.5 text-white"
-            fill="currentColor"
-            viewBox="0 0 20 20"
-          >
-            <path
-              fill-rule="evenodd"
-              d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
-              clip-rule="evenodd"
-            />
-          </svg>
-        </div>
+        <Lock class="w-4 h-4 shrink-0" />
+        <span class="tracking-wide">REGISTRAR</span>
       </button>
     </template>
   </div>
@@ -52,7 +27,7 @@
 
 <script setup>
 import { computed, ref, onMounted, onBeforeUnmount } from "vue";
-import { DatabaseScriptPlus } from "@iconoir/vue";
+import { DatabaseScriptPlus, Lock } from "@iconoir/vue";
 import { useCashEventStore } from "@/stores/cashEventStore";
 import { useTransactionStore } from "@/stores/transaction/transactionStore";
 import { useToast } from "@/composables/useToast";

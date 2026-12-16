@@ -1,251 +1,165 @@
 <template>
-  <div class="space-y-6">
-    <!-- Título mejorado -->
+  <div class="space-y-6 wala-slide">
+    <!-- Título editorial con doodle -->
     <div class="text-center space-y-2">
-      <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">
+      <div class="doodle-multiply flex justify-center" aria-hidden="true">
+        <svg width="72" height="62" viewBox="0 0 220 190" fill="none">
+          <rect width="220" height="190" fill="#FFFFFF" />
+          <path
+            d="M 48 26 Q 110 22 172 28 L 168 164 L 146 152 L 128 166 L 110 152 L 92 166 L 74 152 L 52 164 Z"
+            fill="#FFFFFF"
+            stroke="#111827"
+            stroke-width="6"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M 74 68 L 146 68 M 74 96 L 132 96"
+            stroke="#2F6F73"
+            stroke-width="6"
+            stroke-linecap="round"
+          />
+          <path
+            d="M 88 128 L 132 128"
+            stroke="#DC2626"
+            stroke-width="7"
+            stroke-linecap="round"
+          />
+        </svg>
+      </div>
+      <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink">
         Resumen del Gasto
       </h1>
-      <p class="text-sm text-gray-500">
-        {{ formatDate(new Date()) }}
+      <p class="font-mono text-xs text-wala-ink-muted">
+        {{ formatDate(props.transactionData?.createdAt || new Date()) }}
       </p>
     </div>
 
-    <!-- Preview de la transacción -->
+    <!-- Recibo editorial -->
     <div
-      class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden"
+      class="bg-wala-surface sm:bg-wala-paper rounded-xl border border-wala-divider overflow-hidden divide-y divide-wala-divider"
     >
-      <!-- Total destacado con estado de pago -->
+      <!-- 1. Total destacado con estado de pago y categoría -->
       <div
         v-if="hasValidData"
-        :class="[
-          'text-white p-6 text-center',
-          getPaymentStatus() === 'completed'
-            ? 'bg-gradient-to-r from-red-500 to-red-600'
-            : 'bg-gradient-to-r from-orange-500 to-orange-600',
-        ]"
+        class="p-5 sm:p-6 text-center space-y-2.5"
       >
-        <div class="text-3xl font-bold mb-1">
-          S/ {{ getTotalAmount().toFixed(2) }}
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <span
+            :class="[
+              'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold',
+              getPaymentStatus() === 'completed'
+                ? 'bg-wala-out-soft text-wala-out'
+                : 'bg-wala-highlight text-wala-ink',
+            ]"
+          >
+            {{ getPaymentStatus() === 'completed' ? 'Pagado' : 'Pago Parcial / Crédito' }}
+          </span>
+
+          <span
+            v-if="props.transactionData.category"
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-wala-quote text-wala-ink border border-wala-divider"
+          >
+            <component :is="getExpenseTypeIcon" class="w-3.5 h-3.5 text-wala-out" />
+            {{ getCategoryLabel(props.transactionData.category) }}
+          </span>
         </div>
-        <div
-          :class="[
-            'text-sm',
-            getPaymentStatus() === 'completed'
-              ? 'text-red-100'
-              : 'text-orange-100',
-          ]"
-        >
+        <div class="font-display text-3xl sm:text-4xl font-extrabold text-wala-out tabular-nums">
+          -S/ {{ getTotalAmount().toFixed(2) }}
+        </div>
+        <div class="text-xs text-wala-ink-muted">
           Total de la compra / gasto
         </div>
-        <!-- Badge de estado de pago -->
-        <div v-if="getPaymentStatus() !== 'completed'" class="mt-3">
-          <span
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-white/20 backdrop-blur-sm"
-          >
-            <svg
-              class="w-3.5 h-3.5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-            Pago Parcial / Crédito
+      </div>
+
+      <!-- 2. Metadatos clave (Medio de pago y Proveedor) -->
+      <div v-if="hasValidData" class="divide-y divide-wala-divider">
+        <div
+          v-if="props.transactionData.account"
+          class="flex items-center justify-between px-4 sm:px-5 py-3 text-sm"
+        >
+          <span class="text-wala-ink-secondary flex items-center gap-2">
+            <component
+              :is="getAccountIcon"
+              :class="[
+                'w-4 h-4',
+                props.transactionData.account === 'cash'
+                  ? 'text-wala-in'
+                  : 'text-wala-system',
+              ]"
+            />
+            Medio de pago
+          </span>
+          <span class="font-semibold text-wala-ink">{{ getAccountLabel }}</span>
+        </div>
+
+        <div
+          v-if="props.transactionData.supplierId"
+          class="flex items-center justify-between px-4 sm:px-5 py-3 text-sm gap-4"
+        >
+          <span class="text-wala-ink-secondary flex items-center gap-2 shrink-0">
+            <Building class="w-4 h-4 text-wala-ink-muted" />
+            Proveedor
+          </span>
+          <span class="font-semibold text-wala-ink truncate" :title="props.transactionData.supplierName">
+            {{ props.transactionData.supplierName }}
           </span>
         </div>
       </div>
 
-      <!-- Información de pago parcial o historial -->
-      <div
-        v-if="
-          hasValidData &&
-          props.transactionData.payments &&
-          props.transactionData.payments.length > 0
-        "
-        :class="[
-          'border-b p-4',
-          getPaymentStatus() !== 'completed'
-            ? 'bg-orange-50 border-orange-100'
-            : 'bg-gray-50 border-gray-100',
-        ]"
-      >
-        <!-- Resumen de pagos (solo si no está completado) -->
-        <div
-          v-if="getPaymentStatus() !== 'completed'"
-          class="space-y-2 text-sm mb-4 pb-4 border-b border-orange-200"
-        >
-          <div class="flex justify-between items-center">
-            <span class="text-gray-600">Abono inicial:</span>
-            <span class="font-semibold text-orange-600">
-              S/ {{ getInitialPayment().toFixed(2) }}
-            </span>
-          </div>
-          <div class="flex justify-between items-center">
-            <span class="text-gray-600">Saldo pendiente:</span>
-            <span class="font-semibold text-red-600">
-              S/ {{ getBalance().toFixed(2) }}
-            </span>
-          </div>
-        </div>
-
-        <!-- Resumen de pagos -->
-        <div>
-          <h4 class="text-xs font-semibold text-gray-700 mb-2">
-            {{
-              getPaymentStatus() === "completed"
-                ? "Resumen de pagos"
-                : "Pagos registrados"
-            }}
-          </h4>
-          <div class="space-y-2">
-            <div
-              v-for="(payment, index) in props.transactionData.payments"
-              :key="index"
-              class="flex justify-between items-center text-xs bg-white rounded-lg p-2 border border-gray-100"
-            >
-              <div class="flex items-center gap-2">
-                <span class="text-gray-500">
-                  {{ isInitialPayment(payment, props.transactionData) ? "Pago Inicial" : `Abono #${index + (props.transactionData.payments.some(p => isInitialPayment(p, props.transactionData)) ? 0 : 1)}` }}
-                </span>
-                <span
-                  :class="[
-                    'px-2 py-0.5 rounded text-[10px] font-semibold',
-                    payment.account === 'cash'
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-purple-100 text-purple-700',
-                  ]"
-                >
-                  {{ payment.account === "cash" ? "Efectivo" : "Digital" }}
-                </span>
-              </div>
-              <span class="font-semibold text-gray-800">
-                S/ {{ payment.amount.toFixed(2) }}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Información de tipo, cuenta y proveedor -->
-      <div v-if="hasValidData" class="p-4 border-b border-gray-100">
-        <div
-          :class="[
-            'grid gap-3',
-            props.transactionData.supplierId
-              ? 'grid-cols-3'
-              : 'grid-cols-2',
-          ]"
-        >
-          <div class="bg-red-50 rounded-xl p-4 text-center">
-            <div
-              class="w-8 h-8 bg-red-500 rounded-full mx-auto mb-2 flex items-center justify-center"
-            >
-              <component :is="getExpenseTypeIcon" class="w-4 h-4 text-white" />
-            </div>
-            <div class="text-sm font-medium text-red-700">
-              {{ getCategoryLabel(props.transactionData.category) }}
-            </div>
-          </div>
-
-          <div class="bg-green-50 rounded-xl p-4 text-center">
-            <div
-              class="w-8 h-8 bg-green-500 rounded-full mx-auto mb-2 flex items-center justify-center"
-            >
-              <component :is="getAccountIcon" class="w-4 h-4 text-white" />
-            </div>
-            <div class="text-sm font-medium text-green-700">
-              {{ getAccountLabel }}
-            </div>
-          </div>
-
-          <!-- Proveedor -->
-          <div
-            v-if="props.transactionData.supplierId"
-            class="bg-purple-50 rounded-xl p-4 text-center"
-          >
-            <div
-              class="w-8 h-8 bg-purple-500 rounded-full mx-auto mb-2 flex items-center justify-center"
-            >
-              <svg
-                class="w-4 h-4 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5"
-                />
-              </svg>
-            </div>
-            <div class="text-sm font-medium text-purple-700 truncate px-1" :title="props.transactionData.supplierName">
-              {{ props.transactionData.supplierName }}
-            </div>
-          </div>
-        </div>
-      </div>
-
       <!-- Detalles del gasto -->
-      <div v-if="hasValidData" class="p-4">
+      <div v-if="hasValidData" class="p-4 sm:p-5">
         <!-- ========================================== -->
         <!-- VISTA PARA MATERIALS (Compra de Materiales) -->
         <!-- ========================================== -->
         <div v-if="isMaterialsExpense">
           <h3
-            class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2"
+            class="text-xs font-semibold text-wala-ink-muted uppercase tracking-wide mb-3 flex items-center gap-2"
           >
-            <Package class="w-5 h-5 text-gray-600" />
+            <Package class="w-4 h-4 text-wala-out" />
             Materiales
           </h3>
 
-          <div class="space-y-3">
+          <div class="divide-y divide-wala-divider">
             <!-- Lista de materiales -->
             <div
               v-for="material in props.transactionData.materialItems"
               :key="material.uuid"
-              class="bg-gray-50 rounded-xl p-4"
+              class="py-3 first:pt-0 last:pb-0"
             >
-              <div class="flex justify-between items-start">
-                <div class="flex-1 min-w-0 pr-3">
-                  <div class="font-semibold text-gray-900 truncate mb-1">
+              <div class="flex justify-between items-start gap-3">
+                <div class="flex-1 min-w-0">
+                  <div class="font-semibold text-sm text-wala-ink truncate mb-0.5">
                     {{ material.description.trim().toUpperCase() }}
                   </div>
                   <div v-if="material.variantLabel" class="mb-1">
                     <span
-                      class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-violet-50 text-violet-700 border border-violet-200"
+                      class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-wala-quote text-wala-ink border border-wala-divider"
                     >
                       {{ material.variantLabel }}
                     </span>
                   </div>
-                  <div class="flex flex-wrap items-center gap-1.5 text-sm text-gray-600">
-                    <span class="font-medium text-gray-800">
+                  <div class="flex flex-wrap items-center gap-1.5 text-xs text-wala-ink-secondary tabular-nums">
+                    <span class="font-medium text-wala-ink">
                       {{ material.quantity }}
                       {{ material.presentationName || material.unit || "uni" }}
                     </span>
                     <span
-                      v-if="material.conversionFactor > 1"
-                      class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      v-if="material.conversionFactor && material.conversionFactor !== 1"
+                      class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-wala-system-soft text-wala-system"
                     >
                       = {{ material.baseQuantity || (material.quantity * material.conversionFactor) }} {{ material.unit || "uni" }}
                     </span>
                     <span>× S/ {{ Number(material.cost || 0).toFixed(2) }}</span>
                   </div>
                   <div
-                    v-if="material.conversionFactor > 1"
-                    class="text-xs text-gray-500 mt-0.5"
+                    v-if="material.conversionFactor && material.conversionFactor !== 1"
+                    class="text-xs text-wala-ink-muted mt-0.5 tabular-nums"
                   >
                     Costo base: S/ {{ Number(material.baseUnitCost ?? (material.cost / material.conversionFactor)).toFixed(2) }} / {{ material.unit || "uni" }}
                   </div>
                 </div>
-                <div class="text-right">
-                  <div class="font-bold text-gray-900">
+                <div class="text-right tabular-nums shrink-0">
+                  <div class="font-bold text-sm text-wala-ink">
                     S/ {{ (material.quantity * material.cost).toFixed(2) }}
                   </div>
                 </div>
@@ -254,15 +168,15 @@
           </div>
 
           <!-- Resumen final de materials -->
-          <div class="mt-4 pt-4 border-t border-gray-200">
+          <div class="mt-4 pt-3.5 border-t border-wala-divider tabular-nums">
             <div class="flex justify-between items-center">
-              <div class="text-gray-600">
+              <div class="text-xs text-wala-ink-muted font-medium">
                 {{ props.transactionData.materialItems.length }}
                 material{{
                   props.transactionData.materialItems.length !== 1 ? "es" : ""
                 }}
               </div>
-              <div class="text-xl font-bold text-red-600">
+              <div class="font-display text-xl font-extrabold text-wala-out">
                 S/ {{ getTotalAmount().toFixed(2) }}
               </div>
             </div>
@@ -271,10 +185,10 @@
           <!-- Notas para materials -->
           <div
             v-if="props.transactionData.notes"
-            class="mt-4 pt-4 border-t border-gray-200"
+            class="mt-4 pt-3.5 border-t border-wala-divider"
           >
-            <div class="text-sm font-medium text-gray-700 mb-1">Notas</div>
-            <div class="text-sm text-gray-600 italic bg-gray-50 p-3 rounded-lg">
+            <div class="text-xs font-semibold text-wala-ink-muted uppercase tracking-wide mb-1.5">Notas</div>
+            <div class="text-sm text-wala-ink-secondary italic bg-wala-quote p-3 rounded-xl border border-wala-divider">
               {{ props.transactionData.notes }}
             </div>
           </div>
@@ -283,124 +197,109 @@
         <!-- ========================================== -->
         <!-- VISTA PARA LABOR/OVERHEAD (Gastos Simples) -->
         <!-- ========================================== -->
-        <div v-else>
+        <div v-else class="space-y-4">
           <h3
-            class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2"
+            class="text-xs font-semibold text-wala-ink-muted uppercase tracking-wide flex items-center gap-2"
           >
-            <DatabaseExport class="w-5 h-5 text-gray-600" />
+            <DatabaseExport class="w-4 h-4 text-wala-out" />
             Detalles del Gasto
           </h3>
 
-          <!-- Información principal del gasto -->
-          <div class="bg-red-50 rounded-xl p-4 mb-4">
-            <div class="space-y-3">
-              <!-- Descripción -->
-              <div>
-                <div class="text-sm font-medium text-red-700 mb-1">
-                  Descripción
-                </div>
-                <div class="font-semibold text-red-900">
-                  {{ props.transactionData.description }}
-                </div>
+          <!-- Información principal del gasto (Filas limpias) -->
+          <div class="divide-y divide-wala-divider border border-wala-divider rounded-xl bg-wala-surface">
+            <!-- Descripción -->
+            <div class="p-3.5">
+              <div class="text-xs text-wala-ink-muted mb-0.5">
+                Descripción
               </div>
-
-              <!-- Categoría -->
-              <div v-if="props.transactionData.category">
-                <div class="text-sm font-medium text-red-700 mb-1">
-                  Categoría
-                </div>
-                <div class="flex items-center gap-2">
-                  <component
-                    :is="getCategoryIcon"
-                    class="w-4 h-4 text-red-600"
-                  />
-                  <span class="font-medium text-red-800">
-                    {{ getCategoryLabel(props.transactionData.category) }}
-                  </span>
-                </div>
+              <div class="font-semibold text-sm text-wala-ink">
+                {{ props.transactionData.description }}
               </div>
+            </div>
 
-              <!-- Bucket contable -->
-              <div v-if="props.transactionData.bucket">
-                <div class="text-sm font-medium text-red-700 mb-1">
-                  Clasificación contable
-                </div>
-                <span
-                  class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-800 border border-gray-200"
-                >
-                  {{ getBucketLabel(props.transactionData.bucket) }}
-                </span>
-              </div>
+            <!-- Categoría -->
+            <div v-if="props.transactionData.category" class="p-3.5 flex items-center justify-between gap-3">
+              <span class="text-xs text-wala-ink-muted">Categoría</span>
+              <span class="inline-flex items-center gap-1.5 font-semibold text-sm text-wala-ink">
+                <component :is="getCategoryIcon" class="w-4 h-4 text-wala-out" />
+                {{ getCategoryLabel(props.transactionData.category) }}
+              </span>
+            </div>
 
-              <!-- PayLabor role -->
-              <div v-if="props.transactionData.paylabor">
-                <div class="text-sm font-medium text-red-700 mb-1">
-                  Rol del trabajador
-                </div>
-                <span class="text-sm font-medium text-red-800">
-                  {{ getPayLaborLabel(props.transactionData.paylabor) }}
-                </span>
-              </div>
-
-              <!-- Overhead Usage -->
-              <div v-if="props.transactionData.overheadUsage">
-                <div class="text-sm font-medium text-red-700 mb-1">
-                  Impacto del gasto
-                </div>
-                <span class="text-sm font-medium text-red-800">
-                  {{
-                    getOverheadUsageLabel(props.transactionData.overheadUsage)
-                  }}
-                </span>
-              </div>
-
-              <!-- Splits (prorrateo) -->
-              <div
-                v-if="
-                  props.transactionData.splits &&
-                  props.transactionData.splits.length > 0
-                "
+            <!-- Bucket contable -->
+            <div v-if="props.transactionData.bucket" class="p-3.5 flex items-center justify-between gap-3">
+              <span class="text-xs text-wala-ink-muted">Clasificación contable</span>
+              <span
+                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-wala-quote text-wala-ink border border-wala-divider"
               >
-                <div class="text-sm font-medium text-red-700 mb-2">
-                  Prorrateo del gasto
-                </div>
+                {{ getBucketLabel(props.transactionData.bucket) }}
+              </span>
+            </div>
+
+            <!-- PayLabor role -->
+            <div v-if="props.transactionData.paylabor" class="p-3.5 flex items-center justify-between gap-3">
+              <span class="text-xs text-wala-ink-muted">Rol del trabajador</span>
+              <span class="text-sm font-medium text-wala-ink">
+                {{ getPayLaborLabel(props.transactionData.paylabor) }}
+              </span>
+            </div>
+
+            <!-- Overhead Usage -->
+            <div v-if="props.transactionData.overheadUsage" class="p-3.5 flex items-center justify-between gap-3">
+              <span class="text-xs text-wala-ink-muted">Impacto del gasto</span>
+              <span class="text-sm font-medium text-wala-ink">
+                {{
+                  getOverheadUsageLabel(props.transactionData.overheadUsage)
+                }}
+              </span>
+            </div>
+
+            <!-- Splits (prorrateo) -->
+            <div
+              v-if="
+                props.transactionData.splits &&
+                props.transactionData.splits.length > 0
+              "
+              class="p-3.5 space-y-2.5"
+            >
+              <div class="text-xs text-wala-ink-muted">
+                Prorrateo del gasto
+              </div>
+              <div class="bg-wala-paper rounded-xl p-3 space-y-2 border border-wala-divider tabular-nums">
                 <div
-                  class="bg-white rounded-lg p-3 space-y-2 border border-red-100"
+                  v-for="(split, idx) in props.transactionData.splits"
+                  :key="idx"
+                  class="flex items-center justify-between text-sm"
                 >
+                  <span class="text-wala-ink-secondary">{{
+                    getBucketLabel(split.bucket)
+                  }}</span>
+                  <div class="flex items-center gap-2">
+                    <span class="font-semibold text-wala-ink">
+                      S/ {{ (split.amount || 0).toFixed(2) }}
+                    </span>
+                    <span class="text-xs text-wala-ink-muted">
+                      ({{ Math.round((split.percentage || 0) * 100) }}%)
+                    </span>
+                  </div>
+                </div>
+                <!-- Barra visual -->
+                <div class="flex h-2 rounded-full overflow-hidden mt-1">
                   <div
                     v-for="(split, idx) in props.transactionData.splits"
-                    :key="idx"
-                    class="flex items-center justify-between text-sm"
-                  >
-                    <span class="text-gray-700">{{
-                      getBucketLabel(split.bucket)
-                    }}</span>
-                    <div class="flex items-center gap-2">
-                      <span class="font-semibold text-gray-900">
-                        S/ {{ (split.amount || 0).toFixed(2) }}
-                      </span>
-                      <span class="text-xs text-gray-500">
-                        ({{ Math.round((split.percentage || 0) * 100) }}%)
-                      </span>
-                    </div>
-                  </div>
-                  <!-- Barra visual -->
-                  <div class="flex h-2 rounded-full overflow-hidden mt-1">
-                    <div
-                      v-for="(split, idx) in props.transactionData.splits"
-                      :key="'bar-' + idx"
-                      :class="idx === 0 ? 'bg-orange-400' : 'bg-blue-400'"
-                      :style="{
-                        width: `${Math.round((split.percentage || 0) * 100)}%`,
-                      }"
-                    ></div>
-                  </div>
+                    :key="'bar-' + idx"
+                    :class="idx === 0 ? 'bg-wala-primary' : 'bg-wala-system'"
+                    :style="{
+                      width: `${Math.round((split.percentage || 0) * 100)}%`,
+                    }"
+                  ></div>
                 </div>
               </div>
+            </div>
 
-              <!-- Clasificación Automática de Overhead -->
+            <!-- Clasificación Automática de Overhead -->
+            <div v-if="isOverheadExpense" class="p-3.5">
               <PremiumLockWrapper
-                v-if="isOverheadExpense"
                 :isPremium="isPremium"
                 :isLocked="!hasAccess('aiClassification')"
                 badgeText="Asesoría"
@@ -409,36 +308,34 @@
                 <template #content="{ contentClasses }">
                   <div
                     v-if="overheadClassification"
-                    :class="['border-t border-red-200 pt-3', contentClasses]"
+                    :class="['space-y-2', contentClasses]"
                   >
-                    <div class="flex items-center justify-between mb-2">
-                      <div class="text-sm font-medium text-gray-700">
+                    <div class="flex items-center justify-between">
+                      <div class="text-xs font-medium text-wala-ink-muted">
                         Clasificación automática
                       </div>
                       <span
-                        class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700"
+                        class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-wala-in-soft text-wala-in tabular-nums"
                       >
                         {{
                           (overheadClassification.confidence * 100).toFixed(0)
                         }}%
                       </span>
                     </div>
-                    <div class="bg-gray-50 rounded-lg p-3 space-y-2">
-                      <!-- Categoría -->
+                    <div class="bg-wala-paper rounded-xl p-3 space-y-2 border border-wala-divider">
                       <div>
-                        <div class="text-xs text-gray-500 mb-0.5">
+                        <div class="text-xs text-wala-ink-muted mb-0.5">
                           Categoría
                         </div>
-                        <div class="text-sm font-semibold text-gray-900">
+                        <div class="text-sm font-semibold text-wala-ink">
                           {{ overheadClassification.subcategory }}
                         </div>
                       </div>
-                      <!-- Subcategoría -->
                       <div v-if="overheadClassification.subsubcategory">
-                        <div class="text-xs text-gray-500 mb-0.5">
+                        <div class="text-xs text-wala-ink-muted mb-0.5">
                           Subcategoría
                         </div>
-                        <div class="text-sm font-medium text-gray-900">
+                        <div class="text-sm font-medium text-wala-ink">
                           {{ overheadClassification.subsubcategory }}
                         </div>
                       </div>
@@ -448,27 +345,21 @@
                   <!-- Estado: Clasificación Pendiente -->
                   <div
                     v-if="!overheadClassification"
-                    :class="['border-t border-red-200 pt-3', contentClasses]"
+                    :class="['space-y-2', contentClasses]"
                   >
-                    <div class="flex items-center gap-2 mb-3">
-                      <div
-                        class="w-6 h-6 bg-yellow-100 rounded-lg flex items-center justify-center"
-                      >
-                        <Brain class="w-4 h-4 text-yellow-600" />
-                      </div>
-                      <div class="text-sm font-medium text-gray-700">
+                    <div class="flex items-center gap-2">
+                      <Brain class="w-4 h-4 text-wala-primary shrink-0" />
+                      <div class="text-xs font-semibold text-wala-ink">
                         Clasificación pendiente
                       </div>
-                      <div class="ml-auto">
-                        <span
-                          class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800"
-                        >
-                          IA procesará
-                        </span>
-                      </div>
+                      <span
+                        class="ml-auto inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-wala-highlight text-wala-ink"
+                      >
+                        IA procesará
+                      </span>
                     </div>
-                    <div class="bg-yellow-50 rounded-lg p-3">
-                      <p class="text-xs text-yellow-800">
+                    <div class="bg-wala-quote rounded-xl p-3 border border-wala-divider">
+                      <p class="text-xs text-wala-ink-secondary">
                         Este gasto será clasificado automáticamente por IA
                         después de guardarlo.
                       </p>
@@ -476,13 +367,13 @@
                   </div>
                 </template>
               </PremiumLockWrapper>
+            </div>
 
-              <!-- Notas -->
-              <div v-if="props.transactionData.notes">
-                <div class="text-sm font-medium text-red-700 mb-1">Notas</div>
-                <div class="text-sm text-red-800 italic">
-                  {{ props.transactionData.notes }}
-                </div>
+            <!-- Notas -->
+            <div v-if="props.transactionData.notes" class="p-3.5">
+              <div class="text-xs text-wala-ink-muted mb-1">Notas</div>
+              <div class="text-sm text-wala-ink-secondary italic">
+                {{ props.transactionData.notes }}
               </div>
             </div>
           </div>
@@ -492,16 +383,87 @@
       <!-- Estado vacío -->
       <div v-else class="p-8 text-center">
         <div
-          class="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center mx-auto mb-4"
+          class="w-11 h-11 bg-wala-muted rounded-xl flex items-center justify-center mx-auto mb-3"
         >
-          <Package class="w-6 h-6 text-gray-400" />
+          <Package class="w-5 h-5 text-wala-ink-muted" />
         </div>
-        <h3 class="font-semibold text-gray-600 mb-1">
+        <h3 class="font-semibold text-sm text-wala-ink-secondary mb-1">
           No hay información del gasto
         </h3>
-        <p class="text-sm text-gray-500">
+        <p class="text-xs text-wala-ink-muted">
           Los detalles del gasto no están disponibles
         </p>
+      </div>
+
+      <!-- 4. AL FINAL: Información de pago parcial o múltiples pagos (solo cuando aplica) -->
+      <div
+        v-if="
+          hasValidData &&
+          (getPaymentStatus() !== 'completed' ||
+            (props.transactionData.payments &&
+              props.transactionData.payments.length > 1))
+        "
+        class="p-4 sm:p-5 bg-wala-quote/50 space-y-4"
+      >
+        <h3
+          class="text-xs font-semibold text-wala-ink-muted uppercase tracking-wide flex items-center gap-2"
+        >
+          <TaskList class="w-4 h-4 text-wala-system" />
+          Historial de Pagos
+        </h3>
+
+        <div
+          v-if="getPaymentStatus() !== 'completed'"
+          class="space-y-2 text-sm pb-3 border-b border-wala-divider tabular-nums"
+        >
+          <div class="flex justify-between items-center">
+            <span class="text-wala-ink-secondary">Pagado / Abono inicial:</span>
+            <span class="font-semibold text-wala-in">
+              S/ {{ (props.transactionData.totalPaid ?? getInitialPayment()).toFixed(2) }}
+            </span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-wala-ink-secondary">Saldo pendiente:</span>
+            <span class="font-semibold text-wala-out">
+              S/ {{ getBalance().toFixed(2) }}
+            </span>
+          </div>
+        </div>
+
+        <div
+          v-if="
+            props.transactionData.payments &&
+            props.transactionData.payments.length > 0
+          "
+        >
+          <h4 class="text-xs font-semibold text-wala-ink-secondary mb-2">Pagos registrados</h4>
+          <div class="divide-y divide-wala-divider border border-wala-divider rounded-xl bg-wala-surface">
+            <div
+              v-for="(payment, index) in props.transactionData.payments"
+              :key="index"
+              class="flex justify-between items-center text-xs p-3 tabular-nums"
+            >
+              <div class="flex items-center gap-2">
+                <span class="text-wala-ink-secondary font-medium">
+                  {{ isInitialPayment(payment, props.transactionData) ? "Pago Inicial" : `Abono #${index + (props.transactionData.payments.some(p => isInitialPayment(p, props.transactionData)) ? 0 : 1)}` }}
+                </span>
+                <span
+                  :class="[
+                    'px-2 py-0.5 rounded-full text-xs font-semibold',
+                    (payment.account || payment.method) === 'cash'
+                      ? 'bg-wala-in-soft text-wala-in'
+                      : 'bg-wala-system-soft text-wala-system',
+                  ]"
+                >
+                  {{ (payment.account || payment.method) === "cash" ? "Efectivo" : "Yape / Plin" }}
+                </span>
+              </div>
+              <span class="font-semibold text-wala-ink">
+                S/ {{ payment.amount.toFixed(2) }}
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -529,6 +491,8 @@ import {
   Wallet,
   Group,
   CoinsSwap,
+  Building,
+  TaskList,
 } from "@iconoir/vue";
 
 const props = defineProps({
@@ -633,15 +597,26 @@ const getBalance = () => {
 // UTILITY FUNCTIONS
 // ========================================
 
-// Función para formatear fecha
+// Función para formatear fecha (segura ante Timestamp de Firebase)
 const formatDate = (date) => {
+  if (!date) return "";
+  let dateObj = date;
+  if (date.toDate && typeof date.toDate === "function") {
+    dateObj = date.toDate();
+  } else if (date.seconds !== undefined) {
+    dateObj = new Date(date.seconds * 1000);
+  } else if (!(date instanceof Date)) {
+    dateObj = new Date(date);
+  }
+  if (isNaN(dateObj.getTime())) return "";
+
   return new Intl.DateTimeFormat("es-PE", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(date);
+  }).format(dateObj);
 };
 
 // Computed para obtener la etiqueta del tipo de transacción

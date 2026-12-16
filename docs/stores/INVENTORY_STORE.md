@@ -66,10 +66,13 @@ Delega operaciones a:
 
 ### `addMaterialItemsToInventoryForPurchase(materialItems, transactionId?)`
 
-**Descripción:** Registra la compra de materiales al inventario con sus respectivos stockLogs.
+**Descripción:** Registra la compra de materiales al inventario con sus respectivos stockLogs en unidad mínima.
+- Si `oldOrNewProduct === 'new'`: crea el producto con `stock: 0`, `cost: 0`, `price: 0`, el `type` real (`RAW_MATERIAL` o `MERCH`) y las presentaciones configuradas (si compró en empaque), evitando doble conteo al registrar luego el `stockLog` de tipo `'buy'`.
+- Si `oldOrNewProduct === 'old'` y trae `isNewPresentationOnTheFly: true`: agrega automáticamente la nueva presentación al producto existente mediante `updateProduct` antes de registrar el movimiento.
+
 **Parámetros:**
 
-- `materialItems` — Array de materiales comprados
+- `materialItems` — Array de materiales comprados (incluye `productType`, `presentationId`, `presentationName`, `conversionFactor`, `baseQuantity`, `baseUnitCost`, `isNewPresentationOnTheFly`)
 - `transactionId` — String opcional (UUID de la transacción padre)
 
 ---
@@ -110,6 +113,11 @@ Delega operaciones a:
 ---
 
 ## Changelog
+
+### [Diciembre 2026 - Compras "La Casera" y Presentaciones]
+
+- Actualizado `addMaterialItemsToInventoryForPurchase` para crear ítems nuevos con `stock: 0`, `price: 0`, `type` explícito (`RAW_MATERIAL` o `MERCH`) y presentaciones iniciales, corrigiendo el doble conteo de stock.
+- Añadido guardado automático de empaques creados al vuelo en compras de productos existentes (`isNewPresentationOnTheFly`). Ver [SISTEMA_PRESENTACIONES.md](../inventory/SISTEMA_PRESENTACIONES.md).
 
 ### [Creado - Auditoría Marzo 2026]
 

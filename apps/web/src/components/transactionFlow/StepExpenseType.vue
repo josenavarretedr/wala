@@ -1,235 +1,162 @@
 <template>
-  <div class="space-y-6">
-    <!-- Título mejorado -->
-    <div class="text-center space-y-2">
-      <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">
+  <div class="space-y-6 wala-slide">
+    <!-- Título -->
+    <div class="text-center space-y-1.5">
+      <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink">
         Tipo de Gasto
       </h1>
-      <p class="text-sm text-gray-500 max-w-md mx-auto">
-        Selecciona la categoría del gasto para mejor organización
+      <p class="text-sm text-wala-ink-secondary max-w-md mx-auto">
+        Selecciona la categoría del gasto para mejor organización.
       </p>
     </div>
 
     <!-- Categorías de gastos -->
-    <div class="space-y-4">
-      <h3 class="text-lg font-semibold text-gray-800">
+    <div class="space-y-3">
+      <h3 class="font-display text-sm font-bold uppercase tracking-wider text-wala-ink-muted">
         Categorías de Gastos Comunes
       </h3>
 
-      <div class="grid grid-cols-1 gap-4">
-        <!-- Costos de materiales -->
-        <div class="relative group">
-          <button
-            @click="selectExpenseCategory('materials')"
-            :class="[
-              'w-full p-4 rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] flex flex-row items-center gap-3 shadow-sm hover:shadow-md border',
-              selectedCategory === 'materials'
-                ? 'bg-orange-500 text-white shadow-orange-500/25 border-orange-500'
-                : 'bg-white text-gray-600 hover:bg-orange-50 hover:text-orange-600 border-gray-200 hover:border-orange-200',
-            ]"
-          >
-            <div
-              :class="[
-                'p-3 rounded-full transition-colors duration-200 shrink-0',
-                selectedCategory === 'materials'
-                  ? 'bg-white/20'
-                  : 'bg-orange-100',
-              ]"
-            >
-              <Package
-                :class="[
-                  'w-8 h-8 transition-colors duration-200',
-                  selectedCategory === 'materials'
-                    ? 'text-white'
-                    : 'text-orange-500',
-                ]"
-              />
-            </div>
-            <div class="text-left flex-1">
-              <span class="text-base font-semibold block"
-                >Insumos para vender o producir</span
-              >
-              <span class="text-xs opacity-80"
-                >Ingredientes, mercadería, empaques.</span
-              >
-            </div>
-          </button>
-        </div>
-
-        <!-- Salarios del equipo -->
-        <div class="relative group">
-          <button
-            @click="selectExpenseCategory('labor')"
-            :class="[
-              'w-full p-4 rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] flex flex-row items-center gap-3 shadow-sm hover:shadow-md border',
-              selectedCategory === 'labor'
-                ? 'bg-purple-500 text-white shadow-purple-500/25 border-purple-500'
-                : 'bg-white text-gray-600 hover:bg-purple-50 hover:text-purple-600 border-gray-200 hover:border-purple-200',
-            ]"
-          >
-            <div
-              :class="[
-                'p-3 rounded-full transition-colors duration-200 shrink-0',
-                selectedCategory === 'labor'
-                  ? 'bg-white/20'
-                  : 'bg-purple-100',
-              ]"
-            >
-              <User
-                :class="[
-                  'w-8 h-8 transition-colors duration-200',
-                  selectedCategory === 'labor'
-                    ? 'text-white'
-                    : 'text-purple-500',
-                ]"
-              />
-            </div>
-            <div class="text-left flex-1">
-              <span class="text-base font-semibold block"
-                >Salarios del equipo</span
-              >
-              <span class="text-xs opacity-80"
-                >Dueño, familiares, empleados, jornales, comisiones, honorarios.</span
-              >
-            </div>
-          </button>
-        </div>
-
-        <!-- Gastos Generales (Overhead) -->
-        <div class="relative group">
-          <button
-            @click="selectExpenseCategory('overhead')"
-            :class="[
-              'w-full p-4 rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] flex flex-row items-center gap-3 shadow-sm hover:shadow-md border',
-              selectedCategory === 'overhead' && !selectedPreset
-                ? 'bg-blue-500 text-white shadow-blue-500/25 border-blue-500'
-                : 'bg-white text-gray-600 hover:bg-blue-50 hover:text-blue-600 border-gray-200 hover:border-blue-200',
-            ]"
-          >
-            <div
-              :class="[
-                'p-3 rounded-full transition-colors duration-200 shrink-0',
-                selectedCategory === 'overhead' && !selectedPreset
-                  ? 'bg-white/20'
-                  : 'bg-blue-100',
-              ]"
-            >
-              <Settings
-                :class="[
-                  'w-8 h-8 transition-colors duration-200',
-                  selectedCategory === 'overhead' && !selectedPreset
-                    ? 'text-white'
-                    : 'text-blue-500',
-                ]"
-              />
-            </div>
-            <div class="text-left flex-1">
-              <span class="text-base font-semibold block"
-                >Gastos para que el negocio funcione</span
-              >
-              <span class="text-xs opacity-80"
-                >Alquiler, servicios, internet, mantenimiento, marketing,
-                etc</span
-              >
-            </div>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Negocio y Dueño (Método WALA - Área 1, visible para todos los negocios) -->
-    <div class="space-y-4 pt-3 border-t border-gray-100">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <h3 class="text-lg font-semibold text-gray-800">
-            Negocio y Dueño
-          </h3>
-          <p class="text-xs text-gray-500">
-            Separa los retiros personales de los gastos y salarios del negocio
-          </p>
-        </div>
-        <span
-          class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0 mt-1"
-        >
-          Método WALA
-        </span>
-      </div>
-
       <div class="grid grid-cols-1 gap-3">
-        <!-- Retiro personal del dueño -->
+        <!-- Costos de materiales -->
         <button
           type="button"
-          @click="selectOwnerFamilyPreset('owner_draw')"
+          @click="selectExpenseCategory('materials')"
           :class="[
-            'w-full p-4 rounded-xl transition-all duration-200 transform hover:scale-[1.01] active:scale-[0.99] flex flex-row items-center gap-3 shadow-sm hover:shadow-md border',
-            selectedPreset === 'owner_draw'
-              ? 'bg-amber-600 text-white shadow-amber-600/25 border-amber-600'
-              : 'bg-white text-gray-600 hover:bg-amber-50 hover:text-amber-700 border-gray-200 hover:border-amber-200',
+            'w-full p-4 rounded-xl flex items-center gap-3.5 text-left transition-colors wala-focus',
+            selectedCategory === 'materials'
+              ? 'border-2 border-wala-out bg-wala-out-soft/60'
+              : 'border border-wala-divider bg-wala-surface hover:border-wala-out',
           ]"
         >
-          <div
-            :class="[
-              'p-3 rounded-full transition-colors duration-200 shrink-0',
-              selectedPreset === 'owner_draw' ? 'bg-white/20' : 'bg-amber-100',
-            ]"
-          >
-            <CoinsSwap
-              :class="[
-                'w-7 h-7 transition-colors duration-200',
-                selectedPreset === 'owner_draw' ? 'text-white' : 'text-amber-600',
-              ]"
-            />
+          <Package class="w-6 h-6 text-wala-out shrink-0" />
+          <div class="flex-1 min-w-0">
+            <span class="font-display text-base font-bold text-wala-ink block">
+              Insumos para vender o producir
+            </span>
+            <span class="text-xs text-wala-ink-secondary">
+              Ingredientes, mercadería, empaques.
+            </span>
           </div>
-          <div class="text-left flex-1">
-            <span class="text-base font-semibold block"
-              >Retiro personal del dueño</span
-            >
-            <span class="text-xs opacity-80"
-              >Dinero que sacas para gastos personales/hogar (descuenta caja, no altera tu ganancia)</span
-            >
+        </button>
+
+        <!-- Salarios del equipo -->
+        <button
+          type="button"
+          @click="selectExpenseCategory('labor')"
+          :class="[
+            'w-full p-4 rounded-xl flex items-center gap-3.5 text-left transition-colors wala-focus',
+            selectedCategory === 'labor'
+              ? 'border-2 border-wala-out bg-wala-out-soft/60'
+              : 'border border-wala-divider bg-wala-surface hover:border-wala-out',
+          ]"
+        >
+          <User class="w-6 h-6 text-wala-out shrink-0" />
+          <div class="flex-1 min-w-0">
+            <span class="font-display text-base font-bold text-wala-ink block">
+              Salarios del equipo
+            </span>
+            <span class="text-xs text-wala-ink-secondary">
+              Dueño, familiares, empleados, jornales, comisiones, honorarios.
+            </span>
+          </div>
+        </button>
+
+        <!-- Gastos Generales (Overhead) -->
+        <button
+          type="button"
+          @click="selectExpenseCategory('overhead')"
+          :class="[
+            'w-full p-4 rounded-xl flex items-center gap-3.5 text-left transition-colors wala-focus',
+            selectedCategory === 'overhead' && !selectedPreset
+              ? 'border-2 border-wala-out bg-wala-out-soft/60'
+              : 'border border-wala-divider bg-wala-surface hover:border-wala-out',
+          ]"
+        >
+          <Settings class="w-6 h-6 text-wala-out shrink-0" />
+          <div class="flex-1 min-w-0">
+            <span class="font-display text-base font-bold text-wala-ink block">
+              Gastos para que el negocio funcione
+            </span>
+            <span class="text-xs text-wala-ink-secondary">
+              Alquiler, servicios, internet, mantenimiento, marketing, etc.
+            </span>
           </div>
         </button>
       </div>
     </div>
 
-    <!-- Indicador visual de categoría seleccionada -->
+    <!-- Negocio y Dueño -->
+    <div class="space-y-3 pt-4 border-t border-wala-divider">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="font-display text-base font-bold text-wala-ink">
+            Negocio y Dueño
+          </h3>
+          <p class="text-xs text-wala-ink-secondary">
+            Separa los retiros personales de los gastos y salarios del negocio
+          </p>
+        </div>
+        <span
+          class="px-2.5 py-0.5 rounded-full font-display text-xs font-bold uppercase tracking-wider bg-wala-system-soft text-wala-system shrink-0"
+        >
+          Método WALA
+        </span>
+      </div>
+
+      <button
+        type="button"
+        @click="selectOwnerFamilyPreset('owner_draw')"
+        :class="[
+          'w-full p-4 rounded-xl flex items-center gap-3.5 text-left transition-colors wala-focus',
+          selectedPreset === 'owner_draw'
+            ? 'border-2 border-wala-system bg-wala-system-soft/60'
+            : 'border border-wala-divider bg-wala-surface hover:border-wala-system',
+        ]"
+      >
+        <CoinsSwap class="w-6 h-6 text-wala-system shrink-0" />
+        <div class="flex-1 min-w-0">
+          <span class="font-display text-base font-bold text-wala-ink block">
+            Retiro personal del dueño
+          </span>
+          <span class="text-xs text-wala-ink-secondary">
+            Dinero que sacas para gastos personales/hogar (descuenta caja, no altera tu ganancia)
+          </span>
+        </div>
+      </button>
+    </div>
+
+    <!-- Indicador de categoría seleccionada -->
     <div
       v-if="selectedCategory"
-      class="p-4 bg-gradient-to-r from-gray-50 to-gray-100 border border-gray-200 rounded-xl"
+      class="p-4 bg-wala-quote border border-wala-divider rounded-xl flex items-start gap-3"
     >
-      <div class="flex items-start gap-3">
-        <div
-          class="flex-shrink-0 w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm"
-        >
-          <CoinsSwap
-            v-if="selectedPreset === 'owner_draw' || selectedCategory === 'owner_draw'"
-            class="w-5 h-5 text-amber-600"
-          />
-          <Package
-            v-else-if="selectedCategory === 'materials'"
-            class="w-5 h-5 text-orange-500"
-          />
-          <User
-            v-else-if="selectedCategory === 'labor'"
-            class="w-5 h-5 text-purple-500"
-          />
-          <Settings
-            v-else-if="selectedCategory === 'overhead'"
-            class="w-5 h-5 text-blue-500"
-          />
-        </div>
-        <div class="flex-1 min-w-0 space-y-1">
-          <p class="text-sm text-gray-600">Categoría seleccionada:</p>
-          <p class="text-base font-semibold text-gray-900">
-            {{ getCategoryLabel(selectedCategory) }}
-          </p>
-          <p class="text-xs text-gray-500">
-            {{ getCategoryDescription(selectedCategory) }}
-          </p>
-          <p class="text-xs text-gray-400 italic">
-            {{ getCategoryExamples(selectedCategory) }}
-          </p>
-        </div>
+      <CoinsSwap
+        v-if="selectedPreset === 'owner_draw' || selectedCategory === 'owner_draw'"
+        class="w-5 h-5 text-wala-system shrink-0 mt-0.5"
+      />
+      <Package
+        v-else-if="selectedCategory === 'materials'"
+        class="w-5 h-5 text-wala-out shrink-0 mt-0.5"
+      />
+      <User
+        v-else-if="selectedCategory === 'labor'"
+        class="w-5 h-5 text-wala-out shrink-0 mt-0.5"
+      />
+      <Settings
+        v-else-if="selectedCategory === 'overhead'"
+        class="w-5 h-5 text-wala-out shrink-0 mt-0.5"
+      />
+      <div class="flex-1 min-w-0 space-y-0.5">
+        <p class="text-xs text-wala-ink-muted">Categoría seleccionada</p>
+        <p class="font-display text-sm font-bold text-wala-ink">
+          {{ getCategoryLabel(selectedCategory) }}
+        </p>
+        <p class="text-xs text-wala-ink-secondary">
+          {{ getCategoryDescription(selectedCategory) }}
+        </p>
+        <p class="text-xs text-wala-ink-muted">
+          {{ getCategoryExamples(selectedCategory) }}
+        </p>
       </div>
     </div>
   </div>

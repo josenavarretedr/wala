@@ -91,6 +91,8 @@ docs/
 | [CLOSURE_TRANSACTION_UNIFIED_STRUCTURE.md](transactions/CLOSURE_TRANSACTION_UNIFIED_STRUCTURE.md) | Estructura de transacciones de cierre | ✅ Activo |
 | [OPENING_TRANSACTION_UNIFIED_STRUCTURE.md](transactions/OPENING_TRANSACTION_UNIFIED_STRUCTURE.md) | Estructura de transacciones de apertura | ✅ Activo |
 | [TRANSACTION_DELETION_INTEGRITY.md](transactions/TRANSACTION_DELETION_INTEGRITY.md) | Integridad al eliminar transacciones | ✅ Activo |
+| [TRANSACTION_FLOW_BLUEPRINT.md](transactions/TRANSACTION_FLOW_BLUEPRINT.md) | Blueprint end-to-end del flujo de transacciones (UI, stores, Firestore, Cloud Functions y preparación headless/voz) | ✅ Activo |
+| [FASE_0_HEADLESS_TRANSACTION_ENGINE_PLAN.md](transactions/FASE_0_HEADLESS_TRANSACTION_ENGINE_PLAN.md) | Plan técnico vivo de la Fase 0 (saneamiento, dominio puro y motor headless de transacciones) | 🔄 En progreso |
 | [SALE_DELETION_AND_REFUND_NOTE.md](transactions/SALE_DELETION_AND_REFUND_NOTE.md) | Eliminación de ventas (`deleteSale`) y Notas de Devolución (`type: 'refund'`) | ✅ Activo |
 | [DELETE_TRANSACTION_MODAL_IMPLEMENTATION.md](transactions/DELETE_TRANSACTION_MODAL_IMPLEMENTATION.md) | Modal de eliminación | ✅ Activo |
 | [SISTEMA_PAGOS_PARCIALES_IMPLEMENTADO.md](transactions/SISTEMA_PAGOS_PARCIALES_IMPLEMENTADO.md) | Pagos parciales en transacciones | ✅ Activo |
@@ -105,7 +107,7 @@ docs/
 
 | Archivo | Descripción | Estado |
 |---------|-------------|--------|
-| [SISTEMA_PRESENTACIONES.md](inventory/SISTEMA_PRESENTACIONES.md) | Sistema de presentaciones, venta a granel, CPP y descuentos | ✅ Activo |
+| [SISTEMA_PRESENTACIONES.md](inventory/SISTEMA_PRESENTACIONES.md) | Sistema de presentaciones, compras "La Casera", CRUD por tipo, venta a granel y CPP | ✅ Activo |
 | [SISTEMA_ADICION_STOCK.md](inventory/SISTEMA_ADICION_STOCK.md) | Flujo de adición de stock | ✅ Activo |
 | [SISTEMA_ACOPIOS.md](inventory/SISTEMA_ACOPIOS.md) | Sistema integral de acopio de productos y liquidaciones | ✅ Activo |
 | [SISTEMA_REMOCION_STOCK.md](inventory/SISTEMA_REMOCION_STOCK.md) | Flujo de remoción de stock | ✅ Activo |

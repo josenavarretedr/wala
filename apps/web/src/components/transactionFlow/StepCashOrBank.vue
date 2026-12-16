@@ -1,156 +1,112 @@
 <template>
-  <div class="space-y-6">
-    <!-- Título mejorado -->
-    <div class="text-center space-y-2">
-      <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">
+  <div class="space-y-6 wala-slide">
+    <!-- Título -->
+    <div class="text-center space-y-1.5">
+      <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink">
         ¿Cómo se realizó el pago?
       </h1>
-      <p class="text-sm text-gray-500 max-w-md mx-auto">
-        Selecciona el método de pago utilizado en esta transacción
+      <p class="text-sm text-wala-ink-secondary max-w-md mx-auto">
+        Selecciona el método de pago utilizado en esta transacción.
       </p>
-      <!-- Mostrar monto total para AddStock -->
       <p
         v-if="isAddStockFlow && totalAmount > 0"
-        class="text-lg font-semibold text-gray-700 mt-2"
+        class="text-base font-semibold text-wala-ink pt-1 tabular-nums"
       >
         Monto a pagar:
-        <span class="text-green-600">S/ {{ totalAmount.toFixed(2) }}</span>
+        <span class="text-wala-out">S/ {{ totalAmount.toFixed(2) }}</span>
       </p>
     </div>
 
-    <!-- Opciones de cuenta -->
-    <div
-      class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 max-w-lg mx-auto"
-    >
-      <!-- Opción Efectivo -->
-      <div class="relative group">
-        <button
-          @click="handleSelectedAccount('cash')"
-          :disabled="isAddStockFlow && !canPayWithCash"
-          :class="[
-            'w-full p-6 rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] flex flex-col items-center gap-4 shadow-sm hover:shadow-md',
-            getCurrentAccount() === 'cash'
-              ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-green-500/25'
-              : isAddStockFlow && !canPayWithCash
-              ? 'bg-gray-100 text-gray-400 cursor-not-allowed opacity-60'
-              : 'bg-white text-gray-600 hover:bg-green-50 hover:text-green-600 border border-gray-200 hover:border-green-200',
-          ]"
-        >
-          <div class="p-3 rounded-full bg-white/20 backdrop-blur-sm">
-            <Coins
-              :class="[
-                'w-8 h-8 transition-colors duration-200',
-                getCurrentAccount() === 'cash'
-                  ? 'text-white'
-                  : isAddStockFlow && !canPayWithCash
-                  ? 'text-gray-400'
-                  : 'text-green-500',
-              ]"
-            />
-          </div>
-          <div class="text-center">
-            <span class="text-lg font-semibold block">Efectivo</span>
-            <span class="text-xs opacity-80">Dinero físico</span>
-            <!-- Mostrar saldo disponible para AddStock -->
-            <div
-              v-if="isAddStockFlow"
-              class="mt-2 pt-2 border-t border-white/20"
-            >
-              <span
-                :class="[
-                  'text-xs font-medium block',
-                  getCurrentAccount() === 'cash'
-                    ? 'text-white'
-                    : canPayWithCash
-                    ? 'text-green-600'
-                    : 'text-red-500',
-                ]"
-              >
-                💰 Disponible: S/ {{ cashBalance.toFixed(2) }}
-              </span>
-            </div>
-          </div>
-        </button>
-
-        <!-- Tooltip de ayuda -->
-        <div
-          class="absolute z-20 w-48 px-3 py-2 text-xs text-white bg-gray-800 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 -bottom-16 left-1/2 transform -translate-x-1/2 pointer-events-none"
-        >
-          <div class="text-center">
-            <strong>Incluye:</strong> Billetes, monedas, dinero en caja
+    <!-- Opciones de cuenta (Semántica unificada: Efectivo wala-in, Yape/Plin wala-system) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-w-lg mx-auto">
+      <!-- Efectivo -->
+      <button
+        type="button"
+        @click="handleSelectedAccount('cash')"
+        :disabled="isAddStockFlow && !canPayWithCash"
+        :class="[
+          'w-full p-5 rounded-xl flex sm:flex-col items-center justify-between sm:justify-center gap-3 text-left sm:text-center transition-colors wala-focus',
+          getCurrentAccount() === 'cash'
+            ? 'border-2 border-wala-in bg-wala-in-soft/60'
+            : isAddStockFlow && !canPayWithCash
+              ? 'border border-wala-divider bg-wala-muted text-wala-ink-muted cursor-not-allowed opacity-60'
+              : 'border border-wala-divider bg-wala-surface hover:border-wala-in',
+        ]"
+      >
+        <div class="flex sm:flex-col items-center gap-3 sm:gap-2">
+          <Coins
+            :class="[
+              'w-7 h-7 shrink-0',
+              isAddStockFlow && !canPayWithCash ? 'text-wala-ink-muted' : 'text-wala-in',
+            ]"
+          />
+          <div>
+            <span class="font-display text-base font-bold text-wala-ink block">Efectivo</span>
+            <span class="text-xs text-wala-ink-secondary">Caja física</span>
           </div>
         </div>
-      </div>
-
-      <!-- Opción Digital -->
-      <div class="relative group">
-        <button
-          @click="handleSelectedAccount('bank')"
-          :disabled="isAddStockFlow && !canPayWithBank"
+        <span
+          v-if="isAddStockFlow"
           :class="[
-            'w-full p-6 rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] flex flex-col items-center gap-4 shadow-sm hover:shadow-md',
-            getCurrentAccount() === 'bank'
-              ? 'bg-gradient-to-r from-purple-500 to-purple-600 text-white shadow-purple-500/25'
-              : isAddStockFlow && !canPayWithBank
-              ? 'bg-gray-100 text-gray-400 cursor-not-allowed opacity-60'
-              : 'bg-white text-gray-600 hover:bg-purple-50 hover:text-purple-600 border border-gray-200 hover:border-purple-200',
+            'font-mono text-xs font-semibold tabular-nums',
+            canPayWithCash ? 'text-wala-in' : 'text-wala-out',
           ]"
         >
-          <div class="p-3 rounded-full bg-white/20 backdrop-blur-sm">
-            <SmartphoneDevice
-              :class="[
-                'w-8 h-8 transition-colors duration-200',
-                getCurrentAccount() === 'bank'
-                  ? 'text-white'
-                  : isAddStockFlow && !canPayWithBank
-                  ? 'text-gray-400'
-                  : 'text-purple-500',
-              ]"
-            />
-          </div>
-          <div class="text-center">
-            <span class="text-lg font-semibold block">Yape/Plin</span>
-            <span class="text-xs opacity-80">Pago digital</span>
-            <!-- Mostrar saldo disponible para AddStock -->
-            <div
-              v-if="isAddStockFlow"
-              class="mt-2 pt-2 border-t border-white/20"
-            >
-              <span
-                :class="[
-                  'text-xs font-medium block',
-                  getCurrentAccount() === 'bank'
-                    ? 'text-white'
-                    : canPayWithBank
-                    ? 'text-purple-600'
-                    : 'text-red-500',
-                ]"
-              >
-                💰 Disponible: S/ {{ bankBalance.toFixed(2) }}
-              </span>
-            </div>
-          </div>
-        </button>
+          Disponible: S/ {{ cashBalance.toFixed(2) }}
+        </span>
+      </button>
 
-        <!-- Tooltip de ayuda -->
-        <div
-          class="absolute z-20 w-48 px-3 py-2 text-xs text-white bg-gray-800 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 -bottom-16 left-1/2 transform -translate-x-1/2 pointer-events-none"
-        >
-          <div class="text-center">
-            <strong>Incluye:</strong> Yape, Plin, transferencias bancarias
+      <!-- Yape / Plin -->
+      <button
+        type="button"
+        @click="handleSelectedAccount('bank')"
+        :disabled="isAddStockFlow && !canPayWithBank"
+        :class="[
+          'w-full p-5 rounded-xl flex sm:flex-col items-center justify-between sm:justify-center gap-3 text-left sm:text-center transition-colors wala-focus',
+          getCurrentAccount() === 'bank'
+            ? 'border-2 border-wala-system bg-wala-system-soft/60'
+            : isAddStockFlow && !canPayWithBank
+              ? 'border border-wala-divider bg-wala-muted text-wala-ink-muted cursor-not-allowed opacity-60'
+              : 'border border-wala-divider bg-wala-surface hover:border-wala-system',
+        ]"
+      >
+        <div class="flex sm:flex-col items-center gap-3 sm:gap-2">
+          <SmartphoneDevice
+            :class="[
+              'w-7 h-7 shrink-0',
+              isAddStockFlow && !canPayWithBank ? 'text-wala-ink-muted' : 'text-wala-system',
+            ]"
+          />
+          <div>
+            <span class="font-display text-base font-bold text-wala-ink block">Yape / Plin</span>
+            <span class="text-xs text-wala-ink-secondary">Billetera digital</span>
           </div>
         </div>
-      </div>
+        <span
+          v-if="isAddStockFlow"
+          :class="[
+            'font-mono text-xs font-semibold tabular-nums',
+            canPayWithBank ? 'text-wala-system' : 'text-wala-out',
+          ]"
+        >
+          Disponible: S/ {{ bankBalance.toFixed(2) }}
+        </span>
+      </button>
     </div>
 
     <!-- Indicador de selección -->
     <div v-if="getCurrentAccount()" class="text-center">
       <div
-        class="inline-flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-full text-sm text-gray-600"
+        class="inline-flex items-center gap-2 px-3.5 py-1.5 bg-wala-quote border border-wala-divider rounded-full text-xs sm:text-sm text-wala-ink-secondary"
       >
-        <div class="w-2 h-2 bg-green-500 rounded-full"></div>
-        Método seleccionado:
-        <span class="font-medium">
+        <span
+          :class="[
+            'w-2 h-2 rounded-full',
+            getCurrentAccount() === 'cash' ? 'bg-wala-in' : 'bg-wala-system',
+          ]"
+        ></span>
+        <span>Método seleccionado:</span>
+        <span class="font-semibold text-wala-ink">
           {{ getAccountLabel(getCurrentAccount()) }}
         </span>
       </div>

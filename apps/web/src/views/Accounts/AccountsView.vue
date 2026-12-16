@@ -1,333 +1,338 @@
 <template>
-  <div class="min-h-screen pb-24 p-3 sm:p-4 lg:p-6 max-w-7xl mx-auto space-y-6">
-    <!-- Header -->
-    <div class="flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
+  <div class="max-w-7xl mx-auto space-y-5 pb-12">
+    <!-- Cabecera Editorial -->
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div>
         <button
+          type="button"
           @click="goBack"
-          class="p-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-all duration-200 shadow-sm"
-          title="Volver"
+          class="inline-flex items-center gap-1.5 text-sm font-medium text-wala-ink-secondary hover:text-wala-ink min-h-[44px] px-2 -ml-2 rounded-lg transition-colors wala-focus"
         >
-          <svg
-            class="w-5 h-5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M10 19l-7-7m0 0l7-7m-7 7h18"
-            />
-          </svg>
+          <NavArrowLeft class="w-4 h-4" />
+          <span>Volver</span>
         </button>
 
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">
-              Cuentas y Saldos
-            </h1>
-            <span
-              v-if="hasOpening"
-              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200"
-            >
-              Día aperturado
-            </span>
-            <span
-              v-else
-              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200"
-            >
-              Sin apertura
-            </span>
-          </div>
-          <p class="text-xs sm:text-sm text-gray-500 mt-0.5">
-            Estado de liquidez en tiempo real de tu negocio
-          </p>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink tracking-[-0.02em]">
+            Cuentas y Saldos
+          </h1>
+          <span
+            v-if="hasOpening"
+            class="bg-wala-in-soft text-wala-in rounded-full px-2.5 py-0.5 text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-wala-in" aria-hidden="true"></span>
+            Día aperturado
+          </span>
+          <span
+            v-else
+            class="bg-wala-highlight text-wala-ink rounded-full px-2.5 py-0.5 text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-wala-primary" aria-hidden="true"></span>
+            Sin apertura
+          </span>
         </div>
+
+        <p class="text-xs sm:text-sm text-wala-ink-muted mt-1">
+          Liquidez disponible y movimientos de dinero real de hoy
+        </p>
       </div>
 
-      <!-- Botón recargar / indicador de tiempo real -->
       <button
+        type="button"
         @click="refreshData"
         :disabled="isRefreshing"
-        class="inline-flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-all duration-200 shadow-sm disabled:opacity-50"
+        class="min-h-[44px] px-4 rounded-xl border border-wala-divider bg-wala-surface hover:bg-wala-muted text-wala-ink text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors self-start sm:self-auto disabled:opacity-50 wala-focus"
       >
-        <svg
-          :class="['w-4 h-4 text-gray-500', isRefreshing && 'animate-spin']"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-          />
-        </svg>
-        <span class="hidden sm:inline">{{ isRefreshing ? "Actualizando..." : "Actualizar" }}</span>
+        <Refresh
+          :class="['w-4 h-4 text-wala-ink-muted', isRefreshing && 'wala-spin']"
+        />
+        <span>{{ isRefreshing ? "Actualizando..." : "Actualizar" }}</span>
       </button>
-    </div>
+    </header>
 
-    <!-- Spinner de carga inicial -->
-    <div v-if="isLoading" class="flex items-center justify-center py-20">
-      <div class="text-center">
-        <SpinnerIcon size="xl" class="text-blue-600 mx-auto mb-4" />
-        <p class="text-sm text-gray-500">Cargando estado de cuentas...</p>
+    <!-- Estado de Carga -->
+    <div v-if="isLoading" class="space-y-5">
+      <AppSkeleton variant="card" />
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+        <AppSkeleton variant="card" />
+        <AppSkeleton variant="card" />
+      </div>
+      <div class="bg-wala-surface border border-wala-divider rounded-xl p-4 sm:p-6">
+        <AppSkeleton variant="rows" :rows="4" />
       </div>
     </div>
 
-    <div v-else class="space-y-6">
-      <!-- Card Saldo Total Consolidado -->
-      <div
-        class="bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden"
+    <div v-else class="space-y-5">
+      <!-- Banda KPI Consolidada -->
+      <section
+        class="bg-wala-surface border border-wala-divider rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-wala-divider"
       >
-        <!-- Decoración de fondo -->
-        <div
-          class="absolute -right-10 -bottom-10 w-48 h-48 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"
-        ></div>
-        <div
-          class="absolute -left-10 -top-10 w-48 h-48 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"
-        ></div>
+        <!-- Bloque protagonista -->
+        <button
+          type="button"
+          @click="selectedTab = 'all'"
+          class="lg:col-span-5 p-5 sm:p-6 text-left hover:bg-wala-paper/50 transition-colors wala-focus"
+        >
+          <div class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted inline-flex items-center gap-1.5">
+            <Wallet class="w-4 h-4" />
+            <span>SALDO CONSOLIDADO</span>
+          </div>
 
-        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div>
-            <div class="flex items-center gap-2 text-blue-200/80 text-xs sm:text-sm font-medium mb-1">
-              <Wallet class="w-4 h-4" />
-              <span>Saldo Total Disponible</span>
+          <div class="font-display text-3xl sm:text-4xl font-extrabold text-wala-ink tabular-nums mt-1">
+            S/ {{ saldoActual.toFixed(2) }}
+          </div>
+
+          <p class="font-mono text-xs text-wala-ink-muted tabular-nums mt-1">
+            Apertura: S/ {{ saldoInicial.toFixed(2) }}
+          </p>
+
+          <!-- Barra de composición de liquidez -->
+          <div v-if="saldoActual > 0" class="mt-3">
+            <div class="h-2 rounded-full bg-wala-muted overflow-hidden flex">
+              <div
+                v-if="cashCompositionPct > 0"
+                class="bg-wala-in h-full transition-all"
+                :style="{ width: `${cashCompositionPct}%` }"
+              ></div>
+              <div
+                v-if="bankCompositionPct > 0"
+                class="bg-wala-system h-full transition-all"
+                :style="{ width: `${bankCompositionPct}%` }"
+              ></div>
+              <div
+                v-if="showDetractionAccount && detractionCompositionPct > 0"
+                class="bg-wala-ink h-full transition-all"
+                :style="{ width: `${detractionCompositionPct}%` }"
+              ></div>
             </div>
-            <div class="text-3xl sm:text-5xl font-extrabold tracking-tight tabular-nums">
-              S/ {{ saldoActual.toFixed(2) }}
-            </div>
-            <p class="text-xs text-blue-200/60 mt-1">
-              Saldo inicial (S/ {{ saldoInicial.toFixed(2) }}) + Movimientos del día
+            <p class="font-mono text-xs text-wala-ink-muted tabular-nums mt-2">
+              Efectivo {{ Math.round(cashCompositionPct) }}% · Digital {{ Math.round(bankCompositionPct) }}%<template v-if="showDetractionAccount && detractionCompositionPct > 0"> · Detracciones {{ Math.round(detractionCompositionPct) }}%</template>
+            </p>
+          </div>
+        </button>
+
+        <!-- Resumen operativo de hoy -->
+        <div class="lg:col-span-7 grid grid-cols-3 divide-x divide-wala-divider">
+          <div class="p-4 sm:p-6 flex flex-col justify-center">
+            <p class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted">
+              INGRESOS HOY
+            </p>
+            <p class="font-display text-lg sm:text-2xl font-extrabold text-wala-in tabular-nums mt-1">
+              +S/ {{ totalIngresos.toFixed(2) }}
             </p>
           </div>
 
-          <!-- Métricas de resumen rápido -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 border-t md:border-t-0 md:border-l border-white/10 pt-4 md:pt-0 md:pl-6">
-            <div>
-              <p class="text-[11px] text-blue-200/70">Ingresos hoy</p>
-              <p class="text-sm sm:text-base font-bold text-emerald-400 tabular-nums">
-                +S/ {{ totalIngresos.toFixed(2) }}
-              </p>
-            </div>
-            <div>
-              <p class="text-[11px] text-blue-200/70">Salidas hoy</p>
-              <p class="text-sm sm:text-base font-bold text-rose-400 tabular-nums">
-                -S/ {{ totalEgresos.toFixed(2) }}
-              </p>
-            </div>
-            <div class="col-span-2 sm:col-span-1">
-              <p class="text-[11px] text-blue-200/70">Resultado neto</p>
-              <p
-                :class="[
-                  'text-sm sm:text-base font-bold tabular-nums',
-                  resultadoOperacional >= 0 ? 'text-emerald-300' : 'text-rose-300',
-                ]"
-              >
-                {{ resultadoOperacional >= 0 ? "+" : "" }}S/ {{ resultadoOperacional.toFixed(2) }}
-              </p>
-            </div>
+          <div class="p-4 sm:p-6 flex flex-col justify-center">
+            <p class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted">
+              SALIDAS HOY
+            </p>
+            <p class="font-display text-lg sm:text-2xl font-extrabold text-wala-out tabular-nums mt-1">
+              -S/ {{ totalEgresos.toFixed(2) }}
+            </p>
+          </div>
+
+          <div class="p-4 sm:p-6 flex flex-col justify-center">
+            <p class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted">
+              RESULTADO NETO
+            </p>
+            <p
+              :class="[
+                'font-display text-lg sm:text-2xl font-extrabold tabular-nums mt-1',
+                resultadoOperacional >= 0 ? 'text-wala-in' : 'text-wala-out',
+              ]"
+            >
+              {{ resultadoOperacional >= 0 ? "+" : "-" }}S/ {{ Math.abs(resultadoOperacional).toFixed(2) }}
+            </p>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- Grid de Cards Específicas: Cash, Bank & Detracciones -->
-      <div
+      <!-- Grid de Cuentas: Cash, Bank & Detracciones -->
+      <section
         :class="[
-          'grid gap-4 sm:gap-6',
+          'grid gap-4 sm:gap-5',
           showDetractionAccount
             ? 'grid-cols-1 md:grid-cols-3'
             : 'grid-cols-1 md:grid-cols-2',
         ]"
       >
-        <!-- 💵 Card 1: EFECTIVO (CASH) -->
-        <div
-          @click="selectedTab = 'cash'"
+        <!-- Card 1: EFECTIVO (CASH) -->
+        <button
+          type="button"
+          @click="selectedTab = selectedTab === 'cash' ? 'all' : 'cash'"
           :class="[
-            'bg-white rounded-2xl border p-5 sm:p-6 transition-all duration-200 cursor-pointer relative overflow-hidden',
+            'rounded-xl p-5 text-left transition-colors cursor-pointer wala-focus',
             selectedTab === 'cash'
-              ? 'border-emerald-500 shadow-md ring-2 ring-emerald-500/20'
-              : 'border-gray-100 shadow-sm hover:border-emerald-300 hover:shadow-md',
+              ? 'bg-wala-paper border-2 border-wala-in'
+              : 'bg-wala-surface border border-wala-divider hover:bg-wala-paper/70',
           ]"
         >
-          <div class="flex items-start justify-between mb-4">
-            <div class="flex items-center gap-3">
-              <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
-                <Coins class="w-6 h-6" />
-              </div>
-              <div>
-                <h3 class="text-base sm:text-lg font-bold text-gray-900">
-                  Efectivo en Caja
-                </h3>
-                <p class="text-xs text-gray-500">Caja física / Dinero en mano</p>
-              </div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <Coins class="w-5 h-5 text-wala-in shrink-0" />
+              <h3 class="font-display text-base font-bold text-wala-ink truncate">
+                Efectivo en Caja
+              </h3>
             </div>
             <span
               v-if="selectedTab === 'cash'"
-              class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800"
+              class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-wala-in-soft text-wala-in shrink-0"
             >
-              Filtrado
+              Filtrado ×
+            </span>
+            <span
+              v-else-if="saldoActual > 0"
+              class="font-mono text-xs text-wala-ink-muted tabular-nums shrink-0"
+            >
+              {{ Math.round(cashCompositionPct) }}%
             </span>
           </div>
 
-          <div class="mb-4">
-            <p class="text-xs text-gray-500 font-medium">Saldo disponible</p>
-            <p class="text-2xl sm:text-3xl font-extrabold text-emerald-700 tabular-nums">
-              S/ {{ saldoActualCash.toFixed(2) }}
-            </p>
-          </div>
+          <p class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink tabular-nums mt-2">
+            S/ {{ saldoActualCash.toFixed(2) }}
+          </p>
 
-          <!-- Desglose Efectivo -->
-          <div class="bg-gray-50 rounded-xl p-3 grid grid-cols-3 gap-2 text-center text-xs">
-            <div>
-              <p class="text-gray-400 text-[10px]">Apertura</p>
-              <p class="font-semibold text-gray-700 tabular-nums">
+          <div class="border-t border-wala-divider pt-3.5 mt-4 grid grid-cols-3 divide-x divide-wala-divider">
+            <div class="pr-2">
+              <p class="text-xs text-wala-ink-muted">Apertura</p>
+              <p class="font-mono text-xs sm:text-sm font-semibold text-wala-ink tabular-nums mt-0.5">
                 S/ {{ openingCash.toFixed(2) }}
               </p>
             </div>
-            <div>
-              <p class="text-emerald-600 text-[10px]">Entradas</p>
-              <p class="font-semibold text-emerald-700 tabular-nums">
+            <div class="pl-3 pr-2">
+              <p class="text-xs text-wala-ink-muted">Entradas</p>
+              <p class="font-mono text-xs sm:text-sm font-semibold text-wala-in tabular-nums mt-0.5">
                 +S/ {{ cashIncomeTotal.toFixed(2) }}
               </p>
             </div>
-            <div>
-              <p class="text-rose-600 text-[10px]">Salidas</p>
-              <p class="font-semibold text-rose-700 tabular-nums">
+            <div class="pl-3">
+              <p class="text-xs text-wala-ink-muted">Salidas</p>
+              <p class="font-mono text-xs sm:text-sm font-semibold text-wala-out tabular-nums mt-0.5">
                 -S/ {{ cashExpenseTotal.toFixed(2) }}
               </p>
             </div>
           </div>
-        </div>
+        </button>
 
-        <!-- 🏦 Card 2: BANCOS / DIGITAL (BANK) -->
-        <div
-          @click="selectedTab = 'bank'"
+        <!-- Card 2: BANCOS / DIGITAL (BANK) -->
+        <button
+          type="button"
+          @click="selectedTab = selectedTab === 'bank' ? 'all' : 'bank'"
           :class="[
-            'bg-white rounded-2xl border p-5 sm:p-6 transition-all duration-200 cursor-pointer relative overflow-hidden',
+            'rounded-xl p-5 text-left transition-colors cursor-pointer wala-focus',
             selectedTab === 'bank'
-              ? 'border-indigo-500 shadow-md ring-2 ring-indigo-500/20'
-              : 'border-gray-100 shadow-sm hover:border-indigo-300 hover:shadow-md',
+              ? 'bg-wala-paper border-2 border-wala-system'
+              : 'bg-wala-surface border border-wala-divider hover:bg-wala-paper/70',
           ]"
         >
-          <div class="flex items-start justify-between mb-4">
-            <div class="flex items-center gap-3">
-              <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100">
-                <Bank class="w-6 h-6" />
-              </div>
-              <div>
-                <h3 class="text-base sm:text-lg font-bold text-gray-900">
-                  Bancos y Digital
-                </h3>
-                <p class="text-xs text-gray-500">Cuentas, Yape, Plin y Tarjetas</p>
-              </div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <SmartphoneDevice class="w-5 h-5 text-wala-system shrink-0" />
+              <h3 class="font-display text-base font-bold text-wala-ink truncate">
+                Bancos y Digital
+              </h3>
             </div>
             <span
               v-if="selectedTab === 'bank'"
-              class="px-2 py-0.5 text-xs font-semibold rounded-full bg-indigo-100 text-indigo-800"
+              class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-wala-system-soft text-wala-system shrink-0"
             >
-              Filtrado
+              Filtrado ×
+            </span>
+            <span
+              v-else-if="saldoActual > 0"
+              class="font-mono text-xs text-wala-ink-muted tabular-nums shrink-0"
+            >
+              {{ Math.round(bankCompositionPct) }}%
             </span>
           </div>
 
-          <div class="mb-4">
-            <p class="text-xs text-gray-500 font-medium">Saldo disponible</p>
-            <p class="text-2xl sm:text-3xl font-extrabold text-indigo-700 tabular-nums">
-              S/ {{ saldoActualBank.toFixed(2) }}
-            </p>
-          </div>
+          <p class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink tabular-nums mt-2">
+            S/ {{ saldoActualBank.toFixed(2) }}
+          </p>
 
-          <!-- Desglose Bancos -->
-          <div class="bg-gray-50 rounded-xl p-3 grid grid-cols-3 gap-2 text-center text-xs">
-            <div>
-              <p class="text-gray-400 text-[10px]">Apertura</p>
-              <p class="font-semibold text-gray-700 tabular-nums">
+          <div class="border-t border-wala-divider pt-3.5 mt-4 grid grid-cols-3 divide-x divide-wala-divider">
+            <div class="pr-2">
+              <p class="text-xs text-wala-ink-muted">Apertura</p>
+              <p class="font-mono text-xs sm:text-sm font-semibold text-wala-ink tabular-nums mt-0.5">
                 S/ {{ openingBank.toFixed(2) }}
               </p>
             </div>
-            <div>
-              <p class="text-indigo-600 text-[10px]">Entradas</p>
-              <p class="font-semibold text-indigo-700 tabular-nums">
+            <div class="pl-3 pr-2">
+              <p class="text-xs text-wala-ink-muted">Entradas</p>
+              <p class="font-mono text-xs sm:text-sm font-semibold text-wala-in tabular-nums mt-0.5">
                 +S/ {{ bankIncomeTotal.toFixed(2) }}
               </p>
             </div>
-            <div>
-              <p class="text-rose-600 text-[10px]">Salidas</p>
-              <p class="font-semibold text-rose-700 tabular-nums">
+            <div class="pl-3">
+              <p class="text-xs text-wala-ink-muted">Salidas</p>
+              <p class="font-mono text-xs sm:text-sm font-semibold text-wala-out tabular-nums mt-0.5">
                 -S/ {{ bankExpenseTotal.toFixed(2) }}
               </p>
             </div>
           </div>
-        </div>
+        </button>
 
-        <!-- 🌾 Card 3: CUENTA DE DETRACCIONES (DETRACTION) -->
-        <div
+        <!-- Card 3: CUENTA DE DETRACCIONES (DETRACTION) -->
+        <button
           v-if="showDetractionAccount"
-          @click="selectedTab = 'detraction'"
+          type="button"
+          @click="selectedTab = selectedTab === 'detraction' ? 'all' : 'detraction'"
           :class="[
-            'bg-white rounded-2xl border p-5 sm:p-6 transition-all duration-200 cursor-pointer relative overflow-hidden',
+            'rounded-xl p-5 text-left transition-colors cursor-pointer wala-focus',
             selectedTab === 'detraction'
-              ? 'border-amber-500 shadow-md ring-2 ring-amber-500/20'
-              : 'border-gray-100 shadow-sm hover:border-amber-300 hover:shadow-md',
+              ? 'bg-wala-paper border-2 border-wala-ink'
+              : 'bg-wala-surface border border-wala-divider hover:bg-wala-paper/70',
           ]"
         >
-          <div class="flex items-start justify-between mb-4">
-            <div class="flex items-center gap-3">
-              <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
-              </div>
-              <div>
-                <h3 class="text-base sm:text-lg font-bold text-gray-900">
-                  Cuenta Detracciones
-                </h3>
-                <p class="text-xs text-gray-500">Banco de la Nación / SPOT</p>
-              </div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <ShieldCheck class="w-5 h-5 text-wala-ink shrink-0" />
+              <h3 class="font-display text-base font-bold text-wala-ink truncate">
+                Cuenta Detracciones
+              </h3>
             </div>
             <span
               v-if="selectedTab === 'detraction'"
-              class="px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800"
+              class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-wala-highlight text-wala-ink shrink-0"
             >
-              Filtrado
+              Filtrado ×
+            </span>
+            <span
+              v-else-if="saldoActual > 0"
+              class="font-mono text-xs text-wala-ink-muted tabular-nums shrink-0"
+            >
+              {{ Math.round(detractionCompositionPct) }}%
             </span>
           </div>
 
-          <div class="mb-4">
-            <p class="text-xs text-gray-500 font-medium">Saldo disponible</p>
-            <p class="text-2xl sm:text-3xl font-extrabold text-amber-700 tabular-nums">
-              S/ {{ saldoActualDetraction.toFixed(2) }}
-            </p>
-          </div>
+          <p class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink tabular-nums mt-2">
+            S/ {{ saldoActualDetraction.toFixed(2) }}
+          </p>
 
-          <!-- Desglose Detracciones -->
-          <div class="bg-gray-50 rounded-xl p-3 grid grid-cols-3 gap-2 text-center text-xs">
-            <div>
-              <p class="text-gray-400 text-[10px]">Apertura</p>
-              <p class="font-semibold text-gray-700 tabular-nums">
+          <div class="border-t border-wala-divider pt-3.5 mt-4 grid grid-cols-3 divide-x divide-wala-divider">
+            <div class="pr-2">
+              <p class="text-xs text-wala-ink-muted">Apertura</p>
+              <p class="font-mono text-xs sm:text-sm font-semibold text-wala-ink tabular-nums mt-0.5">
                 S/ 0.00
               </p>
             </div>
-            <div>
-              <p class="text-amber-600 text-[10px]">Entradas</p>
-              <p class="font-semibold text-amber-700 tabular-nums">
+            <div class="pl-3 pr-2">
+              <p class="text-xs text-wala-ink-muted">Entradas</p>
+              <p class="font-mono text-xs sm:text-sm font-semibold text-wala-in tabular-nums mt-0.5">
                 +S/ {{ detractionIncomeTotal.toFixed(2) }}
               </p>
             </div>
-            <div>
-              <p class="text-rose-600 text-[10px]">Salidas</p>
-              <p class="font-semibold text-rose-700 tabular-nums">
+            <div class="pl-3">
+              <p class="text-xs text-wala-ink-muted">Salidas</p>
+              <p class="font-mono text-xs sm:text-sm font-semibold text-wala-out tabular-nums mt-0.5">
                 -S/ {{ detractionExpenseTotal.toFixed(2) }}
               </p>
             </div>
           </div>
-        </div>
-      </div>
+        </button>
+      </section>
 
-      <!-- Flujo Semanal y Pagos Fijos del Mes (Área 7 - Planificación) -->
+      <!-- TODO(cashflow-projection): Oculto temporalmente hasta definir y sustentar el modelo de flujo semanal y pagos fijos
       <div class="bg-white rounded-2xl border border-indigo-200 shadow-sm p-4 sm:p-6 space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -351,7 +356,6 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <!-- Lista de Pagos Fijos del Mes -->
           <div class="space-y-2.5">
             <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500">
               Compromisos Fijos ({{ recurringPayments.length }})
@@ -408,7 +412,6 @@
             </div>
           </div>
 
-          <!-- Proyección Próximos 7 Días -->
           <div class="rounded-2xl border border-gray-200 bg-gray-50/60 p-4 space-y-3">
             <h3 class="text-xs font-bold uppercase tracking-wider text-gray-600">
               Proyección de Liquidez (Próximos 7 Días)
@@ -460,7 +463,7 @@
               class="rounded-xl bg-rose-50 border border-rose-200 p-3 space-y-2"
             >
               <p class="text-xs font-bold text-rose-800">
-                ⚠️ Alerta de déficit proyectado: tus pagos superarían tu caja disponible.
+                Alerta de déficit proyectado: tus pagos superarían tu caja disponible.
               </p>
               <div class="flex gap-2">
                 <input
@@ -481,113 +484,145 @@
           </div>
         </div>
       </div>
+      -->
 
-      <!-- Sección de Transacciones y Movimientos de Cuenta -->
-      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-gray-100">
+      <!-- Movimientos de Cuenta (Libro Editorial Limpio) -->
+      <section class="bg-wala-surface border border-wala-divider rounded-xl p-4 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-wala-divider">
           <div>
-            <h2 class="text-lg font-bold text-gray-900">
-              Movimientos de Cuenta
-            </h2>
-            <p class="text-xs text-gray-500">
+            <div class="flex items-baseline gap-2.5">
+              <h2 class="font-display text-base sm:text-lg font-bold text-wala-ink">
+                Movimientos de Cuenta
+              </h2>
+              <span class="font-mono text-xs text-wala-ink-muted tabular-nums">
+                {{ filteredTransactions.length }} reg.
+              </span>
+            </div>
+            <p class="text-xs text-wala-ink-muted mt-0.5">
               Transacciones que aumentaron o disminuyeron el dinero real en cuentas
             </p>
           </div>
 
-          <!-- Selector de Pestañas / Filtro de Cuentas -->
-          <div class="flex bg-gray-100 p-1 rounded-xl gap-1 text-xs font-medium self-start sm:self-auto flex-wrap">
+          <!-- Control segmentado de pestañas -->
+          <div class="bg-wala-paper border border-wala-divider rounded-xl p-1 inline-flex flex-wrap gap-1 self-start sm:self-auto">
             <button
+              type="button"
               @click="selectedTab = 'all'"
               :class="[
-                'px-3 py-1.5 rounded-lg transition-all duration-200',
+                'rounded-lg px-3 min-h-[36px] text-xs inline-flex items-center gap-1.5 transition-colors wala-focus',
                 selectedTab === 'all'
-                  ? 'bg-white text-gray-900 shadow-sm font-semibold'
-                  : 'text-gray-500 hover:text-gray-900',
+                  ? 'bg-wala-ink text-white font-semibold'
+                  : 'text-wala-ink-secondary hover:bg-wala-muted font-medium',
               ]"
             >
-              Todos ({{ filteredTransactions.length }})
+              <span>Todas</span>
             </button>
+
             <button
+              type="button"
               @click="selectedTab = 'cash'"
               :class="[
-                'px-3 py-1.5 rounded-lg transition-all duration-200 flex items-center gap-1.5',
+                'rounded-lg px-3 min-h-[36px] text-xs inline-flex items-center gap-1.5 transition-colors wala-focus',
                 selectedTab === 'cash'
-                  ? 'bg-emerald-600 text-white shadow-sm font-semibold'
-                  : 'text-gray-500 hover:text-emerald-700',
+                  ? 'bg-wala-ink text-white font-semibold'
+                  : 'text-wala-ink-secondary hover:bg-wala-muted font-medium',
               ]"
             >
               <Coins class="w-3.5 h-3.5" />
-              Efectivo ({{ cashTransactionsCount }})
+              <span>Efectivo</span>
+              <span class="font-mono tabular-nums opacity-80">({{ cashTransactionsCount }})</span>
             </button>
+
             <button
+              type="button"
               @click="selectedTab = 'bank'"
               :class="[
-                'px-3 py-1.5 rounded-lg transition-all duration-200 flex items-center gap-1.5',
+                'rounded-lg px-3 min-h-[36px] text-xs inline-flex items-center gap-1.5 transition-colors wala-focus',
                 selectedTab === 'bank'
-                  ? 'bg-indigo-600 text-white shadow-sm font-semibold'
-                  : 'text-gray-500 hover:text-indigo-700',
+                  ? 'bg-wala-ink text-white font-semibold'
+                  : 'text-wala-ink-secondary hover:bg-wala-muted font-medium',
               ]"
             >
-              <Bank class="w-3.5 h-3.5" />
-              Bancos ({{ bankTransactionsCount }})
+              <SmartphoneDevice class="w-3.5 h-3.5" />
+              <span>Bancos / Digital</span>
+              <span class="font-mono tabular-nums opacity-80">({{ bankTransactionsCount }})</span>
             </button>
+
             <button
               v-if="showDetractionAccount"
+              type="button"
               @click="selectedTab = 'detraction'"
               :class="[
-                'px-3 py-1.5 rounded-lg transition-all duration-200 flex items-center gap-1.5',
+                'rounded-lg px-3 min-h-[36px] text-xs inline-flex items-center gap-1.5 transition-colors wala-focus',
                 selectedTab === 'detraction'
-                  ? 'bg-amber-600 text-white shadow-sm font-semibold'
-                  : 'text-gray-500 hover:text-amber-700',
+                  ? 'bg-wala-ink text-white font-semibold'
+                  : 'text-wala-ink-secondary hover:bg-wala-muted font-medium',
               ]"
             >
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-              </svg>
-              Detracciones ({{ detractionTransactionsCount }})
+              <ShieldCheck class="w-3.5 h-3.5" />
+              <span>Detracciones</span>
+              <span class="font-mono tabular-nums opacity-80">({{ detractionTransactionsCount }})</span>
             </button>
           </div>
         </div>
 
         <!-- Lista de transacciones -->
-        <div v-if="filteredTransactions.length > 0" class="space-y-3 pt-2">
+        <div v-if="filteredTransactions.length > 0" class="divide-y divide-wala-divider">
           <component
             v-for="(record, index) in filteredTransactions"
             :is="getRecordComponent(record.type)"
             :key="record.uuid || index"
             :record="record"
-            class="transition-all duration-200 hover:shadow-md"
+            :flat="true"
           />
         </div>
 
         <!-- Estado vacío -->
         <div
           v-else
-          class="bg-gray-50 rounded-xl p-8 text-center flex flex-col items-center justify-center"
+          class="py-10 px-4 text-center flex flex-col items-center justify-center space-y-3"
         >
-          <div class="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center mb-3 text-gray-400">
-            <Wallet class="w-6 h-6" />
+          <div class="doodle-multiply flex justify-center" aria-hidden="true">
+            <svg width="108" height="88" viewBox="0 0 220 180" fill="none">
+              <rect width="220" height="180" fill="#FFFFFF" />
+              <path
+                d="M 48 24 Q 110 20 172 24 L 168 152 Q 110 156 44 152 Z"
+                fill="#FFFFFF"
+                stroke="#111827"
+                stroke-width="6"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M 68 58 Q 110 54 150 58"
+                stroke="#D6CFC4"
+                stroke-width="5"
+                stroke-linecap="round"
+              />
+              <path
+                d="M 68 86 Q 110 84 142 86"
+                stroke="#D6CFC4"
+                stroke-width="5"
+                stroke-linecap="round"
+              />
+              <path
+                d="M 68 114 Q 98 112 126 114"
+                stroke="#D6CFC4"
+                stroke-width="5"
+                stroke-linecap="round"
+              />
+            </svg>
           </div>
-          <h4 class="text-base font-semibold text-gray-800 mb-1">
-            No hay movimientos en
-            {{
-              selectedTab === 'cash'
-                ? 'Efectivo'
-                : selectedTab === 'bank'
-                ? 'Bancos'
-                : selectedTab === 'detraction'
-                ? 'Detracciones'
-                : 'las cuentas'
-            }}
+          <h4 class="font-display text-base font-bold text-wala-ink">
+            Sin movimientos monetarios en esta cuenta hoy
           </h4>
-          <p class="text-xs sm:text-sm text-gray-500 max-w-sm">
+          <p class="text-xs sm:text-sm text-wala-ink-muted max-w-sm">
             Las transacciones con cobros, pagos, ventas pagadas o transferencias se mostrarán aquí cuando se registren.
           </p>
         </div>
-      </div>
+      </section>
     </div>
 
-    <!-- Modal Agregar Pago Fijo -->
+    <!-- TODO(cashflow-projection): Oculto temporalmente hasta definir y sustentar el modelo de flujo semanal y pagos fijos
     <Teleport to="body">
       <div
         v-if="showRecurringModal"
@@ -640,6 +675,7 @@
         </div>
       </div>
     </Teleport>
+    -->
   </div>
 </template>
 
@@ -649,9 +685,12 @@ import { useRouter, useRoute } from "vue-router";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "@/firebaseInit";
 import {
+  NavArrowLeft,
+  Refresh,
   Wallet,
   Coins,
-  Bank,
+  SmartphoneDevice,
+  ShieldCheck,
 } from "@iconoir/vue";
 import { useAccountsBalanceStore } from "@/stores/AccountsBalanceApp/accountsBalanceStore";
 import { useTransactionStore } from "@/stores/transaction/transactionStore";
@@ -659,7 +698,7 @@ import { useBusinessStore } from "@/stores/businessStore";
 import { useUserStore } from "@/stores/useUserStore";
 import { usePlanning } from "@/composables/usePlanning";
 import { useToast } from "@/composables/useToast";
-import SpinnerIcon from "@/components/ui/SpinnerIcon.vue";
+import AppSkeleton from "@/components/ui/AppSkeleton.vue";
 import CardStandard from "@/components/HistorialRecords/CardStandard.vue";
 import CardTransfer from "@/components/HistorialRecords/CardTransfer.vue";
 import CardOpening from "@/components/HistorialRecords/CardOpening.vue";
@@ -990,6 +1029,28 @@ const saldoActual = computed(() => {
   );
 });
 
+const positiveCompositionTotal = computed(() => {
+  const cash = Math.max(0, saldoActualCash.value);
+  const bank = Math.max(0, saldoActualBank.value);
+  const detraction = showDetractionAccount.value ? Math.max(0, saldoActualDetraction.value) : 0;
+  return cash + bank + detraction;
+});
+
+const cashCompositionPct = computed(() => {
+  if (positiveCompositionTotal.value <= 0) return 0;
+  return (Math.max(0, saldoActualCash.value) / positiveCompositionTotal.value) * 100;
+});
+
+const bankCompositionPct = computed(() => {
+  if (positiveCompositionTotal.value <= 0) return 0;
+  return (Math.max(0, saldoActualBank.value) / positiveCompositionTotal.value) * 100;
+});
+
+const detractionCompositionPct = computed(() => {
+  if (!showDetractionAccount.value || positiveCompositionTotal.value <= 0) return 0;
+  return (Math.max(0, saldoActualDetraction.value) / positiveCompositionTotal.value) * 100;
+});
+
 const totalIngresos = computed(() => {
   const txs = allTransactions.value;
   if (txs.length === 0 && accountsBalanceStore.dailySummary) {
@@ -1132,15 +1193,17 @@ const loadData = async () => {
     await Promise.all([
       accountsBalanceStore.loadFromDailySummary(),
       transactionStore.getTransactionsToday(),
-      fetchRecurringPayments(),
+      // TODO(cashflow-projection): Oculto temporalmente hasta definir y sustentar el modelo de flujo semanal y pagos fijos
+      // fetchRecurringPayments(),
     ]);
-    const bId = route.params.businessId || businessStore.business?.id;
-    if (bId) {
-      const pSnap = await getDoc(doc(db, "businesses", bId, "settings", "businessProfile")).catch(() => null);
-      if (pSnap?.exists() && pSnap.data()?.cashContingencyNote) {
-        contingencyNote.value = pSnap.data().cashContingencyNote;
-      }
-    }
+    // TODO(cashflow-projection): Oculto temporalmente hasta definir y sustentar el modelo de flujo semanal y pagos fijos
+    // const bId = route.params.businessId || businessStore.business?.id;
+    // if (bId) {
+    //   const pSnap = await getDoc(doc(db, "businesses", bId, "settings", "businessProfile")).catch(() => null);
+    //   if (pSnap?.exists() && pSnap.data()?.cashContingencyNote) {
+    //     contingencyNote.value = pSnap.data().cashContingencyNote;
+    //   }
+    // }
   } catch (error) {
     console.error("Error cargando datos de cuentas:", error);
   } finally {

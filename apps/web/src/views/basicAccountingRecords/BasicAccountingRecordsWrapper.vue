@@ -69,19 +69,21 @@ const closeBtnConfig = {
 <template>
   <div
     id="basicAccountingRecordsWrapper"
-    class="space-y-4 max-w-2xl mx-auto bg-white shadow-2xl shadow-gray-300/50 rounded-3xl border border-gray-100 p-4 sm:p-6 mb-20"
+    class="max-w-2xl mx-auto sm:bg-wala-surface sm:border sm:border-wala-divider sm:rounded-xl sm:p-7 space-y-6 mb-24"
   >
     <!-- HEADER -->
-    <div class="flex justify-end items-center gap-3 mb-3">
+    <div class="flex items-center justify-between pb-3 border-b border-wala-divider">
       <ProgressIndicator v-bind="progressProps" />
 
       <CloseBtn v-bind="closeBtnConfig" />
     </div>
+
     <!-- Paso actual -->
     <component :is="CurrentStepComponent" />
 
+    <!-- Dock inferior limpio sobre bg-wala-paper -->
     <div
-      class="fixed bottom-0 left-0 right-0 z-50 p-3 bg-white/95 backdrop-blur-sm rounded-t-2xl shadow-xl border-t border-gray-100"
+      class="fixed bottom-0 left-0 right-0 z-40 bg-wala-paper/95 backdrop-blur-sm border-t border-wala-divider px-4 py-3"
     >
       <NavigationBtnBARB />
     </div>

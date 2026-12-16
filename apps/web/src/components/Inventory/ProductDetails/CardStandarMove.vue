@@ -1,24 +1,28 @@
 <template>
   <div
-    class="bg-white rounded-xl shadow-sm border border-gray-100 p-3 sm:p-4 transition-all duration-200 hover:shadow-md hover:border-gray-200"
+    :class="
+      flat
+        ? 'py-3.5 first:pt-0 last:pb-0'
+        : 'bg-wala-surface rounded-xl border border-wala-divider p-3.5 sm:p-4'
+    "
   >
     <!-- Header con información principal -->
-    <div class="flex items-center justify-between gap-3 mb-3">
+    <div class="flex items-center justify-between gap-3 mb-2">
       <!-- Lado izquierdo: Badge de tipo -->
-      <div class="flex items-center gap-2 flex-1 min-w-0">
+      <div class="flex items-center gap-2 flex-1 min-w-0 flex-wrap">
         <div
           :class="[
-            'inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium shrink-0',
+            'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0',
             getBadgeClass,
           ]"
         >
-          <component :is="getIcon" class="w-3 h-3" />
+          <component :is="getIcon" class="w-3.5 h-3.5" />
           <span class="hidden sm:inline">{{ getTypeText }}</span>
         </div>
 
         <div
           v-if="hasVariantLog"
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium shrink-0 bg-violet-50 text-violet-700 border border-violet-200"
+          class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium shrink-0 bg-wala-quote text-wala-ink border border-wala-divider"
         >
           <span>Variante</span>
           <span>{{ variantBadgeLabel }}</span>
@@ -26,9 +30,8 @@
 
         <div
           v-if="isAcopio"
-          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold shrink-0 bg-teal-50 text-teal-700 border border-teal-200 animate-pulse-once"
+          class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0 bg-wala-system-soft text-wala-system"
         >
-          <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
           <span>Acopio</span>
         </div>
       </div>
@@ -38,7 +41,7 @@
         <!-- Cantidad -->
         <div
           :class="[
-            'text-base sm:text-lg font-bold tabular-nums',
+            'font-display text-base sm:text-lg font-extrabold tabular-nums',
             getQuantityColorClass,
           ]"
         >
@@ -52,7 +55,7 @@
             name: 'DetailsRecords',
             params: { registerId: log.transactionId },
           }"
-          class="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded-md transition-colors duration-200"
+          class="p-1.5 text-wala-ink-muted hover:text-wala-system hover:bg-wala-system-soft rounded-lg transition-colors wala-focus"
           title="Ver detalles de la transacción"
         >
           <InfoCircle class="w-4 h-4" />
@@ -61,60 +64,35 @@
     </div>
 
     <!-- Fecha -->
-    <div class="flex items-center gap-1.5 text-xs text-gray-500 mb-3">
-      <svg
-        class="w-3 h-3 shrink-0"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-        />
-      </svg>
+    <div class="flex items-center gap-1.5 text-xs text-wala-ink-muted mb-2.5">
+      <Clock class="w-3.5 h-3.5 shrink-0" />
       <span class="truncate">{{ formatedDate(log.createdAt) }}</span>
     </div>
 
     <!-- Información financiera -->
     <div
       v-if="log.cost !== undefined || log.price !== undefined || isAcopio"
-      class="pt-2 border-t border-gray-100 space-y-2"
+      class="pt-2.5 border-t border-wala-divider space-y-2"
     >
       <!-- Grid de cost y price -->
-      <div class="grid grid-cols-2 gap-2">
+      <div class="grid grid-cols-2 gap-2 tabular-nums">
         <!-- Costo (solo para compras / acopio) -->
         <div
           v-if="(log.cost !== undefined || isAcopio) && log.type === 'buy'"
           :class="[
-            'flex rounded-lg px-2 py-1.5 border justify-between items-center',
-            isAcopio ? 'col-span-2 bg-teal-50/50 border-teal-200' : 'flex-col gap-0.5 bg-amber-50 border-amber-200'
+            'flex rounded-xl px-3 py-2 border justify-between items-center',
+            isAcopio ? 'col-span-2 bg-wala-system-soft/60 border-wala-system/25' : 'flex-col items-start gap-0.5 bg-wala-paper border-wala-divider'
           ]"
         >
           <div class="flex flex-col gap-0.5">
-            <span :class="['text-[10px] font-medium', isAcopio ? 'text-teal-600' : 'text-amber-600']">
+            <span :class="['text-xs font-medium', isAcopio ? 'text-wala-system' : 'text-wala-ink-muted']">
               {{ isAcopio ? 'Precio Acordado (Acopio)' : 'Costo' }}
             </span>
             <div class="flex items-center gap-1">
-              <svg
-                class="w-3 h-3 shrink-0"
-                :class="isAcopio ? 'text-teal-600' : 'text-amber-600'"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-              <span :class="['text-xs font-bold', isAcopio ? 'text-teal-800' : 'text-amber-700']">
+              <Coins :class="['w-3.5 h-3.5 shrink-0', isAcopio ? 'text-wala-system' : 'text-wala-out']" />
+              <span :class="['text-xs font-bold', isAcopio ? 'text-wala-ink' : 'text-wala-ink']">
                 <template v-if="isAcopio && (!log.cost || log.cost === 0)">
-                  <span class="text-[10px] bg-yellow-100 text-yellow-800 px-1.5 py-0.5 rounded font-semibold">Por definir</span>
+                  <span class="text-xs bg-wala-highlight text-wala-ink px-2 py-0.5 rounded-full font-semibold">Por definir</span>
                 </template>
                 <template v-else>
                   S/ {{ (log.cost || 0).toFixed(2) }}
@@ -125,15 +103,15 @@
 
           <!-- Diferencia (solo si es acopio y tenemos productCost de referencia) -->
           <div v-if="isAcopio && productCost" class="text-right">
-            <span class="text-[10px] text-gray-500 block font-medium">Dif. vs Costo Base</span>
+            <span class="text-xs text-wala-ink-muted block font-medium">Dif. vs Costo Base</span>
             <span 
               :class="[
                 'text-xs font-bold',
-                costDifference > 0 ? 'text-red-600' : costDifference < 0 ? 'text-green-600' : 'text-gray-600'
+                costDifference > 0 ? 'text-wala-out' : costDifference < 0 ? 'text-wala-in' : 'text-wala-ink-secondary'
               ]"
             >
               {{ costDifference > 0 ? '+' : '' }}S/ {{ costDifference.toFixed(2) }}
-              <span class="text-[10px] font-medium font-mono">
+              <span class="text-xs font-medium font-mono">
                 ({{ costDifference > 0 ? '+' : '' }}{{ costDifferencePercentage }}%)
               </span>
             </span>
@@ -143,65 +121,22 @@
         <!-- Precio (solo para ventas) -->
         <div
           v-if="log.price && log.type === 'sell'"
-          class="flex flex-col gap-0.5 bg-green-50 rounded-lg px-2 py-1.5 border border-green-200"
+          class="flex flex-col gap-0.5 bg-wala-in-soft/60 rounded-xl px-3 py-2 border border-wala-in/25"
         >
-          <span class="text-[10px] text-green-600 font-medium">Precio</span>
+          <span class="text-xs text-wala-in font-medium">Precio</span>
           <div class="flex items-center gap-1">
-            <svg
-              class="w-3 h-3 shrink-0 text-green-600"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-            <span class="text-xs font-bold text-green-700">
+            <Coins class="w-3.5 h-3.5 shrink-0 text-wala-in" />
+            <span class="text-xs font-bold text-wala-ink">
               S/ {{ log.price.toFixed(2) }}
             </span>
           </div>
         </div>
-
-        <!-- Margen (solo para ventas con cost y price) -->
-        <!-- <div
-          v-if="showMargin"
-          class="col-span-2 flex items-center justify-between bg-blue-50 rounded-lg px-2 py-1.5 border border-blue-200"
-        >
-          <div class="flex items-center gap-1.5">
-            <svg
-              class="w-3 h-3 shrink-0 text-blue-600"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-              />
-            </svg>
-            <span class="text-xs font-medium text-blue-700">Margen:</span>
-          </div>
-          <span
-            :class="[
-              'text-xs font-bold',
-              getMargin > 0 ? 'text-green-600' : 'text-red-600',
-            ]"
-          >
-            S/ {{ getMargin.toFixed(2) }} ({{ getMarginPercentage }}%)
-          </span>
-        </div> -->
       </div>
     </div>
 
     <!-- Información adicional si existe -->
-    <div v-if="log.reason || log.notes" class="pt-2 border-t border-gray-100">
-      <p class="text-sm text-gray-600 line-clamp-2">
+    <div v-if="log.reason || log.notes" class="pt-2.5 mt-2 border-t border-wala-divider">
+      <p class="text-xs text-wala-ink-secondary line-clamp-2">
         {{ log.reason || log.notes }}
       </p>
     </div>
@@ -217,6 +152,8 @@ import {
   Calculator,
   InfoCircle,
   Settings,
+  Clock,
+  Coins,
 } from "@iconoir/vue";
 import { useTransactionStore } from "@/stores/transaction/transactionStore";
 
@@ -234,6 +171,10 @@ const props = defineProps({
   productCost: {
     type: Number,
     default: 0,
+  },
+  flat: {
+    type: Boolean,
+    default: false,
   },
 });
 
@@ -292,21 +233,21 @@ const formattedQuantity = computed(() => {
 const getBadgeClass = computed(() => {
   switch (props.log.type) {
     case "sell":
-      return "bg-red-50 text-red-700 border border-red-200";
     case "waste":
-      return "bg-red-50 text-red-700 border border-red-200";
+      return "bg-wala-out-soft text-wala-out";
     case "buy":
-      return "bg-green-50 text-green-700 border border-green-200";
+      return "bg-wala-in-soft text-wala-in";
     case "return":
-      return "bg-blue-50 text-blue-700 border border-blue-200";
+      return "bg-wala-system-soft text-wala-system";
     case "adjustment":
     case "inventory":
-      return "bg-amber-50 text-amber-700 border border-amber-200";
+      return "bg-wala-highlight text-wala-ink";
     case "production_in":
+      return "bg-wala-in-soft text-wala-in";
     case "production_out":
-      return "bg-purple-50 text-purple-700 border border-purple-200";
+      return "bg-wala-out-soft text-wala-out";
     default:
-      return "bg-gray-50 text-gray-700 border border-gray-200";
+      return "bg-wala-muted text-wala-ink-secondary";
   }
 });
 
@@ -354,21 +295,18 @@ const getQuantityPrefix = computed(() => {
 const getQuantityColorClass = computed(() => {
   switch (props.log.type) {
     case "sell":
-      return "text-red-600";
     case "waste":
-      return "text-red-600";
+    case "production_out":
+      return "text-wala-out";
     case "buy":
     case "return":
-      return "text-green-600";
+    case "production_in":
+      return "text-wala-in";
     case "adjustment":
     case "inventory":
-      return "text-amber-600";
-    case "production_in":
-      return "text-green-600";
-    case "production_out":
-      return "text-red-600";
+      return "text-wala-primary";
     default:
-      return "text-gray-600";
+      return "text-wala-ink-secondary";
   }
 });
 
@@ -422,74 +360,3 @@ function formatedDate(date) {
   });
 }
 </script>
-
-<style scoped>
-/* Truncate text para descripciones largas */
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* Números tabulares para mejor alineación */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-}
-
-/* Transiciones suaves */
-.transition-all {
-  transition-property: all;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Hover effects para touch devices */
-@media (hover: hover) {
-  .hover\:shadow-md:hover {
-    box-shadow:
-      0 4px 6px -1px rgba(0, 0, 0, 0.1),
-      0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  }
-}
-
-/* Estabilidad de layout */
-.shrink-0 {
-  flex-shrink: 0;
-}
-
-.truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Responsive adjustments mejorados */
-@media (max-width: 640px) {
-  /* Asegurar que los badges no se compriman demasiado */
-  .inline-flex.gap-1 {
-    min-width: fit-content;
-  }
-}
-
-/* Asegurar que las cifras no se deformen */
-@media (max-width: 480px) {
-  .tabular-nums {
-    font-size: 0.9rem;
-    line-height: 1.25rem;
-  }
-}
-@keyframes pulse-once {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.03);
-  }
-}
-
-.animate-pulse-once {
-  animation: pulse-once 2s ease-in-out 1;
-}
-</style>

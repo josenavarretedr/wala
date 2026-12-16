@@ -1,198 +1,170 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-6 wala-slide">
     <!-- Título -->
-    <div class="text-center space-y-2">
-      <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">
+    <div class="text-center space-y-1.5">
+      <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink">
         Método de Pago
       </h1>
-      <p class="text-sm text-gray-500 max-w-md mx-auto">
+      <p class="text-sm text-wala-ink-secondary max-w-md mx-auto">
         Selecciona cómo se realizó el pago de esta venta
       </p>
       <p
         v-if="totalAmount > 0"
-        class="text-lg font-semibold text-gray-700 mt-2"
+        class="text-base font-semibold text-wala-ink pt-1 tabular-nums"
       >
         Monto total:
-        <span class="text-green-600">S/ {{ totalAmount.toFixed(2) }}</span>
+        <span class="text-wala-in">S/ {{ totalAmount.toFixed(2) }}</span>
       </p>
     </div>
 
     <!-- Banner de Detracción SPOT para Cooperativa Agrícola (> S/ 700) -->
     <div
       v-if="isSubjectToDetraction"
-      class="max-w-2xl mx-auto bg-gradient-to-br from-amber-50 via-emerald-50/40 to-amber-50/60 rounded-2xl border-2 border-amber-300/80 p-4 sm:p-5 shadow-sm space-y-4"
+      class="max-w-lg mx-auto bg-wala-quote rounded-xl border border-wala-divider divide-y divide-wala-divider"
     >
-      <div class="flex items-start gap-3">
-        <div class="p-2.5 rounded-xl bg-amber-500 text-white shadow-sm shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-          </svg>
-        </div>
-        <div class="flex-1 min-w-0">
+      <!-- Cabecera -->
+      <div class="p-4 flex items-start gap-3">
+        <ShieldCheck class="w-5 h-5 text-wala-system shrink-0 mt-0.5" />
+        <div class="flex-1 min-w-0 space-y-1">
           <div class="flex flex-wrap items-center gap-2">
-            <h3 class="text-base font-bold text-gray-900">
-              Venta afecta a Detracción SPOT (> S/ 700.00)
+            <h3 class="font-display text-base font-bold text-wala-ink leading-snug">
+              Venta afecta a Detracción SPOT (&gt; S/ 700.00)
             </h3>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-wala-system-soft text-wala-system">
               Cooperativa Agrícola
             </span>
           </div>
-          <p class="text-xs text-gray-600 mt-1">
-            Esta venta retiene un porcentaje para transferirse a la <strong>Cuenta de Detracciones (Banco de la Nación)</strong>.
+          <p class="text-xs text-wala-ink-secondary">
+            Retiene un porcentaje para la <strong class="font-semibold text-wala-ink">Cuenta de Detracciones (Banco de la Nación)</strong>.
           </p>
         </div>
       </div>
 
-      <!-- Configuración de Tasa de Detracción y Desglose -->
-      <div class="bg-white/80 rounded-xl p-3 sm:p-4 border border-amber-200/60 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <label class="text-xs font-semibold text-gray-700">
-            Tasa de detracción aplicable:
-          </label>
-          <div class="flex items-center gap-2">
-            <div class="relative w-28">
-              <input
-                v-model.number="detractionRate"
-                type="number"
-                step="0.1"
-                min="0.1"
-                max="100"
-                class="w-full pl-3 pr-7 py-1.5 rounded-lg border border-amber-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 focus:outline-none text-sm font-bold text-gray-800 text-right"
-              />
-              <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-500">%</span>
-            </div>
-          </div>
+      <!-- Configuración de Tasa de Detracción -->
+      <div class="px-4 py-3 flex items-center justify-between gap-3">
+        <label
+          for="detraction-rate-input"
+          class="text-sm font-medium text-wala-ink"
+        >
+          Tasa de detracción aplicable:
+        </label>
+        <div class="relative w-28 shrink-0">
+          <input
+            id="detraction-rate-input"
+            v-model.number="detractionRate"
+            type="number"
+            step="0.1"
+            min="0.1"
+            max="100"
+            class="w-full min-h-[44px] pl-3.5 pr-8 py-2 rounded-xl border border-wala-divider bg-wala-surface text-base sm:text-sm font-bold text-wala-ink text-right tabular-nums focus:border-wala-primary wala-focus transition-colors"
+          />
+          <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-wala-ink-muted pointer-events-none">%</span>
         </div>
+      </div>
 
-        <!-- Desglose de Fondos -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-amber-100 text-center text-xs">
-          <div class="bg-gray-50 p-2 rounded-lg">
-            <p class="text-[10px] text-gray-500">Total Facturado</p>
-            <p class="font-bold text-gray-800 tabular-nums">S/ {{ totalAmount.toFixed(2) }}</p>
-          </div>
-          <div class="bg-amber-100/70 p-2 rounded-lg border border-amber-200">
-            <p class="text-[10px] text-amber-800 font-medium">A Cuenta Detracciones ({{ detractionRate }}%)</p>
-            <p class="font-bold text-amber-900 tabular-nums">- S/ {{ detractionAmount.toFixed(2) }}</p>
-          </div>
-          <div class="bg-emerald-100/70 p-2 rounded-lg border border-emerald-200">
-            <p class="text-[10px] text-emerald-800 font-medium">Neto a {{ selectedMethod ? methodLabels[selectedMethod] : 'Cuenta' }}</p>
-            <p class="font-bold text-emerald-900 tabular-nums">+ S/ {{ netAmount.toFixed(2) }}</p>
-          </div>
+      <!-- Desglose de Fondos (Libro contable horizontal) -->
+      <div class="grid grid-cols-3 divide-x divide-wala-divider text-center tabular-nums">
+        <div class="px-2 py-3">
+          <p class="text-xs text-wala-ink-muted">Total Facturado</p>
+          <p class="font-display text-sm font-bold text-wala-ink mt-0.5">S/ {{ totalAmount.toFixed(2) }}</p>
+        </div>
+        <div class="px-2 py-3">
+          <p class="text-xs text-wala-ink-muted">Detracción ({{ detractionRate }}%)</p>
+          <p class="font-display text-sm font-bold text-wala-system mt-0.5">-S/ {{ detractionAmount.toFixed(2) }}</p>
+        </div>
+        <div class="px-2 py-3">
+          <p class="text-xs text-wala-in font-medium">Neto a {{ selectedMethod ? methodLabels[selectedMethod] : 'Cuenta' }}</p>
+          <p class="font-display text-sm font-bold text-wala-in mt-0.5">+S/ {{ netAmount.toFixed(2) }}</p>
         </div>
       </div>
     </div>
 
-    <!-- Opciones de método de pago -->
-    <div class="grid grid-cols-2 gap-4 max-w-2xl mx-auto">
+    <!-- Opciones de método de pago (Semántica unificada: Efectivo wala-in, Yape/Plin wala-system) -->
+    <div class="grid grid-cols-2 gap-3.5 max-w-lg mx-auto">
       <!-- Efectivo -->
       <button
+        type="button"
         @click="selectPaymentMethod('cash')"
         :class="[
-          'p-6 rounded-xl transition-all duration-200 transform hover:scale-[1.02] flex flex-col items-center gap-4 shadow-sm hover:shadow-md',
+          'p-5 rounded-xl transition-colors flex flex-col items-center gap-3 wala-focus',
           selectedMethod === 'cash'
-            ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-green-500/25'
-            : 'bg-white text-gray-600 hover:bg-green-50 hover:text-green-600 border border-gray-200',
+            ? 'border-2 border-wala-in bg-wala-in-soft/60 text-wala-ink'
+            : 'border border-wala-divider bg-wala-surface text-wala-ink-secondary hover:border-wala-in/50 hover:text-wala-ink',
         ]"
       >
-        <div class="p-3 rounded-full bg-white/20">
-          <svg
-            class="w-8 h-8"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"
-            />
-          </svg>
-        </div>
+        <Coins :class="['w-8 h-8', selectedMethod === 'cash' ? 'text-wala-in' : 'text-wala-in/80']" />
         <div class="text-center">
-          <span class="text-lg font-semibold block">Efectivo</span>
-          <span class="text-xs opacity-80">Dinero físico</span>
+          <span class="font-display text-base font-bold block text-wala-ink">Efectivo</span>
+          <span class="text-xs text-wala-ink-muted">Dinero físico</span>
         </div>
       </button>
 
-      <!-- Banco -->
+      <!-- Yape / Plin (Banco) -->
       <button
+        type="button"
         @click="selectPaymentMethod('bank')"
         :class="[
-          'p-6 rounded-xl transition-all duration-200 transform hover:scale-[1.02] flex flex-col items-center gap-4 shadow-sm hover:shadow-md',
+          'p-5 rounded-xl transition-colors flex flex-col items-center gap-3 wala-focus',
           selectedMethod === 'bank'
-            ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-blue-500/25'
-            : 'bg-white text-gray-600 hover:bg-blue-50 hover:text-blue-600 border border-gray-200',
+            ? 'border-2 border-wala-system bg-wala-system-soft/60 text-wala-ink'
+            : 'border border-wala-divider bg-wala-surface text-wala-ink-secondary hover:border-wala-system/50 hover:text-wala-ink',
         ]"
       >
-        <div class="p-3 rounded-full bg-white/20">
-          <svg
-            class="w-8 h-8"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"
-            />
-          </svg>
-        </div>
+        <SmartphoneDevice :class="['w-8 h-8', selectedMethod === 'bank' ? 'text-wala-system' : 'text-wala-system/80']" />
         <div class="text-center">
-          <span class="text-lg font-semibold block">Banco</span>
-          <span class="text-xs opacity-80">Yape/Plin</span>
+          <span class="font-display text-base font-bold block text-wala-ink">Yape / Plin</span>
+          <span class="text-xs text-wala-ink-muted">Cuenta digital / banco</span>
         </div>
       </button>
     </div>
 
     <!-- Tipo de pago: Completo o Abono -->
     <div v-if="selectedMethod" class="max-w-lg mx-auto space-y-4">
-      <div class="bg-gray-50 p-4 rounded-lg">
-        <label class="block text-sm font-medium text-gray-700 mb-3">
+      <div class="bg-wala-paper sm:bg-transparent sm:border-0 sm:p-0 sm:pt-4 sm:border-t sm:border-wala-divider p-4 rounded-xl border border-wala-divider">
+        <label class="block text-sm font-semibold text-wala-ink mb-3">
           ¿El cliente pagó el monto completo?
         </label>
 
-        <div class="space-y-3">
+        <div class="space-y-2.5">
           <!-- Pago Completo -->
           <button
+            type="button"
             @click="setPaymentType('complete')"
             :class="[
-              'w-full p-4 rounded-lg border-2 transition-all flex items-center justify-between',
+              'w-full p-3.5 rounded-xl transition-colors flex items-center justify-between wala-focus',
               paymentType === 'complete'
-                ? 'border-green-500 bg-green-50'
-                : 'border-gray-200 bg-white hover:border-gray-300',
+                ? 'border-2 border-wala-in bg-wala-in-soft/50'
+                : 'border border-wala-divider bg-wala-surface hover:border-wala-ink/30',
             ]"
           >
             <div class="flex items-center gap-3">
               <div
                 :class="[
-                  'w-5 h-5 rounded-full border-2 flex items-center justify-center',
+                  'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0',
                   paymentType === 'complete'
-                    ? 'border-green-500'
-                    : 'border-gray-300',
+                    ? 'border-wala-in'
+                    : 'border-wala-divider',
                 ]"
               >
                 <div
                   v-if="paymentType === 'complete'"
-                  class="w-3 h-3 rounded-full bg-green-500"
+                  class="w-2.5 h-2.5 rounded-full bg-wala-in"
                 ></div>
               </div>
               <div class="text-left">
-                <div class="font-medium text-gray-800">Pago Completo</div>
-                <div class="text-xs text-gray-500">
+                <div class="font-semibold text-sm text-wala-ink">Pago Completo</div>
+                <div class="text-xs text-wala-ink-muted">
                   El cliente pagó todo ahora
                 </div>
               </div>
             </div>
-            <div class="text-right">
-              <span class="text-lg font-semibold text-green-600">
+            <div class="text-right tabular-nums">
+              <span class="text-base font-bold text-wala-in">
                 S/ {{ (isSubjectToDetraction ? netAmount : totalAmount).toFixed(2) }}
               </span>
               <span
                 v-if="isSubjectToDetraction"
-                class="block text-[11px] text-amber-700 font-medium"
+                class="block text-xs text-wala-ink-secondary font-medium"
               >
                 (Detracción: S/ {{ detractionAmount.toFixed(2) }})
               </span>
@@ -201,84 +173,86 @@
 
           <!-- Abono / Pago Parcial -->
           <button
+            type="button"
             @click="handlePartialAmountInputFocus()"
             :class="[
-              'w-full p-4 rounded-lg border-2 transition-all flex items-center justify-between',
+              'w-full p-3.5 rounded-xl transition-colors flex items-center justify-between wala-focus',
               paymentType === 'partial'
-                ? 'border-orange-500 bg-orange-50'
-                : 'border-gray-200 bg-white hover:border-gray-300',
+                ? 'border-2 border-wala-primary bg-wala-primary-soft/50'
+                : 'border border-wala-divider bg-wala-surface hover:border-wala-ink/30',
             ]"
           >
             <div class="flex items-center gap-3">
               <div
                 :class="[
-                  'w-5 h-5 rounded-full border-2 flex items-center justify-center',
+                  'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0',
                   paymentType === 'partial'
-                    ? 'border-orange-500'
-                    : 'border-gray-300',
+                    ? 'border-wala-primary'
+                    : 'border-wala-divider',
                 ]"
               >
                 <div
                   v-if="paymentType === 'partial'"
-                  class="w-3 h-3 rounded-full bg-orange-500"
+                  class="w-2.5 h-2.5 rounded-full bg-wala-primary"
                 ></div>
               </div>
               <div class="text-left">
-                <div class="font-medium text-gray-800">
+                <div class="font-semibold text-sm text-wala-ink">
                   Abono / Pago Parcial
                 </div>
-                <div class="text-xs text-gray-500">
+                <div class="text-xs text-wala-ink-muted">
                   El cliente pagará en cuotas
                 </div>
               </div>
             </div>
             <span
               v-if="!isPremium"
-              class="flex items-center gap-1.5 px-3 py-1 bg-white text-orange-600 text-xs font-semibold rounded-full border-orange-600 shadow-lg"
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-wala-primary text-white text-xs font-semibold rounded-full shrink-0"
             >
-              <BrightCrown class="w-4 h-4" />
+              <BrightCrown class="w-3.5 h-3.5" />
               Pro
             </span>
           </button>
 
           <!-- Crédito Total -->
           <button
+            type="button"
             @click="handleCreditSelect()"
             :class="[
-              'w-full p-4 rounded-lg border-2 transition-all flex items-center justify-between',
+              'w-full p-3.5 rounded-xl transition-colors flex items-center justify-between wala-focus',
               paymentType === 'credit'
-                ? 'border-red-500 bg-red-50'
-                : 'border-gray-200 bg-white hover:border-gray-300',
+                ? 'border-2 border-wala-out bg-wala-out-soft/50'
+                : 'border border-wala-divider bg-wala-surface hover:border-wala-ink/30',
             ]"
           >
             <div class="flex items-center gap-3">
               <div
                 :class="[
-                  'w-5 h-5 rounded-full border-2 flex items-center justify-center',
+                  'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0',
                   paymentType === 'credit'
-                    ? 'border-red-500'
-                    : 'border-gray-300',
+                    ? 'border-wala-out'
+                    : 'border-wala-divider',
                 ]"
               >
                 <div
                   v-if="paymentType === 'credit'"
-                  class="w-3 h-3 rounded-full bg-red-500"
+                  class="w-2.5 h-2.5 rounded-full bg-wala-out"
                 ></div>
               </div>
               <div class="text-left">
-                <div class="font-medium text-gray-800">
+                <div class="font-semibold text-sm text-wala-ink">
                   Crédito Total
                 </div>
-                <div class="text-xs text-gray-500">
+                <div class="text-xs text-wala-ink-muted">
                   No se registra abono inicial (100% crédito)
                 </div>
               </div>
             </div>
             <span
               v-if="!isPremium"
-              class="flex items-center gap-1.5 px-3 py-1 bg-white text-red-600 text-xs font-semibold rounded-full border-red-600 shadow-lg"
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-wala-primary text-white text-xs font-semibold rounded-full shrink-0"
             >
-              <BrightCrown class="w-4 h-4" />
+              <BrightCrown class="w-3.5 h-3.5" />
               Pro
             </span>
           </button>
@@ -288,14 +262,14 @@
       <!-- Input de monto parcial -->
       <div
         v-if="paymentType === 'partial'"
-        class="bg-orange-50 p-4 rounded-lg space-y-3"
+        class="bg-wala-surface sm:bg-wala-paper border border-wala-divider p-4 rounded-xl space-y-3"
       >
-        <label class="block text-sm font-medium text-gray-700">
+        <label class="block text-sm font-medium text-wala-ink">
           Monto del abono inicial
         </label>
         <div class="relative">
           <span
-            class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500"
+            class="absolute left-3.5 top-1/2 -translate-y-1/2 text-wala-ink-muted font-semibold"
             >S/</span
           >
           <input
@@ -305,7 +279,7 @@
             step="0.01"
             min="0.01"
             :max="totalAmount"
-            class="w-full pl-10 pr-4 py-3 rounded-lg border-2 border-orange-200 focus:border-orange-500 focus:outline-none text-lg font-semibold"
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-wala-divider bg-wala-surface focus:border-wala-primary wala-focus text-base sm:text-lg font-semibold text-wala-ink tabular-nums transition-colors"
             placeholder="0.00"
             @input="handlePartialAmountInput"
             @keydown.enter="handleEnterKey"
@@ -313,22 +287,22 @@
         </div>
 
         <!-- Validación y cálculo de saldo -->
-        <div v-if="partialAmount > 0" class="space-y-2 text-sm">
-          <div class="flex justify-between text-gray-600">
+        <div v-if="partialAmount > 0" class="space-y-2 text-sm tabular-nums pt-1">
+          <div class="flex justify-between text-wala-ink-secondary">
             <span>Total de la venta:</span>
-            <span class="font-medium">S/ {{ totalAmount.toFixed(2) }}</span>
+            <span class="font-medium text-wala-ink">S/ {{ totalAmount.toFixed(2) }}</span>
           </div>
-          <div class="flex justify-between text-gray-600">
+          <div class="flex justify-between text-wala-ink-secondary">
             <span>Abono inicial:</span>
-            <span class="font-medium text-orange-600"
+            <span class="font-semibold text-wala-in"
               >S/ {{ partialAmount.toFixed(2) }}</span
             >
           </div>
           <div
-            class="flex justify-between text-gray-800 font-semibold border-t border-gray-300 pt-2"
+            class="flex justify-between text-wala-ink font-semibold border-t border-wala-divider pt-2"
           >
             <span>Saldo pendiente:</span>
-            <span :class="[balance > 0 ? 'text-red-600' : 'text-green-600']">
+            <span :class="[balance > 0 ? 'text-wala-out' : 'text-wala-in']">
               S/ {{ balance.toFixed(2) }}
             </span>
           </div>
@@ -337,21 +311,9 @@
         <!-- Error de validación -->
         <div
           v-if="validationError"
-          class="text-sm text-red-600 flex items-center gap-2"
+          class="text-sm text-wala-out flex items-center gap-2"
         >
-          <svg
-            class="w-5 h-5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-          </svg>
+          <WarningCircle class="w-4 h-4 shrink-0" />
           <span>{{ validationError }}</span>
         </div>
       </div>
@@ -359,59 +321,59 @@
       <!-- Resumen de crédito total -->
       <div
         v-if="paymentType === 'credit'"
-        class="bg-red-50 p-4 rounded-lg space-y-3 text-sm"
+        class="bg-wala-out-soft/40 border border-wala-out/25 p-4 rounded-xl space-y-2.5 text-sm tabular-nums"
       >
-        <div class="flex justify-between text-gray-600">
+        <div class="flex justify-between text-wala-ink-secondary">
           <span>Total de la venta:</span>
-          <span class="font-medium">S/ {{ totalAmount.toFixed(2) }}</span>
+          <span class="font-medium text-wala-ink">S/ {{ totalAmount.toFixed(2) }}</span>
         </div>
-        <div class="flex justify-between text-gray-600">
+        <div class="flex justify-between text-wala-ink-secondary">
           <span>Abono inicial:</span>
-          <span class="font-medium text-red-600">S/ 0.00 (Crédito Total)</span>
+          <span class="font-medium text-wala-out">S/ 0.00 (Crédito Total)</span>
         </div>
         <div
-          class="flex justify-between text-gray-800 font-semibold border-t border-red-200 pt-2"
+          class="flex justify-between text-wala-ink font-semibold border-t border-wala-out/20 pt-2"
         >
           <span>Saldo pendiente:</span>
-          <span class="text-red-600">S/ {{ totalAmount.toFixed(2) }}</span>
+          <span class="text-wala-out">S/ {{ totalAmount.toFixed(2) }}</span>
         </div>
       </div>
 
       <!-- Fecha prometida de pago (Crédito / Parcial) -->
       <div
         v-if="paymentType === 'partial' || paymentType === 'credit'"
-        class="bg-amber-50/70 border border-amber-200 rounded-lg p-3.5 space-y-2 text-sm"
+        class="bg-wala-quote border border-wala-divider rounded-xl p-4 space-y-2.5 text-sm"
       >
-        <div class="flex items-center justify-between gap-2">
-          <label class="text-xs font-semibold text-amber-900">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <label class="text-xs font-semibold text-wala-ink">
             Fecha prometida de cobro (Opcional)
           </label>
-          <span class="text-[11px] text-amber-700">Para seguimiento en Cobranzas</span>
+          <span class="text-xs text-wala-ink-muted">Para seguimiento en Cobranzas</span>
         </div>
         <input
           v-model="promisedPaymentDate"
           type="date"
-          class="w-full px-3 py-2 bg-white border border-amber-200 rounded-lg text-xs text-gray-800 focus:outline-none focus:border-amber-500"
+          class="w-full px-3 py-2 bg-wala-surface border border-wala-divider rounded-lg text-sm text-wala-ink focus:border-wala-primary wala-focus transition-colors"
         />
         <div class="flex flex-wrap gap-1.5">
           <button
             type="button"
             @click="setPromisedDatePreset(7)"
-            class="px-2 py-1 text-[11px] font-medium rounded-md bg-white border border-amber-200 text-amber-800 hover:bg-amber-100"
+            class="px-2.5 py-1 text-xs font-medium rounded-lg bg-wala-surface border border-wala-divider text-wala-ink hover:bg-wala-muted transition-colors wala-focus"
           >
             En 7 días
           </button>
           <button
             type="button"
             @click="setPromisedDatePreset(15)"
-            class="px-2 py-1 text-[11px] font-medium rounded-md bg-white border border-amber-200 text-amber-800 hover:bg-amber-100"
+            class="px-2.5 py-1 text-xs font-medium rounded-lg bg-wala-surface border border-wala-divider text-wala-ink hover:bg-wala-muted transition-colors wala-focus"
           >
             En 15 días
           </button>
           <button
             type="button"
             @click="setPromisedDateEndOfMonth"
-            class="px-2 py-1 text-[11px] font-medium rounded-md bg-white border border-amber-200 text-amber-800 hover:bg-amber-100"
+            class="px-2.5 py-1 text-xs font-medium rounded-lg bg-wala-surface border border-wala-divider text-wala-ink hover:bg-wala-muted transition-colors wala-focus"
           >
             Fin de mes
           </button>
@@ -419,7 +381,7 @@
             v-if="promisedPaymentDate"
             type="button"
             @click="promisedPaymentDate = ''"
-            class="px-2 py-1 text-[11px] font-medium rounded-md text-gray-500 hover:text-gray-700 ml-auto"
+            class="px-2.5 py-1 text-xs font-medium rounded-lg text-wala-ink-muted hover:text-wala-ink ml-auto transition-colors wala-focus"
           >
             Limpiar
           </button>
@@ -430,19 +392,9 @@
     <!-- Indicador de selección -->
     <div v-if="selectedMethod && paymentType" class="text-center">
       <div
-        class="inline-flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-full text-sm text-gray-600"
+        class="inline-flex items-center gap-2 px-4 py-2 bg-wala-muted rounded-full text-xs font-medium text-wala-ink-secondary"
       >
-        <svg
-          class="w-4 h-4 text-green-500"
-          fill="currentColor"
-          viewBox="0 0 20 20"
-        >
-          <path
-            fill-rule="evenodd"
-            d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-            clip-rule="evenodd"
-          />
-        </svg>
+        <Check class="w-4 h-4 text-wala-in" />
         <span>
           {{ paymentType === "complete" ? "Pago completo" : (paymentType === "credit" ? "Crédito total" : "Abono parcial") }}
           por
@@ -451,8 +403,6 @@
       </div>
     </div>
   </div>
-
-  <!-- Toast de notificación -->
 </template>
 
 <script setup>
@@ -463,7 +413,7 @@ import { useUserStore } from "@/stores/useUserStore";
 import { useToast } from "@/composables/useToast";
 import { useSubscription } from "@/composables/useSubscription";
 import { useRoute } from "vue-router";
-import { BrightCrown } from "@iconoir/vue";
+import { BrightCrown, Coins, SmartphoneDevice, ShieldCheck, WarningCircle, Check } from "@iconoir/vue";
 import { round2 } from "@/utils/mathUtils";
 
 const route = useRoute();

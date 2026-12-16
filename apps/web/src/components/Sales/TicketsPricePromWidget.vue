@@ -1,74 +1,79 @@
 <template>
-  <PremiumLockWrapper
-    :is-premium="isPremium"
-    :is-locked="isLocked"
-    @locked-click="$emit('locked-click')"
-  >
-    <template #content="{ contentClasses }">
-      <div
-        class="w-full h-full bg-white rounded-lg border border-gray-200 p-4 transition-all duration-200 hover:border-gray-300 hover:shadow-sm cursor-pointer flex flex-col"
+  <div class="p-5 flex flex-col justify-between gap-3 min-w-0">
+    <!-- Cabecera de celda (sin blur) -->
+    <div class="flex items-center gap-2">
+      <StatsReport
+        class="w-4 h-4 text-wala-ink-secondary shrink-0"
+        stroke-width="1.8"
+      />
+      <span
+        class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted"
       >
-        <!-- Header compacto (sin blur) -->
-        <div class="flex items-center gap-2 mb-2">
-          <div
-            class="w-7 h-7 rounded-lg bg-gray-50 flex items-center justify-center"
-          >
-            <StatsReport class="w-4 h-4 text-gray-600" />
-          </div>
+        {{ title || "Ticket Promedio" }}
+      </span>
+    </div>
+
+    <!-- Valor y comparativo -->
+    <div class="space-y-2" :class="contentClasses">
+      <div
+        v-if="isLoading"
+        class="space-y-2"
+        role="status"
+        aria-label="Cargando ticket promedio"
+      >
+        <div class="h-8 w-32 max-w-full bg-wala-muted rounded animate-pulse" />
+        <div class="h-5 w-28 max-w-full bg-wala-muted rounded animate-pulse" />
+      </div>
+
+      <template v-else>
+        <p
+          class="font-display text-2xl font-bold text-wala-ink tabular-nums leading-tight"
+        >
+          {{ formattedAverage }}
+        </p>
+
+        <!-- Comparativo con período anterior -->
+        <div
+          v-if="comparison.percentage !== null"
+          class="flex flex-wrap items-center gap-1.5"
+        >
           <span
-            class="text-[10px] text-gray-500 uppercase tracking-wider font-medium"
+            :class="[
+              'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums',
+              comparison.percentage >= 0
+                ? 'bg-wala-in-soft text-wala-in'
+                : 'bg-wala-out-soft text-wala-out',
+            ]"
           >
-            Promedio
+            <NavArrowUp
+              v-if="comparison.percentage > 0"
+              class="w-3.5 h-3.5 shrink-0"
+              stroke-width="1.8"
+            />
+            <NavArrowDown
+              v-else-if="comparison.percentage < 0"
+              class="w-3.5 h-3.5 shrink-0"
+              stroke-width="1.8"
+            />
+            <span>{{ comparison.badgeText }}</span>
+          </span>
+          <span class="text-xs text-wala-ink-muted">
+            vs {{ periodLabel }}
           </span>
         </div>
 
-        <!-- Valor (con blur cuando locked) -->
-        <div class="flex-1 flex flex-col justify-end" :class="contentClasses">
-          <div v-if="isLoading" class="text-blue-500">
-            <SpinnerIcon size="lg" />
-          </div>
-          <template v-else>
-            <p class="text-3xl font-bold tabular-nums text-blue-500">
-              {{ formattedAverage }}
-            </p>
-            <p class="text-xs text-gray-500 mt-1">por ticket</p>
-
-            <!-- Comparativo -->
-            <div v-if="comparison" class="mt-1 flex items-center gap-1">
-              <NavArrowUp
-                v-if="comparison.percentage > 0"
-                class="w-3 h-3 text-green-500"
-              />
-              <NavArrowDown
-                v-else-if="comparison.percentage < 0"
-                class="w-3 h-3 text-red-500"
-              />
-              <span
-                :class="[
-                  'text-xs font-medium',
-                  comparison.percentage > 0
-                    ? 'text-green-600'
-                    : comparison.percentage < 0
-                    ? 'text-red-600'
-                    : 'text-gray-500',
-                ]"
-              >
-                {{ comparison.text }}
-              </span>
-            </div>
-          </template>
-        </div>
-      </div>
-    </template>
-  </PremiumLockWrapper>
+        <p v-else class="text-xs font-normal text-wala-ink-muted">
+          {{ resolvedEmptyComparisonText }}
+        </p>
+      </template>
+    </div>
+  </div>
 </template>
 
 <script setup>
-import { defineProps, computed, ref, watch, defineEmits } from "vue";
+import { computed, ref, watch } from "vue";
 import { sumTransactions } from "@/utils/mathUtils";
 import { StatsReport, NavArrowUp, NavArrowDown } from "@iconoir/vue";
-import SpinnerIcon from "@/components/ui/SpinnerIcon.vue";
-import PremiumLockWrapper from "@/components/PremiumLockWrapper.vue";
 
 const props = defineProps({
   transactions: {
@@ -83,19 +88,27 @@ const props = defineProps({
     type: String,
     default: "período anterior",
   },
-  isPremium: {
-    type: Boolean,
-    default: true,
+  emptyComparisonText: {
+    type: String,
+    default: "",
   },
-  isLocked: {
-    type: Boolean,
-    default: false,
+  title: {
+    type: String,
+    default: "Ticket Promedio",
+  },
+  contentClasses: {
+    type: String,
+    default: "",
   },
 });
 
-defineEmits(["locked-click"]);
-
 const isLoading = ref(true);
+
+const resolvedEmptyComparisonText = computed(
+  () =>
+    props.emptyComparisonText ||
+    (props.periodLabel === "ayer" ? "Sin datos de ayer" : "Sin período previo"),
+);
 
 const totalSales = computed(() => sumTransactions(props.transactions));
 
@@ -108,14 +121,14 @@ const formattedAverage = computed(() =>
   new Intl.NumberFormat("es-PE", {
     style: "currency",
     currency: "PEN",
+    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(averageTicket.value)
+  }).format(averageTicket.value),
 );
 
-// Calcular comparación con período anterior
 const comparison = computed(() => {
   if (!props.previousTransactions || props.previousTransactions.length === 0) {
-    return { percentage: null, text: "Sin datos previos" };
+    return { percentage: null, badgeText: "" };
   }
 
   const currentValue = averageTicket.value;
@@ -125,23 +138,21 @@ const comparison = computed(() => {
 
   if (previousValue === 0) {
     if (currentValue === 0) {
-      return { percentage: 0, text: "Sin cambios" };
+      return { percentage: 0, badgeText: "0.0%" };
     }
-    return { percentage: 100, text: "Nuevo período" };
+    return { percentage: 100, badgeText: "+100%" };
   }
 
   const percentage = ((currentValue - previousValue) / previousValue) * 100;
   const absPercentage = Math.abs(percentage).toFixed(1);
-
-  const direction = percentage > 0 ? "más que" : "menos que";
+  const sign = percentage > 0 ? "+" : percentage < 0 ? "-" : "";
 
   return {
     percentage,
-    text: `${absPercentage}% ${direction} ${props.periodLabel}`,
+    badgeText: `${sign}${absPercentage}%`,
   };
 });
 
-// Simular carga cuando cambien las transacciones
 watch(
   () => props.transactions,
   () => {
@@ -150,12 +161,6 @@ watch(
       isLoading.value = false;
     }, 300);
   },
-  { immediate: true }
+  { immediate: true },
 );
 </script>
-
-<style scoped>
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-</style>

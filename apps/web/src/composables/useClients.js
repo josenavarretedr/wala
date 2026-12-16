@@ -93,7 +93,7 @@ export function useClients() {
   }
 
   /**
-   * Clientes filtrados por búsqueda local (solo por nombre)
+   * Clientes filtrados por búsqueda local (nombre o teléfono)
    */
   const filteredClients = computed(() => {
     if (!searchQuery.value.trim()) {
@@ -101,9 +101,16 @@ export function useClients() {
     }
 
     const search = normalizeText(searchQuery.value);
+    const cleanSearchDigits = searchQuery.value.replace(/\D/g, '');
     return clients.value.filter(client => {
       const clientName = normalizeText(client.name || '');
-      return clientName.includes(search);
+      const clientPhone = normalizeText(client.phone || '');
+      const clientPhoneDigits = String(client.phone || '').replace(/\D/g, '');
+      return (
+        clientName.includes(search) ||
+        clientPhone.includes(search) ||
+        (cleanSearchDigits.length > 0 && clientPhoneDigits.includes(cleanSearchDigits))
+      );
     });
   });
 
@@ -535,16 +542,17 @@ export function useClientDetails(clientId) {
   });
 
   /**
-   * Generar link de WhatsApp
+   * Generar link de WhatsApp normalizado con código de país 51
    */
   function getWhatsAppLink(phone, message = '') {
     if (!phone) return null;
 
-    // Limpiar número
-    const cleanPhone = phone.replace(/\D/g, '');
+    const cleanPhone = String(phone).replace(/\D/g, '');
+    if (!cleanPhone) return null;
+    const normalizedPhone = cleanPhone.startsWith('51') ? cleanPhone : `51${cleanPhone}`;
     const encodedMessage = encodeURIComponent(message);
 
-    return `https://wa.me/${cleanPhone}${message ? `?text=${encodedMessage}` : ''}`;
+    return `https://wa.me/${normalizedPhone}${message ? `?text=${encodedMessage}` : ''}`;
   }
 
   /**

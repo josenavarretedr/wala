@@ -67,6 +67,21 @@ test('Conversiones de cantidad y costo entre presentación y base', () => {
 
   // Costo de S/ 216 por caja de 24 -> S/ 9.00 por unidad base
   assert.equal(toBaseUnitCost(216, 24), 9);
+
+  // Caso La Casera: 1 Paquete (16 uni) a S/ 65.50 -> 16 uni base, S/ 4.09/uni
+  assert.equal(toBaseQuantity(1, 16), 16);
+  assert.equal(toBaseUnitCost(65.5, 16), 4.09);
+
+  // Factores fraccionarios: Bolsita 250g (0.25 kg) a S/ 3.00 -> S/ 12.00/kg; Galón (3.785 lt)
+  assert.equal(toBaseQuantity(2, 0.25), 0.5);
+  assert.equal(toBaseUnitCost(3, 0.25), 12);
+  assert.equal(toBaseQuantity(1, 3.785), 3.785);
+});
+
+test('validateQuantity admite enteros para empaques fraccionarios cerrados', () => {
+  const presBolsita = { name: 'Bolsita 250g', factor: 0.25 };
+  assert.equal(validateQuantity({ qty: 2, presentation: presBolsita, unit: 'kg' }).valid, true);
+  assert.equal(validateQuantity({ qty: 1.5, presentation: presBolsita, unit: 'kg' }).valid, false);
 });
 
 test('computeWeightedAverageCost (CPP) calcula correctamente el costo ponderado', () => {
@@ -192,10 +207,11 @@ test('evaluateMargin y computeFloorPrice con margen por presentación vs general
 test('describeStockInPresentations formatea desglose amigable', () => {
   const presentations = [
     { id: 'pres_kg', name: 'Kilo', factor: 1, isBase: true },
+    { id: 'pres_250g', name: 'Bolsita 250g', factor: 0.25, isBase: false },
     { id: 'pres_saco', name: 'Saco', factor: 50, isBase: false },
   ];
 
-  // 112.5 kg -> 2 Saco + 12.5 kg
+  // 112.5 kg -> 2 Saco + 12.5 kg (ignora factores < 1)
   const desc = describeStockInPresentations(112.5, presentations, 'kg');
   assert.equal(desc, '2 Saco + 12.5 kg');
 

@@ -3,6 +3,7 @@ import { ref } from "vue";
 import { useInventory } from "@/composables/useInventory";
 import { useTraceability } from "@/composables/useTraceability";
 import { round2, roundStock } from "@/utils/mathUtils";
+import { isFractionalUnit, normalizePresentationFactor } from "@/utils/presentationMath";
 import { useBusinessStore } from "@/stores/businessStore";
 
 const allItemsInInventory = ref([]); // Lista reactiva para almacenar los ítems
@@ -171,12 +172,13 @@ export function useInventoryStore() {
       // ⚡ OPTIMIZACIÓN: Procesar materials en paralelo
       const materialPromises = materialItems.map(async (material) => {
         const productId = material.productId || material.selectedProductUuid || material.uuid;
+        let existingProduct = null;
 
         // Verificar si el producto ya existe
         if (material.oldOrNewProduct === "old") {
-          const productExists = await getProductById(productId);
+          existingProduct = await getProductById(productId);
 
-          if (!productExists) {
+          if (!existingProduct) {
             console.warn(
               `⚠️ Material ${productId} marcado como "old" pero no existe. ` +
               `Convirtiendo a "new" automáticamente.`,
@@ -196,26 +198,68 @@ export function useInventoryStore() {
           }
         }
 
-        // Si es un material nuevo, crearlo en el inventario
+        const factor = normalizePresentationFactor(material.conversionFactor || 1);
+        const isPres = Boolean(factor !== 1 && material.presentationName);
+        const baseQty = Number(material.baseQuantity || (isPres ? material.quantity * factor : material.quantity));
+        const baseCost = Number(material.baseUnitCost || (isPres ? round2(material.cost / factor) : material.cost));
+        const materialType = material.productType || existingProduct?.type || 'MERCH';
+        const defaultUsage = materialType === 'RAW_MATERIAL' ? ['buy'] : ['buy', 'sell'];
+
+        // Si es un material nuevo, crearlo en el inventario con stock 0 (el stockLog 'buy' sumará baseQty)
         if (material.oldOrNewProduct === "new") {
+          const baseUnit = material.unit || 'uni';
+          const initialPresentations = isPres
+            ? [
+                {
+                  id: 'pres_base',
+                  name: baseUnit.toUpperCase(),
+                  factor: 1,
+                  price: 0,
+                  minMarginPct: null,
+                  usage: defaultUsage,
+                  isBase: true,
+                  isActive: true,
+                  sku: null,
+                  allowSellByAmount: isFractionalUnit(baseUnit),
+                },
+                {
+                  id: material.presentationId || `pres_${Date.now().toString(36)}`,
+                  name: String(material.presentationName).trim(),
+                  factor,
+                  price: 0,
+                  minMarginPct: null,
+                  usage: Array.isArray(material.presentationUsage) && material.presentationUsage.length > 0
+                    ? material.presentationUsage
+                    : defaultUsage,
+                  isBase: false,
+                  isActive: true,
+                  sku: null,
+                  allowSellByAmount: false,
+                },
+              ]
+            : [];
+
           const newProduct = {
             uuid: productId,
             description: material.description,
-            price: material.cost, // El costo de compra se usa como precio inicial
-            unit: material.unit,
-            stock: material.quantity, // Stock inicial = cantidad comprada
+            price: 0, // Nunca copiar el costo de compra al precio de venta
+            cost: 0,
+            unit: baseUnit,
+            stock: 0, // El stockLog 'buy' sumará baseQty evitando doble conteo
             trackStock: material.trackStock ?? true,
+            hasPresentations: isPres,
+            presentations: initialPresentations,
           };
 
           // Log de trazabilidad (fire-and-forget)
           operationChain.addStep('create', 'inventory', productId, {
-            newState: newProduct,
+            newState: { ...newProduct, type: materialType },
             reason: 'new_material_purchase',
             severity: 'medium',
             tags: ['inventory_creation', 'material_purchase', 'new_material']
           }).catch(err => console.warn('⚠️ Traceability log failed:', err));
 
-          await createItem(newProduct, 'MERCH');
+          await createItem(newProduct, materialType);
           processedCount++;
 
           relatedEntities.push({
@@ -223,20 +267,64 @@ export function useInventoryStore() {
             id: productId,
             relationship: 'created_via_purchase',
             metadata: {
-              quantity: material.quantity,
-              cost: material.cost,
+              quantity: baseQty,
+              cost: baseCost,
               totalCost: material.cost * material.quantity
             }
           });
 
-          console.log(`✅ Nuevo material creado: ${material.description} (${material.quantity} ${material.unit})`);
+          console.log(`✅ Nuevo material creado (${materialType}): ${material.description} (base: ${baseUnit}, hasPresentations: ${isPres})`);
+        } else if (existingProduct && material.isNewPresentationOnTheFly && isPres) {
+          // Guardar automáticamente en el producto existente el empaque creado al vuelo durante la compra
+          const currentPres = Array.isArray(existingProduct.presentations)
+            ? existingProduct.presentations.filter((p) => p && p.isActive !== false)
+            : [];
+          const normalizedNewName = String(material.presentationName).trim().toLowerCase();
+          const alreadyExists = currentPres.some(
+            (p) => String(p.name || '').trim().toLowerCase() === normalizedNewName
+          );
+
+          if (!alreadyExists) {
+            const baseUnit = existingProduct.unit || material.unit || 'uni';
+            const mergedPresentations = currentPres.length > 0
+              ? [...currentPres]
+              : [
+                  {
+                    id: 'pres_base',
+                    name: baseUnit.toUpperCase(),
+                    factor: 1,
+                    price: Number(existingProduct.price || 0),
+                    minMarginPct: null,
+                    usage: defaultUsage,
+                    isBase: true,
+                    isActive: true,
+                    sku: null,
+                    allowSellByAmount: isFractionalUnit(baseUnit),
+                  },
+                ];
+
+            mergedPresentations.push({
+              id: material.presentationId || `pres_${Date.now().toString(36)}`,
+              name: String(material.presentationName).trim(),
+              factor,
+              price: 0,
+              minMarginPct: null,
+              usage: defaultUsage,
+              isBase: false,
+              isActive: true,
+              sku: null,
+              allowSellByAmount: false,
+            });
+
+            await updateProduct(productId, {
+              hasPresentations: true,
+              presentations: mergedPresentations,
+            });
+            console.log(`📦 Empaque "${material.presentationName}" guardado automáticamente en producto ${productId}`);
+          }
         }
 
         // Crear stockLog con type: 'buy' para registrar la compra
-        const isPres = Boolean(material.conversionFactor && material.conversionFactor > 1);
-        const baseQty = Number(material.baseQuantity || (isPres ? material.quantity * material.conversionFactor : material.quantity));
-        const baseCost = Number(material.baseUnitCost || (isPres ? material.cost / material.conversionFactor : material.cost));
-
         const stockLogData = {
           uuid: productId,
           productId: productId,
@@ -249,7 +337,7 @@ export function useInventoryStore() {
           createdAt: new Date(),
           ...(material.presentationId && { presentationId: material.presentationId }),
           ...(material.presentationName && { presentationName: material.presentationName }),
-          ...(material.conversionFactor && { conversionFactor: material.conversionFactor }),
+          ...(factor && { conversionFactor: factor }),
           ...(isPres && { presentationQty: material.quantity }),
           ...(transactionId && { transactionId }),
           ...(material.variantId && { variantId: material.variantId }),
@@ -259,7 +347,7 @@ export function useInventoryStore() {
 
         const stockLogId = await addStockLogInInventory(stockLogData, 'buy');
 
-        console.log(`📦 StockLog creado para compra: ${material.description} (+${material.quantity} ${material.unit}) - ID: ${stockLogId}`);
+        console.log(`📦 StockLog creado para compra: ${material.description} (+${baseQty} ${material.unit}) - ID: ${stockLogId}`);
 
         // Retornar el mapeo de material con su stockLogId y productId
         return {

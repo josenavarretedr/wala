@@ -1,238 +1,134 @@
 <template>
-  <div class="metrics-inventory-container mb-6">
-    <!-- Encabezado de la sección de métricas -->
-    <div class="metrics-header mb-3">
-      <h2
-        class="text-sm font-bold text-gray-700 tracking-wide uppercase flex items-center gap-1.5"
-      >
-        <svg
-          class="w-4 h-4 text-blue-600"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-          />
-        </svg>
-        Valorización de inventario
-      </h2>
-    </div>
+  <!-- Skeleton editorial durante la carga del inventario -->
+  <AppSkeleton v-if="isLoading" variant="card" />
 
-    <!-- Skeleton loader cuando se está cargando el inventario -->
+  <!-- Panel unificado de valorización de inventario -->
+  <section
+    v-else
+    aria-label="Valorización de inventario"
+    class="bg-wala-surface border border-wala-divider rounded-xl overflow-hidden"
+  >
     <div
-      v-if="isLoading"
-      class="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-4"
+      class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-wala-divider"
     >
-      <div
-        v-for="i in 4"
-        :key="i"
-        class="bg-white p-3 md:p-4 rounded-xl border border-gray-100 shadow-sm animate-pulse flex flex-col justify-between h-24 md:h-32"
+      <!-- Bloque protagonista: Capital físico valorizado (click limpia filtro de tipo) -->
+      <button
+        type="button"
+        :aria-pressed="selectedType === null"
+        class="lg:col-span-4 min-h-[44px] p-4 flex flex-col justify-between gap-2 text-left cursor-pointer transition-colors hover:bg-wala-paper wala-focus"
+        @click="emit('update:selectedType', null)"
       >
-        <div class="flex justify-between items-start gap-1">
-          <div class="space-y-1.5 flex-1">
-            <div class="h-3 w-12 sm:w-16 bg-gray-200 rounded"></div>
-            <div class="h-5 w-16 sm:w-24 bg-gray-200 rounded mt-1"></div>
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-1.5">
+            <Package
+              class="w-4 h-4 text-wala-system shrink-0"
+              stroke-width="1.8"
+              aria-hidden="true"
+            />
+            <span
+              class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted"
+            >
+              CAPITAL EN ALMACÉN
+            </span>
           </div>
-          <div class="h-7 w-7 sm:h-9 sm:w-9 bg-gray-200 rounded-lg"></div>
+
+          <p
+            class="font-display text-3xl sm:text-4xl font-extrabold text-wala-system tabular-nums"
+          >
+            S/ {{ formatValue(totalPhysicalValue) }}
+          </p>
         </div>
-        <div class="h-3 w-20 bg-gray-100 rounded mt-1"></div>
+
+        <p class="text-xs text-wala-ink-muted tabular-nums">
+          {{ totalPhysicalItems }}
+          {{
+            totalPhysicalItems === 1
+              ? "ítem físico valorizado"
+              : "ítems físicos valorizados"
+          }}
+        </p>
+      </button>
+
+      <!-- Desglose interactivo por tipo de ítem -->
+      <div
+        class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-wala-divider"
+      >
+        <button
+          v-for="item in breakdownItems"
+          :key="item.type"
+          type="button"
+          :aria-pressed="selectedType === item.type"
+          class="min-h-[44px] p-4 flex flex-col justify-between gap-2 text-left cursor-pointer transition-colors hover:bg-wala-paper wala-focus"
+          :class="{ 'bg-wala-paper': selectedType === item.type }"
+          @click="toggleTypeFilter(item.type)"
+        >
+          <div class="space-y-1 min-w-0 w-full">
+            <div class="flex items-center justify-between gap-2 w-full">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span
+                  v-if="selectedType === item.type"
+                  class="w-2 h-2 rounded-full bg-wala-system shrink-0"
+                  aria-hidden="true"
+                ></span>
+                <span
+                  class="font-display text-xs font-bold uppercase tracking-wider truncate"
+                  :class="
+                    selectedType === item.type
+                      ? 'text-wala-system'
+                      : 'text-wala-ink-muted'
+                  "
+                >
+                  {{ item.label }}
+                </span>
+              </div>
+              <Xmark
+                v-if="selectedType === item.type"
+                class="w-3.5 h-3.5 text-wala-ink-muted shrink-0"
+                stroke-width="1.8"
+                aria-hidden="true"
+              />
+            </div>
+
+            <p
+              class="font-display text-lg font-bold text-wala-ink tabular-nums truncate"
+            >
+              {{ item.primaryText }}
+            </p>
+          </div>
+
+          <p class="text-xs text-wala-ink-muted tabular-nums truncate">
+            {{ item.secondaryText }}
+          </p>
+        </button>
       </div>
     </div>
-
-    <!-- Panel de métricas real -->
-    <div v-else class="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-4">
-      <!-- Card: Insumos -->
-      <div
-        class="metric-card border-l-4 bg-white rounded-xl shadow-sm border border-gray-100 p-3 md:p-4 hover:shadow-md transition-all duration-200 flex flex-col justify-between h-24 md:h-32 relative overflow-hidden group"
-      >
-        <div class="flex justify-between items-start gap-1">
-          <div class="min-w-0 flex-1">
-            <span
-              class="text-[10px] md:text-xs font-semibold text-gray-500 uppercase tracking-wider block truncate"
-              >Insumos</span
-            >
-            <h3
-              class="text-sm sm:text-base md:text-xl lg:text-2xl font-black text-gray-900 mt-0.5 md:mt-1 tabular-nums truncate"
-            >
-              S/ {{ formatValue(metrics.rawMaterial.value) }}
-            </h3>
-          </div>
-          <div
-            class="icon-wrapper flex-shrink-0 bg-amber-50 text-amber-600 border border-amber-100 p-1.5 md:p-2.5 rounded-lg md:rounded-xl group-hover:bg-amber-100/70 transition-colors duration-200"
-          >
-            <svg
-              class="w-3.5 h-3.5 md:w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-              />
-            </svg>
-          </div>
-        </div>
-        <div
-          class="flex justify-between items-center text-[9px] md:text-xs text-gray-500 pt-1.5 md:pt-2 border-t border-gray-50 mt-1 md:mt-0"
-        >
-          <span
-            class="font-medium text-amber-700 bg-amber-50/50 px-1 md:px-2 py-0.5 rounded border border-amber-100/50 truncate"
-            >{{ metrics.rawMaterial.count }} items</span
-          >
-        </div>
-      </div>
-
-      <!-- Card: Productos -->
-      <div
-        class="metric-card border-l-4 bg-white rounded-xl shadow-sm border border-gray-100 p-3 md:p-4 hover:shadow-md transition-all duration-200 flex flex-col justify-between h-24 md:h-32 relative overflow-hidden group"
-      >
-        <div class="flex justify-between items-start gap-1">
-          <div class="min-w-0 flex-1">
-            <span
-              class="text-[10px] md:text-xs font-semibold text-gray-500 uppercase tracking-wider block truncate"
-              >Productos</span
-            >
-            <h3
-              class="text-sm sm:text-base md:text-xl lg:text-2xl font-black text-gray-900 mt-0.5 md:mt-1 tabular-nums truncate"
-            >
-              S/ {{ formatValue(metrics.product.value) }}
-            </h3>
-          </div>
-          <div
-            class="icon-wrapper flex-shrink-0 bg-purple-50 text-purple-600 border border-purple-100 p-1.5 md:p-2.5 rounded-lg md:rounded-xl group-hover:bg-purple-100/70 transition-colors duration-200"
-          >
-            <svg
-              class="w-3.5 h-3.5 md:w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"
-              />
-            </svg>
-          </div>
-        </div>
-        <div
-          class="flex justify-between items-center text-[9px] md:text-xs text-gray-500 pt-1.5 md:pt-2 border-t border-gray-50 mt-1 md:mt-0"
-        >
-          <span
-            class="font-medium text-purple-700 bg-purple-50/50 px-1 md:px-2 py-0.5 rounded border border-purple-100/50 truncate"
-            >{{ metrics.product.count }} items</span
-          >
-        </div>
-      </div>
-
-      <!-- Card: Mercaderías -->
-      <div
-        class="metric-card border-l-4 border-emerald-500 bg-white rounded-xl shadow-sm border border-gray-100 p-3 md:p-4 hover:shadow-md transition-all duration-200 flex flex-col justify-between h-24 md:h-32 relative overflow-hidden group"
-      >
-        <div class="flex justify-between items-start gap-1">
-          <div class="min-w-0 flex-1">
-            <span
-              class="text-[10px] md:text-xs font-semibold text-gray-500 uppercase tracking-wider block truncate"
-              >Mercaderías</span
-            >
-            <h3
-              class="text-sm sm:text-base md:text-xl lg:text-2xl font-black text-gray-900 mt-0.5 md:mt-1 tabular-nums truncate"
-            >
-              S/ {{ formatValue(metrics.merch.value) }}
-            </h3>
-          </div>
-          <div
-            class="icon-wrapper flex-shrink-0 bg-emerald-50 text-emerald-600 border border-emerald-100 p-1.5 md:p-2.5 rounded-lg md:rounded-xl group-hover:bg-emerald-100/70 transition-colors duration-200"
-          >
-            <svg
-              class="w-3.5 h-3.5 md:w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-              />
-            </svg>
-          </div>
-        </div>
-        <div
-          class="flex justify-between items-center text-[9px] md:text-xs text-gray-500 pt-1.5 md:pt-2 border-t border-gray-50 mt-1 md:mt-0"
-        >
-          <span
-            class="font-medium text-emerald-700 bg-emerald-50/50 px-1 md:px-2 py-0.5 rounded border border-emerald-100/50 truncate"
-            >{{ metrics.merch.count }} items</span
-          >
-        </div>
-      </div>
-
-      <!-- Card: Servicios -->
-      <div
-        class="metric-card border-l-4 border-blue-500 bg-white rounded-xl shadow-sm border border-gray-100 p-3 md:p-4 hover:shadow-md transition-all duration-200 flex flex-col justify-between h-24 md:h-32 relative overflow-hidden group"
-      >
-        <div class="flex justify-between items-start gap-1">
-          <div class="min-w-0 flex-1">
-            <span
-              class="text-[10px] md:text-xs font-semibold text-gray-500 uppercase tracking-wider block truncate"
-              >Servicios</span
-            >
-            <h3
-              class="text-sm sm:text-base md:text-xl lg:text-2xl font-black text-gray-900 mt-0.5 md:mt-1 truncate"
-            >
-              {{ metrics.service.count }}
-            </h3>
-          </div>
-          <div
-            class="icon-wrapper flex-shrink-0 bg-blue-50 text-blue-600 border border-blue-100 p-1.5 md:p-2.5 rounded-lg md:rounded-xl group-hover:bg-blue-100/70 transition-colors duration-200"
-          >
-            <svg
-              class="w-3.5 h-3.5 md:w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-              />
-            </svg>
-          </div>
-        </div>
-        <div
-          class="flex justify-between items-center text-[9px] md:text-xs text-gray-500 pt-1.5 md:pt-2 border-t border-gray-50 mt-1 md:mt-0"
-        >
-          <span
-            class="font-medium text-blue-700 bg-blue-50/50 px-1 md:px-2 py-0.5 rounded border border-blue-100/50 truncate"
-            >Servicios registrados</span
-          >
-        </div>
-      </div>
-    </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
 import { computed } from "vue";
+import { Package, Xmark } from "@iconoir/vue";
+import AppSkeleton from "@/components/ui/AppSkeleton.vue";
 import { useInventoryStore } from "@/stores/inventoryStore";
+
+const props = defineProps({
+  selectedType: {
+    type: String,
+    default: null,
+  },
+});
+
+const emit = defineEmits(["update:selectedType"]);
 
 const inventoryStore = useInventoryStore();
 
 // Usamos el listado de productos de forma reactiva de la store
 const products = computed(() => inventoryStore.allItemsInInventory.value || []);
 const isLoading = computed(() => inventoryStore.isLoading.value);
+
+const toggleTypeFilter = (type) => {
+  emit("update:selectedType", props.selectedType === type ? null : type);
+};
 
 // Función de ayuda para calcular la valorización de stock de un producto de forma robusta
 const getProductValue = (product) => {
@@ -339,6 +235,55 @@ const metrics = computed(() => {
   };
 });
 
+const totalPhysicalValue = computed(
+  () =>
+    metrics.value.rawMaterial.value +
+    metrics.value.product.value +
+    metrics.value.merch.value,
+);
+
+const totalPhysicalItems = computed(
+  () =>
+    metrics.value.rawMaterial.count +
+    metrics.value.product.count +
+    metrics.value.merch.count,
+);
+
+const breakdownItems = computed(() => [
+  {
+    type: "MERCH",
+    label: "Mercaderías",
+    primaryText: `S/ ${formatValue(metrics.value.merch.value)}`,
+    secondaryText: `${metrics.value.merch.count} ${
+      metrics.value.merch.count === 1 ? "ítem" : "ítems"
+    }`,
+  },
+  {
+    type: "RAW_MATERIAL",
+    label: "Insumos",
+    primaryText: `S/ ${formatValue(metrics.value.rawMaterial.value)}`,
+    secondaryText: `${metrics.value.rawMaterial.count} ${
+      metrics.value.rawMaterial.count === 1 ? "ítem" : "ítems"
+    }`,
+  },
+  {
+    type: "PRODUCT",
+    label: "Productos",
+    primaryText: `S/ ${formatValue(metrics.value.product.value)}`,
+    secondaryText: `${metrics.value.product.count} ${
+      metrics.value.product.count === 1 ? "ítem" : "ítems"
+    }`,
+  },
+  {
+    type: "SERVICE",
+    label: "Servicios",
+    primaryText: `${metrics.value.service.count} ${
+      metrics.value.service.count === 1 ? "activo" : "activos"
+    }`,
+    secondaryText: "Sin stock físico",
+  },
+]);
+
 // Formatear precios
 function formatValue(value) {
   if (!value && value !== 0) return "0.00";
@@ -348,27 +293,3 @@ function formatValue(value) {
   });
 }
 </script>
-
-<style scoped>
-.metric-card {
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease,
-    border-color 0.2s ease;
-}
-
-.metric-card:hover {
-  transform: translateY(-2px);
-}
-
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Evitar desbordes de texto largos */
-.truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-</style>

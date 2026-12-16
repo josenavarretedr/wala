@@ -1,89 +1,63 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-6 wala-slide">
     <!-- Título -->
-    <div class="text-center space-y-2">
-      <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">
+    <div class="text-center space-y-1.5">
+      <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink">
         Método de Pago
       </h1>
-      <p class="text-sm text-gray-500 max-w-md mx-auto">
+      <p class="text-sm text-wala-ink-secondary max-w-md mx-auto">
         Selecciona cómo se financiará este gasto
       </p>
       <p
         v-if="totalAmount > 0"
-        class="text-lg font-semibold text-gray-700 mt-2"
+        class="text-base font-semibold text-wala-ink pt-1 tabular-nums"
       >
         Monto total:
-        <span class="text-red-600">S/ {{ totalAmount.toFixed(2) }}</span>
+        <span class="text-wala-out">S/ {{ totalAmount.toFixed(2) }}</span>
       </p>
     </div>
 
-    <!-- Opciones de método de pago -->
-    <div class="grid grid-cols-2 gap-4 max-w-2xl mx-auto">
+    <!-- Opciones de método de pago (Semántica unificada: Efectivo wala-in, Yape/Plin wala-system) -->
+    <div class="grid grid-cols-2 gap-3.5 max-w-lg mx-auto">
       <!-- Efectivo -->
       <button
+        type="button"
         @click="selectPaymentMethod('cash')"
         :disabled="!canSelectCash"
         :class="[
-          'p-6 rounded-xl transition-all duration-200 transform hover:scale-[1.02] flex flex-col items-center gap-4 shadow-sm hover:shadow-md w-full',
+          'p-5 rounded-xl transition-colors flex flex-col items-center gap-3 w-full wala-focus',
           selectedMethod === 'cash'
-            ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-green-500/25'
+            ? 'border-2 border-wala-in bg-wala-in-soft/60 text-wala-ink'
             : !canSelectCash
-            ? 'bg-gray-100 text-gray-400 cursor-not-allowed opacity-50 border border-gray-200'
-            : 'bg-white text-gray-600 hover:bg-green-50 hover:text-green-600 border border-gray-200',
+            ? 'bg-wala-muted/60 text-wala-ink-muted cursor-not-allowed opacity-60 border border-wala-divider'
+            : 'bg-wala-surface text-wala-ink-secondary hover:border-wala-in/50 hover:text-wala-ink border border-wala-divider',
         ]"
       >
-        <div class="p-3 rounded-full bg-white/20">
-          <svg
-            class="w-8 h-8"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"
-            />
-          </svg>
-        </div>
+        <Coins :class="['w-8 h-8', selectedMethod === 'cash' ? 'text-wala-in' : 'text-wala-in/80']" />
         <div class="text-center">
-          <span class="text-lg font-semibold block">Efectivo</span>
-          <span class="text-xs opacity-80 block">Disponible: S/ {{ cashBalance.toFixed(2) }}</span>
+          <span class="font-display text-base font-bold block text-wala-ink">Efectivo</span>
+          <span class="text-xs text-wala-ink-muted block tabular-nums">Disponible: S/ {{ cashBalance.toFixed(2) }}</span>
         </div>
       </button>
 
-      <!-- Banco -->
+      <!-- Yape / Plin (Banco) -->
       <button
+        type="button"
         @click="selectPaymentMethod('bank')"
         :disabled="!canSelectBank"
         :class="[
-          'p-6 rounded-xl transition-all duration-200 transform hover:scale-[1.02] flex flex-col items-center gap-4 shadow-sm hover:shadow-md w-full',
+          'p-5 rounded-xl transition-colors flex flex-col items-center gap-3 w-full wala-focus',
           selectedMethod === 'bank'
-            ? 'bg-gradient-to-r from-purple-500 to-purple-600 text-white shadow-purple-500/25'
+            ? 'border-2 border-wala-system bg-wala-system-soft/60 text-wala-ink'
             : !canSelectBank
-            ? 'bg-gray-100 text-gray-400 cursor-not-allowed opacity-50 border border-gray-200'
-            : 'bg-white text-gray-600 hover:bg-purple-50 hover:text-purple-600 border border-gray-200',
+            ? 'bg-wala-muted/60 text-wala-ink-muted cursor-not-allowed opacity-60 border border-wala-divider'
+            : 'bg-wala-surface text-wala-ink-secondary hover:border-wala-system/50 hover:text-wala-ink border border-wala-divider',
         ]"
       >
-        <div class="p-3 rounded-full bg-white/20">
-          <svg
-            class="w-8 h-8"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"
-            />
-          </svg>
-        </div>
+        <SmartphoneDevice :class="['w-8 h-8', selectedMethod === 'bank' ? 'text-wala-system' : 'text-wala-system/80']" />
         <div class="text-center">
-          <span class="text-lg font-semibold block">Banco</span>
-          <span class="text-xs opacity-80 block">Disponible: S/ {{ bankBalance.toFixed(2) }}</span>
+          <span class="font-display text-base font-bold block text-wala-ink">Yape / Plin</span>
+          <span class="text-xs text-wala-ink-muted block tabular-nums">Disponible: S/ {{ bankBalance.toFixed(2) }}</span>
         </div>
       </button>
     </div>
@@ -91,83 +65,88 @@
     <!-- Advertencia de saldo general insuficiente -->
     <div
       v-if="!hasAnyValidAccount"
-      class="max-w-md mx-auto bg-red-50 border border-red-200 rounded-xl p-4 text-center text-red-700"
+      class="max-w-md mx-auto bg-wala-out-soft border border-wala-out/30 rounded-xl p-4 text-center text-sm text-wala-out flex items-start gap-2.5"
     >
-      ⚠️ Fondos insuficientes en ambas cuentas (Efectivo: S/ {{ cashBalance.toFixed(2) }}, Banco: S/ {{ bankBalance.toFixed(2) }}) para realizar este pago.
+      <WarningTriangle class="w-5 h-5 shrink-0 mt-0.5" />
+      <span>
+        Fondos insuficientes en ambas cuentas (Efectivo: S/ {{ cashBalance.toFixed(2) }}, Yape/Plin: S/ {{ bankBalance.toFixed(2) }}) para realizar este pago.
+      </span>
     </div>
 
     <!-- Tipo de pago: Completo o Abono -->
     <div v-if="selectedMethod" class="max-w-lg mx-auto space-y-4">
-      <div class="bg-gray-50 p-4 rounded-lg">
-        <label class="block text-sm font-medium text-gray-700 mb-3">
+      <div class="bg-wala-paper sm:bg-transparent sm:border-0 sm:p-0 sm:pt-4 sm:border-t sm:border-wala-divider p-4 rounded-xl border border-wala-divider">
+        <label class="block text-sm font-semibold text-wala-ink mb-3">
           ¿Se pagó el monto completo de este gasto?
         </label>
 
-        <div class="space-y-3">
+        <div class="space-y-2.5">
           <!-- Pago Completo -->
           <button
+            type="button"
             @click="setPaymentType('complete')"
             :disabled="!canPayComplete"
             :class="[
-              'w-full p-4 rounded-lg border-2 transition-all flex items-center justify-between',
+              'w-full p-3.5 rounded-xl transition-colors flex items-center justify-between wala-focus',
               paymentType === 'complete'
-                ? 'border-green-500 bg-green-50'
+                ? 'border-2 border-wala-in bg-wala-in-soft/50'
                 : !canPayComplete
-                ? 'bg-gray-100 text-gray-400 cursor-not-allowed opacity-50 border-gray-200'
-                : 'border-gray-200 bg-white hover:border-gray-300',
+                ? 'bg-wala-muted/60 text-wala-ink-muted cursor-not-allowed opacity-60 border border-wala-divider'
+                : 'border border-wala-divider bg-wala-surface hover:border-wala-ink/30',
             ]"
           >
             <div class="flex items-center gap-3">
               <div
                 :class="[
-                  'w-5 h-5 rounded-full border-2 flex items-center justify-center',
-                  paymentType === 'complete' ? 'border-green-500' : 'border-gray-300',
+                  'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0',
+                  paymentType === 'complete' ? 'border-wala-in' : 'border-wala-divider',
                 ]"
               >
                 <div
                   v-if="paymentType === 'complete'"
-                  class="w-3 h-3 rounded-full bg-green-500"
+                  class="w-2.5 h-2.5 rounded-full bg-wala-in"
                 ></div>
               </div>
               <div class="text-left">
-                <div class="font-medium text-gray-800">Pago Completo</div>
-                <div class="text-xs text-gray-500">
+                <div class="font-semibold text-sm text-wala-ink">Pago Completo</div>
+                <div class="text-xs text-wala-ink-muted">
                   Se paga el total ahora
                 </div>
               </div>
             </div>
-            <span class="text-lg font-semibold text-green-600"
+            <span class="text-base font-bold text-wala-in tabular-nums"
               >S/ {{ totalAmount.toFixed(2) }}</span
             >
           </button>
 
           <!-- Abono / Pago Parcial -->
           <button
+            type="button"
             @click="setPaymentType('partial')"
             :class="[
-              'w-full p-4 rounded-lg border-2 transition-all flex items-center justify-between',
+              'w-full p-3.5 rounded-xl transition-colors flex items-center justify-between wala-focus',
               paymentType === 'partial'
-                ? 'border-orange-500 bg-orange-50'
-                : 'border-gray-200 bg-white hover:border-gray-300',
+                ? 'border-2 border-wala-primary bg-wala-primary-soft/50'
+                : 'border border-wala-divider bg-wala-surface hover:border-wala-ink/30',
             ]"
           >
             <div class="flex items-center gap-3">
               <div
                 :class="[
-                  'w-5 h-5 rounded-full border-2 flex items-center justify-center',
-                  paymentType === 'partial' ? 'border-orange-500' : 'border-gray-300',
+                  'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0',
+                  paymentType === 'partial' ? 'border-wala-primary' : 'border-wala-divider',
                 ]"
               >
                 <div
                   v-if="paymentType === 'partial'"
-                  class="w-3 h-3 rounded-full bg-orange-500"
+                  class="w-2.5 h-2.5 rounded-full bg-wala-primary"
                 ></div>
               </div>
               <div class="text-left">
-                <div class="font-medium text-gray-800">
+                <div class="font-semibold text-sm text-wala-ink">
                   Abono / Pago Parcial (A Crédito)
                 </div>
-                <div class="text-xs text-gray-500">
+                <div class="text-xs text-wala-ink-muted">
                   Se hace un abono inicial y el resto a cuenta por pagar
                 </div>
               </div>
@@ -176,31 +155,32 @@
 
           <!-- Crédito Total -->
           <button
+            type="button"
             @click="setPaymentType('credit')"
             :class="[
-              'w-full p-4 rounded-lg border-2 transition-all flex items-center justify-between',
+              'w-full p-3.5 rounded-xl transition-colors flex items-center justify-between wala-focus',
               paymentType === 'credit'
-                ? 'border-red-500 bg-red-50'
-                : 'border-gray-200 bg-white hover:border-gray-300',
+                ? 'border-2 border-wala-out bg-wala-out-soft/50'
+                : 'border border-wala-divider bg-wala-surface hover:border-wala-ink/30',
             ]"
           >
             <div class="flex items-center gap-3">
               <div
                 :class="[
-                  'w-5 h-5 rounded-full border-2 flex items-center justify-center',
-                  paymentType === 'credit' ? 'border-red-500' : 'border-gray-300',
+                  'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0',
+                  paymentType === 'credit' ? 'border-wala-out' : 'border-wala-divider',
                 ]"
               >
                 <div
                   v-if="paymentType === 'credit'"
-                  class="w-3 h-3 rounded-full bg-red-500"
+                  class="w-2.5 h-2.5 rounded-full bg-wala-out"
                 ></div>
               </div>
               <div class="text-left">
-                <div class="font-medium text-gray-800">
+                <div class="font-semibold text-sm text-wala-ink">
                   Crédito Total
                 </div>
-                <div class="text-xs text-gray-500">
+                <div class="text-xs text-wala-ink-muted">
                   Se compra a crédito sin realizar abono inicial (100% por pagar)
                 </div>
               </div>
@@ -212,14 +192,14 @@
       <!-- Input de monto parcial -->
       <div
         v-if="paymentType === 'partial'"
-        class="bg-orange-50 p-4 rounded-lg space-y-3"
+        class="bg-wala-surface sm:bg-wala-paper border border-wala-divider p-4 rounded-xl space-y-3"
       >
-        <label class="block text-sm font-medium text-gray-700">
+        <label class="block text-sm font-medium text-wala-ink">
           Monto del abono inicial
         </label>
         <div class="relative">
           <span
-            class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500"
+            class="absolute left-3.5 top-1/2 -translate-y-1/2 text-wala-ink-muted font-semibold"
             >S/</span
           >
           <input
@@ -228,29 +208,29 @@
             step="0.01"
             min="0"
             :max="totalAmount"
-            class="w-full pl-10 pr-4 py-3 rounded-lg border-2 border-orange-200 focus:border-orange-500 focus:outline-none text-lg font-semibold"
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-wala-divider bg-wala-surface focus:border-wala-primary wala-focus text-base sm:text-lg font-semibold text-wala-ink tabular-nums transition-colors"
             placeholder="0.00"
             @input="handlePartialAmountInput"
           />
         </div>
 
         <!-- Validación y cálculo de saldo -->
-        <div class="space-y-2 text-sm">
-          <div class="flex justify-between text-gray-600">
+        <div class="space-y-2 text-sm tabular-nums pt-1">
+          <div class="flex justify-between text-wala-ink-secondary">
             <span>Total del gasto:</span>
-            <span class="font-medium">S/ {{ totalAmount.toFixed(2) }}</span>
+            <span class="font-medium text-wala-ink">S/ {{ totalAmount.toFixed(2) }}</span>
           </div>
-          <div class="flex justify-between text-gray-600">
+          <div class="flex justify-between text-wala-ink-secondary">
             <span>Abono inicial:</span>
-            <span class="font-medium text-orange-600"
+            <span class="font-semibold text-wala-primary"
               >S/ {{ (partialAmount || 0).toFixed(2) }}</span
             >
           </div>
           <div
-            class="flex justify-between text-gray-800 font-semibold border-t border-gray-300 pt-2"
+            class="flex justify-between text-wala-ink font-semibold border-t border-wala-divider pt-2"
           >
             <span>Por pagar (Deuda):</span>
-            <span class="text-red-600">
+            <span class="text-wala-out">
               S/ {{ balance.toFixed(2) }}
             </span>
           </div>
@@ -260,42 +240,30 @@
       <!-- Resumen de crédito total -->
       <div
         v-if="paymentType === 'credit'"
-        class="bg-red-50 p-4 rounded-lg space-y-3 text-sm border border-red-100"
+        class="bg-wala-out-soft/40 p-4 rounded-xl space-y-2.5 text-sm border border-wala-out/25 tabular-nums"
       >
-        <div class="flex justify-between text-gray-600">
+        <div class="flex justify-between text-wala-ink-secondary">
           <span>Total del gasto:</span>
-          <span class="font-medium">S/ {{ totalAmount.toFixed(2) }}</span>
+          <span class="font-medium text-wala-ink">S/ {{ totalAmount.toFixed(2) }}</span>
         </div>
-        <div class="flex justify-between text-gray-600">
+        <div class="flex justify-between text-wala-ink-secondary">
           <span>Abono inicial:</span>
-          <span class="font-medium text-red-600">S/ 0.00 (Crédito Total)</span>
+          <span class="font-medium text-wala-out">S/ 0.00 (Crédito Total)</span>
         </div>
         <div
-          class="flex justify-between text-gray-800 font-semibold border-t border-red-200 pt-2"
+          class="flex justify-between text-wala-ink font-semibold border-t border-wala-out/20 pt-2"
         >
           <span>Por pagar (Deuda):</span>
-          <span class="text-red-600">S/ {{ totalAmount.toFixed(2) }}</span>
+          <span class="text-wala-out">S/ {{ totalAmount.toFixed(2) }}</span>
         </div>
       </div>
 
       <!-- Error de validación -->
       <div
         v-if="validationError"
-        class="text-sm text-red-600 flex items-center gap-2"
+        class="text-sm text-wala-out flex items-center gap-2"
       >
-        <svg
-          class="w-5 h-5"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-          />
-        </svg>
+        <WarningCircle class="w-4 h-4 shrink-0" />
         <span>{{ validationError }}</span>
       </div>
     </div>
@@ -303,19 +271,9 @@
     <!-- Indicador de selección -->
     <div v-if="selectedMethod && paymentType" class="text-center">
       <div
-        class="inline-flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-full text-sm text-gray-600"
+        class="inline-flex items-center gap-2 px-4 py-2 bg-wala-muted rounded-full text-xs font-medium text-wala-ink-secondary"
       >
-        <svg
-          class="w-4 h-4 text-green-500"
-          fill="currentColor"
-          viewBox="0 0 20 20"
-        >
-          <path
-            fill-rule="evenodd"
-            d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-            clip-rule="evenodd"
-          />
-        </svg>
+        <Check class="w-4 h-4 text-wala-in" />
         <span>
           {{ paymentType === "complete" ? "Pago completo" : (paymentType === "credit" ? "Crédito total" : "Abono parcial") }}
           por
@@ -328,6 +286,7 @@
 
 <script setup>
 import { ref, computed, watch, onMounted } from "vue";
+import { Coins, SmartphoneDevice, WarningTriangle, WarningCircle, Check } from "@iconoir/vue";
 import { useTransactionStore } from "@/stores/transaction/transactionStore";
 import { useAddStockFlowStore } from "@/stores/Inventory/AddStockFlow";
 import { useAccountsBalanceStore } from "@/stores/AccountsBalanceApp/accountsBalanceStore";

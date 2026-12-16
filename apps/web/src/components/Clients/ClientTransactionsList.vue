@@ -1,296 +1,227 @@
 <template>
-  <div class="space-y-4">
+  <div>
     <!-- Estado de carga -->
-    <div v-if="loading" class="flex flex-col items-center justify-center py-12">
-      <SpinnerIcon size="lg" />
-      <p class="text-sm text-gray-500 mt-3">Cargando transacciones...</p>
+    <div
+      v-if="loading"
+      class="bg-wala-surface border border-wala-divider rounded-xl p-4 sm:p-5"
+    >
+      <AppSkeleton variant="rows" :rows="4" />
     </div>
 
     <!-- Estado vacío -->
     <div
       v-else-if="transactions.length === 0"
-      class="flex flex-col items-center justify-center py-12 text-center"
+      class="bg-wala-surface border border-wala-divider rounded-xl p-8 sm:p-10 text-center max-w-md mx-auto"
     >
-      <div
-        class="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mb-4"
+      <svg
+        class="w-16 h-16 mx-auto text-wala-ink-muted mb-4"
+        style="mix-blend-mode: multiply;"
+        viewBox="0 0 64 64"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
       >
-        <svg
-          class="w-8 h-8 text-gray-400"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-          />
-        </svg>
-      </div>
-      <h3 class="text-lg font-semibold text-gray-800 mb-1">
+        <path d="M16 10h32v44l-6-4-6 4-4-4-4 4-6-4-6 4V10Z" />
+        <path d="M22 24h20" />
+        <path d="M22 33h20" />
+        <path d="M22 42h12" />
+      </svg>
+      <h3 class="font-display font-bold text-wala-ink text-lg">
         Sin transacciones
       </h3>
-      <p class="text-sm text-gray-500">
-        Este cliente aún no ha realizado ninguna compra
+      <p class="text-sm text-wala-ink-secondary mt-1.5">
+        Este cliente aún no ha realizado ninguna compra.
       </p>
     </div>
 
-    <!-- Lista de transacciones -->
-    <div v-else class="space-y-3">
+    <!-- Libro abierto de transacciones en 1 sola tarjeta plana -->
+    <section
+      v-else
+      aria-label="Historial de transacciones del cliente"
+      class="bg-wala-surface border border-wala-divider rounded-xl divide-y divide-wala-divider overflow-hidden"
+    >
       <div
         v-for="transaction in transactions"
         :key="transaction.uuid"
-        class="bg-white rounded-xl shadow-sm border border-gray-100 p-3 sm:p-4 transition-all duration-200 hover:shadow-md hover:border-gray-200"
+        class="p-4 sm:p-5 space-y-2.5 hover:bg-wala-paper/40 transition-colors"
       >
-        <!-- Header con badges y monto -->
-        <div class="flex items-start justify-between gap-3 mb-3">
-          <!-- Lado izquierdo: Badges -->
+        <!-- Línea superior: badges + monto visible a la derecha -->
+        <div class="flex items-start justify-between gap-3">
           <div class="flex items-center gap-2 flex-wrap flex-1 min-w-0">
-            <!-- Badge de tipo de transacción -->
-            <div
+            <!-- Tipo -->
+            <span
               :class="[
-                'inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium shrink-0',
-                getTransactionTypeClass(transaction.type),
+                'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0',
+                getTransactionTypeClass(transaction.type)
               ]"
             >
-              <svg
-                class="w-3 h-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  :d="getTransactionTypeIcon(transaction.type)"
-                />
-              </svg>
-              <span class="hidden sm:inline">{{
-                getTransactionTypeLabel(transaction.type)
-              }}</span>
-            </div>
+              <span>{{ getTransactionTypeLabel(transaction.type) }}</span>
+            </span>
 
-            <!-- Badge de estado de pago -->
-            <div
-              v-if="transaction.paymentStatus"
+            <!-- Estado de pago -->
+            <span
+              v-if="resolvePaymentStatus(transaction)"
               :class="[
-                'inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium shrink-0',
-                getPaymentStatusClass(transaction.paymentStatus),
+                'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0',
+                getPaymentStatusClass(resolvePaymentStatus(transaction))
               ]"
             >
-              <svg
-                class="w-3 h-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  :d="getPaymentStatusIcon(transaction.paymentStatus)"
-                />
-              </svg>
-              <span class="hidden sm:inline">{{
-                getPaymentStatusLabel(transaction.paymentStatus)
-              }}</span>
-            </div>
+              <span>{{ getPaymentStatusLabel(resolvePaymentStatus(transaction)) }}</span>
+            </span>
 
-            <!-- Badge de método de pago -->
-            <div
+            <!-- Medio de pago -->
+            <span
               v-if="transaction.account"
               :class="[
-                'inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium shrink-0',
+                'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium shrink-0',
                 transaction.account === 'cash'
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-purple-50 text-purple-700 border border-purple-200',
+                  ? 'bg-wala-in-soft text-wala-in'
+                  : 'bg-wala-system-soft text-wala-system'
               ]"
             >
-              <svg
-                class="w-3 h-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  :d="
-                    transaction.account === 'cash'
-                      ? 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
-                      : 'M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z'
-                  "
-                />
-              </svg>
-              <span class="hidden sm:inline">{{
-                transaction.account === "cash" ? "Efectivo" : "Digital"
-              }}</span>
-            </div>
+              <Cash v-if="transaction.account === 'cash'" class="w-3.5 h-3.5 shrink-0" />
+              <SmartphoneDevice v-else class="w-3.5 h-3.5 shrink-0" />
+              <span>{{ transaction.account === "cash" ? "Efectivo" : "Yape / Plin" }}</span>
+            </span>
           </div>
 
-          <!-- Lado derecho: Monto y botón -->
+          <!-- Importe total siempre visible + detalle -->
           <div class="flex items-center gap-2 shrink-0">
-            <!-- Monto -->
-            <!-- <div class="text-right">
+            <div class="text-right">
               <div
-                class="text-base sm:text-lg font-bold text-blue-600 tabular-nums"
+                :class="[
+                  'font-display text-base sm:text-lg font-bold tabular-nums',
+                  resolvePaymentStatus(transaction) === 'refunded'
+                    ? 'text-wala-ink-muted line-through'
+                    : 'text-wala-ink'
+                ]"
               >
-                S/ {{ getTransactionTotal(transaction).toFixed(2) }}
+                S/ {{ formatAmount(getTransactionTotal(transaction)) }}
               </div>
               <div
-                v-if="hasPaymentInfo(transaction) && transaction.totalPaid > 0"
-                class="text-xs text-gray-500"
+                v-if="
+                  resolvePaymentStatus(transaction) !== 'refunded' &&
+                  hasPaymentInfo(transaction) &&
+                  (transaction.balance || 0) > 0 &&
+                  (transaction.totalPaid || 0) > 0
+                "
+                class="font-mono text-xs text-wala-in tabular-nums"
               >
-                Pagado: S/ {{ transaction.totalPaid.toFixed(2) }}
+                Pagado: S/ {{ formatAmount(transaction.totalPaid) }}
               </div>
-            </div> -->
+            </div>
 
-            <!-- Botón de detalles -->
             <router-link
-              :to="{
-                name: 'DetailsRecords',
-                params: { registerId: transaction.uuid },
-              }"
-              class="p-1 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors duration-200"
+              :to="{ name: 'DetailsRecords', params: { registerId: transaction.uuid } }"
+              aria-label="Ver detalles de transacción"
               title="Ver detalles"
+              class="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] -mr-2 rounded-lg text-wala-ink-muted hover:text-wala-ink hover:bg-wala-muted inline-flex items-center justify-center transition-colors wala-focus"
             >
-              <svg
-                class="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
+              <InfoCircle class="w-4 h-4" />
             </router-link>
           </div>
         </div>
 
         <!-- Fecha -->
-        <div class="flex items-center gap-1.5 text-xs text-gray-500 mb-3">
-          <svg
-            class="w-3 h-3 shrink-0"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-          </svg>
-          <span class="truncate">{{ formatDate(transaction.createdAt) }}</span>
+        <div class="flex items-center gap-1.5 font-mono text-xs text-wala-ink-muted">
+          <Clock class="w-3.5 h-3.5 shrink-0" />
+          <span>{{ formatDate(transaction.createdAt) }}</span>
         </div>
 
-        <!-- Descripción (si existe) -->
+        <!-- Descripción -->
         <p
           v-if="transaction.description"
-          class="text-sm text-gray-600 mb-3 line-clamp-2"
+          class="text-sm text-wala-ink-secondary line-clamp-2"
         >
           {{ transaction.description }}
         </p>
 
-        <!-- Montos detallados (solo si hay info de pagos) -->
+        <!-- Desglose si tiene saldo pendiente -->
         <div
-          v-if="hasPaymentInfo(transaction)"
-          class="bg-gray-50 rounded-lg p-3 mb-3"
+          v-if="
+            resolvePaymentStatus(transaction) !== 'refunded' &&
+            hasPaymentInfo(transaction) &&
+            (transaction.balance || 0) > 0
+          "
+          class="grid grid-cols-3 divide-x divide-wala-divider border-t border-wala-divider pt-2.5"
         >
-          <div class="grid grid-cols-3 gap-3 text-center">
-            <div>
-              <div class="text-xs text-gray-500 mb-1">Total</div>
-              <div class="text-sm font-bold text-gray-900 tabular-nums">
-                S/ {{ getTransactionTotal(transaction).toFixed(2) }}
-              </div>
+          <div class="pr-2">
+            <div class="text-xs text-wala-ink-muted">Total</div>
+            <div class="font-mono text-sm font-semibold text-wala-ink tabular-nums mt-0.5">
+              S/ {{ formatAmount(getTransactionTotal(transaction)) }}
             </div>
-            <div>
-              <div class="text-xs text-gray-500 mb-1">Pagado</div>
-              <div class="text-sm font-bold text-green-600 tabular-nums">
-                S/ {{ (transaction.totalPaid || 0).toFixed(2) }}
-              </div>
+          </div>
+          <div class="px-2">
+            <div class="text-xs text-wala-ink-muted">Pagado</div>
+            <div class="font-mono text-sm font-semibold text-wala-in tabular-nums mt-0.5">
+              S/ {{ formatAmount(transaction.totalPaid || 0) }}
             </div>
-            <div>
-              <div class="text-xs text-gray-500 mb-1">Pendiente</div>
-              <div class="text-sm font-bold text-red-600 tabular-nums">
-                S/ {{ (transaction.balance || 0).toFixed(2) }}
-              </div>
+          </div>
+          <div class="pl-2 text-right">
+            <div class="text-xs text-wala-ink-muted">Pendiente</div>
+            <div class="font-display text-sm font-bold text-wala-out tabular-nums mt-0.5">
+              S/ {{ formatAmount(transaction.balance || 0) }}
             </div>
           </div>
         </div>
 
-        <!-- Productos (si existen) -->
+        <!-- Productos (líneas abiertas sin sub-tarjetas) -->
         <div
           v-if="transaction.items && transaction.items.length > 0"
-          class="pt-3 border-t border-gray-100"
+          class="pt-2.5 border-t border-wala-divider space-y-1.5"
         >
-          <div class="flex items-center gap-1.5 text-xs text-gray-700 mb-2">
-            <svg
-              class="w-3.5 h-3.5 shrink-0"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-              />
-            </svg>
-            <span class="font-medium">
-              {{ transaction.items.length }} producto{{
-                transaction.items.length !== 1 ? "s" : ""
-              }}
+          <div class="flex items-center gap-1.5 text-xs font-display font-bold uppercase tracking-wider text-wala-ink-muted">
+            <Package class="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {{ transaction.items.length }}
+              {{ transaction.items.length === 1 ? "producto" : "productos" }}
             </span>
           </div>
 
-          <div class="space-y-2">
+          <div class="divide-y divide-wala-divider">
             <div
               v-for="(item, index) in transaction.items.slice(0, 3)"
               :key="index"
-              class="bg-white rounded-lg p-2 border border-gray-100"
+              class="py-1.5 flex items-center justify-between gap-2 text-xs sm:text-sm"
             >
-              <div class="flex justify-between items-start gap-2">
-                <div class="flex-1 min-w-0">
-                  <div class="text-sm font-medium text-gray-900 truncate">
-                    {{ item.name || item.description || "Sin nombre" }}
-                  </div>
-                  <div class="text-xs text-gray-500">
-                    {{ item.quantity || 1 }} × S/
-                    {{ (item.price || 0).toFixed(2) }}
-                  </div>
-                </div>
-                <div class="text-sm font-semibold text-gray-900 tabular-nums">
-                  S/
-                  {{ ((item.quantity || 1) * (item.price || 0)).toFixed(2) }}
-                </div>
+              <div class="min-w-0 flex-1">
+                <span class="font-medium text-wala-ink truncate block">
+                  {{ item.name || item.description || "Sin nombre" }}
+                </span>
+                <span class="font-mono text-xs text-wala-ink-muted tabular-nums">
+                  {{ item.quantity || 1 }} × S/ {{ formatAmount(item.price || 0) }}
+                </span>
               </div>
+              <span class="font-mono font-semibold text-wala-ink tabular-nums shrink-0">
+                S/ {{ formatAmount((item.quantity || 1) * (item.price || 0)) }}
+              </span>
             </div>
-
-            <p
-              v-if="transaction.items.length > 3"
-              class="text-xs text-gray-500 text-center italic"
-            >
-              +{{ transaction.items.length - 3 }} producto(s) más
-            </p>
           </div>
+
+          <p
+            v-if="transaction.items.length > 3"
+            class="text-xs text-wala-ink-muted font-mono tabular-nums"
+          >
+            +{{ transaction.items.length - 3 }} producto(s) más
+          </p>
         </div>
       </div>
-    </div>
+    </section>
   </div>
 </template>
 
 <script setup>
-import SpinnerIcon from "@/components/ui/SpinnerIcon.vue";
+import {
+  Cash,
+  Clock,
+  InfoCircle,
+  Package,
+  SmartphoneDevice,
+} from "@iconoir/vue";
+import AppSkeleton from "@/components/ui/AppSkeleton.vue";
 
 defineProps({
   transactions: {
@@ -303,11 +234,22 @@ defineProps({
   },
 });
 
+function formatAmount(value) {
+  return Number(value || 0).toLocaleString("es-PE", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
 function formatDate(timestamp) {
   if (!timestamp) return "-";
-  const date = timestamp.seconds
-    ? new Date(timestamp.seconds * 1000)
-    : new Date(timestamp);
+  const date = timestamp.toDate
+    ? timestamp.toDate()
+    : timestamp.seconds
+      ? new Date(timestamp.seconds * 1000)
+      : new Date(timestamp);
+
+  if (Number.isNaN(date.getTime())) return "-";
 
   return date.toLocaleString("es-PE", {
     weekday: "short",
@@ -320,16 +262,21 @@ function formatDate(timestamp) {
 }
 
 function getTransactionTotal(transaction) {
-  return transaction.total || transaction.amount || 0;
+  return Number(transaction.total || transaction.amount || 0);
+}
+
+function resolvePaymentStatus(transaction) {
+  if (transaction.status === "refunded" || transaction.paymentStatus === "refunded") {
+    return "refunded";
+  }
+  return transaction.paymentStatus || null;
 }
 
 function hasPaymentInfo(transaction) {
+  const status = resolvePaymentStatus(transaction);
   return (
-    transaction.paymentStatus &&
-    (transaction.paymentStatus === "partial" ||
-      transaction.paymentStatus === "pending" ||
-      transaction.paymentStatus === "paid" ||
-      transaction.paymentStatus === "completed")
+    status &&
+    ["partial", "pending", "paid", "completed"].includes(status)
   );
 }
 
@@ -348,32 +295,15 @@ function getTransactionTypeLabel(type) {
 
 function getTransactionTypeClass(type) {
   const classes = {
-    SALE: "bg-blue-50 text-blue-700 border border-blue-200",
-    income: "bg-blue-50 text-blue-700 border border-blue-200",
-    PURCHASE: "bg-purple-50 text-purple-700 border border-purple-200",
-    EXPENSE: "bg-red-50 text-red-700 border border-red-200",
-    expense: "bg-red-50 text-red-700 border border-red-200",
-    INCOME: "bg-green-50 text-green-700 border border-green-200",
-    TRANSFER: "bg-gray-50 text-gray-700 border border-gray-200",
+    SALE: "bg-wala-in-soft text-wala-in",
+    income: "bg-wala-in-soft text-wala-in",
+    INCOME: "bg-wala-in-soft text-wala-in",
+    PURCHASE: "bg-wala-system-soft text-wala-system",
+    TRANSFER: "bg-wala-system-soft text-wala-system",
+    EXPENSE: "bg-wala-out-soft text-wala-out",
+    expense: "bg-wala-out-soft text-wala-out",
   };
-  return classes[type] || "bg-blue-50 text-blue-700 border border-blue-200";
-}
-
-function getTransactionTypeIcon(type) {
-  const icons = {
-    SALE: "M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z",
-    income:
-      "M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z",
-    PURCHASE: "M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z",
-    EXPENSE:
-      "M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z",
-    expense:
-      "M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z",
-    INCOME:
-      "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
-    TRANSFER: "M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4",
-  };
-  return icons[type] || icons.SALE;
+  return classes[type] || "bg-wala-in-soft text-wala-in";
 }
 
 function getPaymentStatusLabel(status) {
@@ -383,64 +313,30 @@ function getPaymentStatusLabel(status) {
     partial: "Parcial",
     pending: "Pendiente",
     refunded: "Devuelta",
+    written_off: "Castigado",
   };
   return statuses[status] || status;
 }
 
 function getPaymentStatusClass(status) {
   const classes = {
-    paid: "bg-green-50 text-green-700 border border-green-200",
-    completed: "bg-green-50 text-green-700 border border-green-200",
-    partial: "bg-amber-50 text-amber-700 border border-amber-200",
-    pending: "bg-red-50 text-red-700 border border-red-200",
-    refunded: "bg-rose-100 text-rose-700 border border-rose-200",
+    paid: "bg-wala-in-soft text-wala-in",
+    completed: "bg-wala-in-soft text-wala-in",
+    partial: "bg-wala-highlight text-wala-ink",
+    pending: "bg-wala-out-soft text-wala-out",
+    refunded: "bg-wala-muted text-wala-ink-muted",
+    written_off: "bg-wala-out-soft text-wala-out",
   };
-  return classes[status] || "bg-red-50 text-red-700 border border-red-200";
-}
-
-function getPaymentStatusIcon(status) {
-  const icons = {
-    paid: "M5 13l4 4L19 7",
-    completed: "M5 13l4 4L19 7",
-    partial:
-      "M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z",
-    pending: "M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
-    refunded: "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6",
-  };
-  return icons[status] || icons.pending;
+  return classes[status] || "bg-wala-muted text-wala-ink-muted";
 }
 </script>
 
 <style scoped>
-/* Truncate text para descripciones largas */
 .line-clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-
-/* Números tabulares para mejor alineación */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-}
-
-/* Transiciones suaves */
-.transition-all {
-  transition-property: all;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Estabilidad de layout */
-.shrink-0 {
-  flex-shrink: 0;
-}
-
-.truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 </style>

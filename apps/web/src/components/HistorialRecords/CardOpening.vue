@@ -1,51 +1,56 @@
 <template>
-  <div
-    class="bg-white rounded-xl shadow-sm border border-gray-100 p-3 sm:p-4 transition-all duration-200 hover:shadow-md hover:border-gray-200"
-  >
+  <div :class="containerClass">
     <!-- Header con información principal -->
-    <div class="flex items-center justify-between gap-3 mb-3">
+    <div class="flex items-center justify-between gap-3 mb-1.5">
       <!-- Lado izquierdo: Badge y título -->
-      <div class="flex items-center gap-2 flex-1 min-w-0">
-        <!-- Badge de apertura -->
-        <div
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium shrink-0 bg-green-50 text-green-700 border border-green-200"
+      <div class="flex items-center gap-2 flex-wrap flex-1 min-w-0">
+        <span
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-semibold shrink-0 bg-wala-muted text-wala-ink-secondary"
         >
-          <SafeOpen class="w-3 h-3" />
+          <SafeOpen class="w-3.5 h-3.5" />
           <span class="hidden sm:inline">Apertura</span>
-        </div>
+        </span>
 
-        <!-- Total inicial -->
-        <div class="text-sm text-gray-600 hidden sm:block">
+        <div class="text-xs sm:text-sm text-wala-ink-secondary truncate">
           Total inicial:
-          <span class="font-semibold text-gray-800"
+          <span class="font-display font-bold text-wala-ink tabular-nums"
             >S/ {{ formatAmount(totalInitial) }}</span
           >
         </div>
+
+        <span
+          v-if="hasDifferences"
+          class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-wala-highlight text-wala-ink shrink-0"
+        >
+          Con diferencia
+        </span>
       </div>
 
       <!-- Lado derecho: Botón de detalles y expansión -->
-      <div class="flex items-center gap-2 shrink-0">
-        <!-- Botón de detalles -->
+      <div class="flex items-center gap-1 shrink-0">
         <router-link
           :to="{
             name: 'DetailsRecords',
             params: { registerId: record.uuid },
           }"
-          class="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded-md transition-colors duration-200"
+          class="min-w-[44px] min-h-[44px] -my-2 inline-flex items-center justify-center text-wala-ink-muted hover:text-wala-ink rounded-lg transition-colors wala-focus"
           title="Ver detalles"
+          aria-label="Ver detalles de la apertura"
         >
           <InfoCircle class="w-4 h-4" />
         </router-link>
 
-        <!-- Botón de expansión -->
         <button
+          type="button"
           @click="toggleOpen"
-          class="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded-md transition-colors duration-200"
-          title="Ver detalles"
+          class="min-w-[44px] min-h-[44px] -my-2 -mr-2 inline-flex items-center justify-center text-wala-ink-muted hover:text-wala-ink rounded-lg transition-colors wala-focus"
+          title="Expandir apertura"
+          :aria-expanded="isOpen"
+          aria-label="Expandir detalle de apertura"
         >
           <ArrowDown
             :class="[
-              'w-4 h-4 transform transition-transform duration-300',
+              'w-4 h-4 transform transition-transform duration-200',
               isOpen ? 'rotate-180' : 'rotate-0',
             ]"
           />
@@ -54,64 +59,48 @@
     </div>
 
     <!-- Fecha -->
-    <div class="flex items-center gap-1.5 text-xs text-gray-500 mb-3">
-      <svg
-        class="w-3 h-3 shrink-0"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-        />
-      </svg>
+    <div class="flex items-center gap-1.5 text-xs text-wala-ink-muted">
+      <Clock class="w-3.5 h-3.5 shrink-0" />
       <span class="truncate">{{ formatedDate(record.createdAt) }}</span>
     </div>
 
-    <!-- Contenido expandible -->
-    <Transition name="fade-scale">
-      <div v-if="isOpen" class="pt-2 border-t border-gray-100 space-y-3">
-        <!-- Resumen en móvil -->
-        <div class="sm:hidden">
-          <div class="text-sm text-gray-600 mb-2">
-            Total inicial:
-            <span class="font-semibold text-gray-800"
-              >S/ {{ formatAmount(totalInitial) }}</span
-            >
-          </div>
+    <!-- Contenido expandible (divide-x plano) -->
+    <div
+      v-if="isOpen"
+      class="mt-3 pt-3 border-t border-wala-divider grid grid-cols-2 divide-x divide-wala-divider wala-slide"
+    >
+      <div class="pr-3">
+        <div class="flex items-center gap-1 mb-0.5">
+          <Coins class="w-3.5 h-3.5 text-wala-in" />
+          <p class="text-xs text-wala-ink-muted">Efectivo inicial</p>
         </div>
-
-        <!-- Grid de balances -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <!-- Efectivo -->
-          <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3">
-            <div class="flex items-center gap-1 mb-1">
-              <Coins class="w-3 h-3 text-emerald-600" />
-              <p class="text-xs font-medium text-emerald-800">
-                Efectivo inicial
-              </p>
-            </div>
-            <p class="text-lg font-bold text-emerald-700 tabular-nums">
-              S/ {{ formatAmount(record.realCashBalance || 0) }}
-            </p>
-          </div>
-
-          <!-- Banco/Digital -->
-          <div class="bg-purple-50 border border-purple-200 rounded-lg p-3">
-            <div class="flex items-center gap-1 mb-1">
-              <SmartphoneDevice class="w-3 h-3 text-purple-600" />
-              <p class="text-xs font-medium text-purple-800">Digital inicial</p>
-            </div>
-            <p class="text-lg font-bold text-purple-700 tabular-nums">
-              S/ {{ formatAmount(record.realBankBalance || 0) }}
-            </p>
-          </div>
-        </div>
+        <p class="font-display text-base font-bold text-wala-in tabular-nums">
+          S/ {{ formatAmount(record.realCashBalance || 0) }}
+        </p>
+        <p
+          v-if="hasCashDifference"
+          :class="['text-xs mt-1 tabular-nums', cashDifferenceClass]"
+        >
+          {{ cashDifferenceText }}
+        </p>
       </div>
-    </Transition>
+
+      <div class="pl-3">
+        <div class="flex items-center gap-1 mb-0.5">
+          <SmartphoneDevice class="w-3.5 h-3.5 text-wala-system" />
+          <p class="text-xs text-wala-ink-muted">Yape / Plin inicial</p>
+        </div>
+        <p class="font-display text-base font-bold text-wala-system tabular-nums">
+          S/ {{ formatAmount(record.realBankBalance || 0) }}
+        </p>
+        <p
+          v-if="hasBankDifference"
+          :class="['text-xs mt-1 tabular-nums', bankDifferenceClass]"
+        >
+          {{ bankDifferenceText }}
+        </p>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -123,6 +112,7 @@ import {
   InfoCircle,
   Coins,
   SmartphoneDevice,
+  Clock,
 } from "@iconoir/vue";
 
 const props = defineProps({
@@ -130,7 +120,17 @@ const props = defineProps({
     type: Object,
     required: true,
   },
+  flat: {
+    type: Boolean,
+    default: false,
+  },
 });
+
+const containerClass = computed(() =>
+  props.flat
+    ? "py-3.5 bg-transparent"
+    : "bg-wala-surface rounded-xl border border-wala-divider p-4 transition-colors",
+);
 
 const isOpen = ref(false);
 const toggleOpen = () => {
@@ -165,15 +165,15 @@ const hasDifferences = computed(() => {
 const cashDifferenceClass = computed(() => {
   if (!hasCashDifference.value) return "";
   return props.record.cashDifference > 0
-    ? "text-green-600 font-medium"
-    : "text-red-600 font-medium";
+    ? "text-wala-in font-medium"
+    : "text-wala-out font-medium";
 });
 
 const bankDifferenceClass = computed(() => {
   if (!hasBankDifference.value) return "";
   return props.record.bankDifference > 0
-    ? "text-green-600 font-medium"
-    : "text-red-600 font-medium";
+    ? "text-wala-in font-medium"
+    : "text-wala-out font-medium";
 });
 
 const cashDifferenceText = computed(() => {
@@ -208,68 +208,3 @@ function formatedDate(date) {
   });
 }
 </script>
-
-<style scoped>
-/* Animación de expansión */
-.fade-scale-enter-active,
-.fade-scale-leave-active {
-  transition: all 0.25s ease;
-}
-.fade-scale-enter-from,
-.fade-scale-leave-to {
-  opacity: 0;
-  transform: scale(0.98);
-}
-
-/* Números tabulares para mejor alineación */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-}
-
-/* Transiciones suaves */
-.transition-all {
-  transition-property: all;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Hover effects para touch devices */
-@media (hover: hover) {
-  .hover\:shadow-md:hover {
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
-      0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  }
-}
-
-/* Estabilidad de layout */
-.shrink-0 {
-  flex-shrink: 0;
-}
-
-.truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Responsive adjustments mejorados */
-@media (max-width: 640px) {
-  /* Asegurar que los badges no se compriman demasiado */
-  .inline-flex.gap-1 {
-    min-width: fit-content;
-  }
-
-  /* Mejor espaciado en móvil */
-  .space-y-3 > * + * {
-    margin-top: 0.75rem;
-  }
-}
-
-/* Asegurar que las cifras no se deformen */
-@media (max-width: 480px) {
-  .tabular-nums {
-    font-size: 0.9rem;
-    line-height: 1.25rem;
-  }
-}
-</style>

@@ -1,21 +1,21 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-6 wala-slide">
     <!-- Título -->
-    <div class="text-center space-y-2">
-      <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">
+    <div class="text-center space-y-1.5">
+      <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink">
         Agregar Productos/Servicios
       </h1>
-      <p class="text-sm text-gray-500 max-w-md mx-auto">
+      <p class="text-sm text-wala-ink-secondary max-w-md mx-auto">
         Selecciona productos/servicios y define cantidades para tu transacción
       </p>
     </div>
 
     <!-- Buscador de productos/Servicios -->
     <div
-      class="space-y-4"
+      class="space-y-3"
       v-if="!transactionStore.itemToAddInTransaction.value.description"
     >
-      <h2 class="text-lg font-semibold text-gray-800">
+      <h2 class="text-base font-semibold text-wala-ink">
         Buscar
         <span v-if="transactionStore.transactionToAdd.value.items.length === 0"
           >producto/servicio</span
@@ -30,9 +30,9 @@
           <div class="flex items-center justify-center py-6">
             <div class="text-center">
               <div
-                class="animate-spin w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full mx-auto mb-2"
+                class="wala-spin w-5 h-5 border-2 border-wala-system border-t-transparent rounded-full mx-auto mb-2"
               ></div>
-              <p class="text-gray-500 text-sm">Cargando productos...</p>
+              <p class="text-wala-ink-secondary text-sm">Cargando productos...</p>
             </div>
           </div>
         </template>
@@ -41,19 +41,19 @@
 
     <!-- Producto seleccionado -->
     <div
-      class="space-y-3"
+      class="space-y-2.5"
       v-if="transactionStore.itemToAddInTransaction.value.description"
     >
-      <label class="text-lg font-semibold text-gray-800">Producto Seleccionado</label>
+      <label class="text-sm font-semibold text-wala-ink">Producto Seleccionado</label>
       <div class="relative">
-        <Transition name="badge">
+        <Transition name="wala-fade">
           <div
             v-if="transactionStore.itemToAddInTransaction.value.oldOrNewProduct"
-            class="absolute -top-2 -right-2 px-2 py-1 rounded-lg text-xs font-medium shadow-sm z-10"
+            class="absolute -top-2.5 right-2 px-2.5 py-0.5 rounded-full text-xs font-semibold z-10 border"
             :class="{
-              'bg-blue-50 text-blue-700 border border-blue-200':
+              'bg-wala-system-soft text-wala-system border-wala-system/25':
                 transactionStore.itemToAddInTransaction.value.oldOrNewProduct === 'old',
-              'bg-green-50 text-green-700 border border-green-200':
+              'bg-wala-in-soft text-wala-in border-wala-in/25':
                 transactionStore.itemToAddInTransaction.value.oldOrNewProduct === 'new',
             }"
           >
@@ -70,7 +70,7 @@
           type="text"
           disabled
           placeholder="Selecciona un producto arriba"
-          class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-700 placeholder-gray-500 transition-all duration-200 font-semibold"
+          class="w-full px-4 py-3 pr-10 bg-wala-muted/60 border border-wala-divider rounded-xl text-wala-ink placeholder-wala-ink-muted font-semibold"
         />
 
         <div
@@ -78,17 +78,18 @@
           class="mt-2"
         >
           <span
-            class="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-violet-50 text-violet-700 border border-violet-200"
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-wala-quote text-wala-ink border border-wala-divider"
           >
             {{ transactionStore.itemToAddInTransaction.value.variantLabel }}
           </span>
         </div>
 
-        <Transition name="fade-scale">
+        <Transition name="wala-fade">
           <button
+            type="button"
             v-if="transactionStore.itemToAddInTransaction.value.description"
             @click="handleResetProduct"
-            class="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-red-500 rounded transition-colors"
+            class="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-wala-ink-muted hover:text-wala-out rounded-lg transition-colors wala-focus"
           >
             <Xmark class="w-4 h-4" />
           </button>
@@ -97,14 +98,93 @@
     </div>
 
     <!-- Panel de configuración del ítem a agregar -->
-    <Transition name="slide-fade">
+    <Transition name="wala-slide">
       <div v-if="transactionStore.itemToAddInTransaction.value.description" class="space-y-4">
+
+        <!-- SELECTOR VISUAL DE TIPO (solo para ítems NUEVOS) -->
+        <div
+          v-if="transactionStore.itemToAddInTransaction.value.oldOrNewProduct === 'new'"
+          class="space-y-2.5 bg-wala-paper sm:bg-transparent sm:border-0 sm:p-0 sm:pt-4 sm:border-t sm:border-wala-divider p-3.5 rounded-xl border border-wala-divider"
+        >
+          <label class="block text-sm font-semibold text-wala-ink">
+            ¿Qué estás registrando?
+          </label>
+          <div
+            class="grid gap-2"
+            :class="canCreateProductType ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'"
+          >
+            <button
+              type="button"
+              @click="selectNewIncomeItemType('MERCH')"
+              class="min-h-[48px] p-3 text-left rounded-xl transition-colors flex flex-col justify-between wala-focus"
+              :class="[
+                (transactionStore.itemToAddInTransaction.value.type || 'MERCH') === 'MERCH'
+                  ? 'border-2 border-wala-system bg-wala-system-soft/60'
+                  : 'border border-wala-divider bg-wala-surface hover:border-wala-system/40',
+              ]"
+            >
+              <div class="font-bold text-xs sm:text-sm text-wala-ink">Mercadería</div>
+              <div class="text-xs text-wala-ink-secondary mt-0.5">
+                Compra y venta con stock
+              </div>
+            </button>
+
+            <button
+              v-if="canCreateProductType"
+              type="button"
+              @click="selectNewIncomeItemType('PRODUCT')"
+              class="min-h-[48px] p-3 text-left rounded-xl transition-colors flex flex-col justify-between wala-focus"
+              :class="[
+                transactionStore.itemToAddInTransaction.value.type === 'PRODUCT'
+                  ? 'border-2 border-wala-system bg-wala-system-soft/60'
+                  : 'border border-wala-divider bg-wala-surface hover:border-wala-system/40',
+              ]"
+            >
+              <div class="font-bold text-xs sm:text-sm text-wala-ink">Producto Elaborado</div>
+              <div class="text-xs text-wala-ink-secondary mt-0.5">
+                Fabricación o receta propia
+              </div>
+            </button>
+
+            <button
+              type="button"
+              @click="selectNewIncomeItemType('SERVICE')"
+              class="min-h-[48px] p-3 text-left rounded-xl transition-colors flex flex-col justify-between wala-focus"
+              :class="[
+                transactionStore.itemToAddInTransaction.value.type === 'SERVICE'
+                  ? 'border-2 border-wala-system bg-wala-system-soft/60'
+                  : 'border border-wala-divider bg-wala-surface hover:border-wala-system/40',
+              ]"
+            >
+              <div class="font-bold text-xs sm:text-sm text-wala-ink">Servicio</div>
+              <div class="text-xs text-wala-ink-secondary mt-0.5">
+                Sin inventario físico
+              </div>
+            </button>
+          </div>
+
+          <!-- Opción de control de stock solo para Producto Elaborado nuevo -->
+          <label
+            v-if="transactionStore.itemToAddInTransaction.value.type === 'PRODUCT'"
+            class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-wala-quote/70 border border-wala-divider cursor-pointer"
+          >
+            <div>
+              <span class="text-xs font-semibold text-wala-ink block">Controlar stock de producto terminado</span>
+              <span class="text-[11px] text-wala-ink-muted">Actívalo si vendes unidades ya preparadas en almacén</span>
+            </div>
+            <input
+              v-model="transactionStore.itemToAddInTransaction.value.trackStock"
+              type="checkbox"
+              class="w-4 h-4 accent-wala-system rounded wala-focus"
+            />
+          </label>
+        </div>
         
         <!-- SELECTOR DE PRESENTACIONES (si tiene presentaciones) -->
-        <div v-if="sellPresentations.length > 1" class="space-y-1.5 bg-gray-50/70 p-3 rounded-2xl border border-gray-100">
+        <div v-if="sellPresentations.length > 1" class="space-y-2 bg-wala-paper sm:bg-transparent sm:border-0 sm:p-0 sm:pt-4 sm:border-t sm:border-wala-divider p-3.5 rounded-xl border border-wala-divider">
           <div class="flex items-center justify-between text-xs">
-            <span class="font-semibold text-gray-700">Presentación a vender:</span>
-            <span class="text-gray-400">Selecciona el empaque</span>
+            <span class="font-semibold text-wala-ink">Presentación a vender:</span>
+            <span class="text-wala-ink-muted">Selecciona el empaque</span>
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
@@ -113,41 +193,39 @@
               :key="pres.id"
               type="button"
               @click="selectPresentation(pres)"
-              class="p-2.5 text-left rounded-xl border-2 transition-all flex flex-col justify-between"
+              class="p-2.5 text-left rounded-xl transition-colors flex flex-col justify-between wala-focus"
               :class="[
                 currentPresentation?.id === pres.id
-                  ? 'border-blue-600 bg-blue-50/80 shadow-xs ring-1 ring-blue-200'
-                  : 'border-gray-200 bg-white hover:border-blue-200 text-gray-700'
+                  ? 'border-2 border-wala-system bg-wala-system-soft/60'
+                  : 'border border-wala-divider bg-wala-surface hover:border-wala-system/40 text-wala-ink-secondary'
               ]"
             >
-              <div class="font-bold text-xs sm:text-sm text-gray-900">{{ pres.name }}</div>
-              <div class="flex items-center justify-between mt-1 text-[11px] text-gray-500">
+              <div class="font-bold text-xs sm:text-sm text-wala-ink">{{ pres.name }}</div>
+              <div class="flex items-center justify-between mt-1 text-xs text-wala-ink-muted tabular-nums">
                 <span>x{{ pres.factor }} {{ baseUnit }}</span>
-                <span class="font-bold text-blue-700">S/ {{ Number(pres.price || 0).toFixed(2) }}</span>
+                <span class="font-bold text-wala-system">S/ {{ Number(pres.price || 0).toFixed(2) }}</span>
               </div>
             </button>
           </div>
         </div>
 
         <!-- MODO DE VENTA: Por cantidad vs Por monto (Granel) -->
-        <div v-if="isGranelAllowed" class="flex items-center justify-between p-2.5 bg-indigo-50/60 border border-indigo-100 rounded-xl">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-semibold text-indigo-900">Modo de venta a granel:</span>
-          </div>
-          <div class="flex items-center gap-1 bg-white p-0.5 rounded-lg border border-indigo-200">
+        <div v-if="isGranelAllowed" class="flex items-center justify-between gap-2 p-2.5 bg-wala-quote border border-wala-divider rounded-xl">
+          <span class="text-xs font-semibold text-wala-ink">Modo de venta a granel:</span>
+          <div class="flex items-center gap-1 bg-wala-surface p-0.5 rounded-lg border border-wala-divider">
             <button
               type="button"
               @click="setSellMode('quantity')"
-              class="px-2.5 py-1 text-xs font-medium rounded-md transition-colors"
-              :class="sellMode === 'quantity' ? 'bg-indigo-600 text-white font-bold' : 'text-gray-600 hover:text-gray-900'"
+              class="px-2.5 py-1 text-xs font-medium rounded-md transition-colors wala-focus"
+              :class="sellMode === 'quantity' ? 'bg-wala-system text-white font-semibold' : 'text-wala-ink-secondary hover:text-wala-ink'"
             >
               Por {{ baseUnit }}
             </button>
             <button
               type="button"
               @click="setSellMode('amount')"
-              class="px-2.5 py-1 text-xs font-medium rounded-md transition-colors"
-              :class="sellMode === 'amount' ? 'bg-indigo-600 text-white font-bold' : 'text-gray-600 hover:text-gray-900'"
+              class="px-2.5 py-1 text-xs font-medium rounded-md transition-colors wala-focus"
+              :class="sellMode === 'amount' ? 'bg-wala-system text-white font-semibold' : 'text-wala-ink-secondary hover:text-wala-ink'"
             >
               Por dinero (S/)
             </button>
@@ -155,10 +233,10 @@
         </div>
 
         <!-- Inputs: Cantidad y Precio -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <!-- Campo 1: Cantidad o Monto según sellMode -->
-          <div class="space-y-2">
-            <label class="text-sm font-medium text-gray-700">
+          <div class="space-y-1.5">
+            <label class="text-sm font-medium text-wala-ink">
               {{ sellMode === 'amount' ? 'Monto a vender (S/)' : 'Cantidad' }}
             </label>
             <div class="relative">
@@ -170,7 +248,7 @@
                 step="0.10"
                 min="0.10"
                 placeholder="5.00"
-                class="w-full px-4 py-3 border border-indigo-300 rounded-xl text-center font-bold text-indigo-900 focus:border-indigo-500 focus:outline-none transition-colors"
+                class="w-full px-4 py-3 border border-wala-divider bg-wala-surface rounded-xl text-center font-bold text-wala-ink tabular-nums focus:border-wala-primary wala-focus transition-colors"
               />
               <input
                 v-else
@@ -181,50 +259,77 @@
                 :min="quantityStep"
                 placeholder="0"
                 @keydown.enter="focusPriceInput"
-                class="w-full px-4 py-3 border border-gray-200 rounded-xl text-center font-medium focus:border-blue-500 focus:outline-none transition-colors"
+                class="w-full px-4 py-3 border rounded-xl text-center font-semibold text-wala-ink tabular-nums focus:border-wala-primary wala-focus transition-colors"
                 :class="{
-                  'border-red-300 bg-red-50': hasStockWarning && !proceedAnyway,
+                  'border-wala-out bg-wala-out-soft/40': hasStockWarning && !proceedAnyway,
+                  'border-wala-divider bg-wala-surface': !hasStockWarning || proceedAnyway,
                 }"
               />
               <div
                 class="absolute left-3 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full"
                 :class="{
-                  'bg-red-500': hasStockWarning && !proceedAnyway,
-                  'bg-blue-500': !hasStockWarning || proceedAnyway,
+                  'bg-wala-out': hasStockWarning && !proceedAnyway,
+                  'bg-wala-system': !hasStockWarning || proceedAnyway,
                 }"
               ></div>
-              <div class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-400">
+              <div class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-wala-ink-muted">
                 {{ sellMode === 'amount' ? 'S/' : (currentPresentation?.name || baseUnit) }}
               </div>
             </div>
-            <p v-if="sellMode === 'amount' && transactionStore.itemToAddInTransaction.value.quantity > 0" class="text-xs text-indigo-700 font-medium">
+            <p v-if="sellMode === 'amount' && transactionStore.itemToAddInTransaction.value.quantity > 0" class="text-xs text-wala-system font-medium tabular-nums">
               = {{ transactionStore.itemToAddInTransaction.value.quantity }} {{ baseUnit }} a S/ {{ Number(transactionStore.itemToAddInTransaction.value.price || 0).toFixed(2) }}/{{ baseUnit }}
             </p>
           </div>
 
           <!-- Campo 2: Unidad / Presentación -->
-          <div class="space-y-2">
-            <label class="text-sm font-medium text-gray-700">Empaque / Unidad</label>
-            <div class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-800 font-semibold text-center text-sm truncate">
-              {{ currentPresentation?.name || baseUnit }} (x{{ currentPresentation?.factor || 1 }})
+          <div class="space-y-1.5">
+            <label class="text-sm font-medium text-wala-ink">
+              {{ transactionStore.itemToAddInTransaction.value.oldOrNewProduct === 'new' ? 'Unidad' : 'Empaque / Unidad' }}
+            </label>
+            <select
+              v-if="
+                transactionStore.itemToAddInTransaction.value.oldOrNewProduct === 'new' &&
+                transactionStore.itemToAddInTransaction.value.type !== 'SERVICE'
+              "
+              v-model="transactionStore.itemToAddInTransaction.value.unit"
+              class="w-full min-h-[48px] px-4 py-3 border border-wala-divider bg-wala-surface rounded-xl text-base text-wala-ink font-semibold focus:border-wala-primary wala-focus transition-colors"
+            >
+              <option
+                v-for="opt in newIncomeUnitOptions"
+                :key="opt.value"
+                :value="opt.value"
+              >
+                {{ opt.label }}
+              </option>
+            </select>
+            <div
+              v-else
+              class="w-full min-h-[48px] px-4 py-3 bg-wala-muted/60 border border-wala-divider rounded-xl text-wala-ink font-semibold text-center text-sm truncate flex items-center justify-center"
+            >
+              <template v-if="transactionStore.itemToAddInTransaction.value.type === 'SERVICE'">
+                Servicio
+              </template>
+              <template v-else>
+                {{ currentPresentation?.name || baseUnit }} (x{{ currentPresentation?.factor || 1 }})
+              </template>
             </div>
           </div>
 
           <!-- Campo 3: Precio Neto Cobrado (Inalterable para productos existentes) -->
-          <div class="space-y-2">
+          <div class="space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <label class="text-sm font-medium text-gray-700 flex items-center gap-1">
+              <label class="text-sm font-medium text-wala-ink flex items-center gap-1">
                 Precio (S/)
               </label>
               <button
                 v-if="transactionStore.itemToAddInTransaction.value.oldOrNewProduct !== 'new'"
                 type="button"
                 @click="showDiscountPanel = !showDiscountPanel"
-                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors border"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-semibold transition-colors border wala-focus"
                 :class="
                   showDiscountPanel || transactionStore.itemToAddInTransaction.value.discount
-                    ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
-                    : 'bg-gray-50 text-gray-600 border-gray-200 hover:text-gray-800 hover:bg-gray-100'
+                    ? 'bg-wala-highlight text-wala-ink border-wala-divider'
+                    : 'bg-wala-surface text-wala-ink-secondary border-wala-divider hover:text-wala-ink'
                 "
               >
                 <span>{{ showDiscountPanel ? 'Cerrar' : 'Dscto %' }}</span>
@@ -239,30 +344,28 @@
                 placeholder="0.00"
                 :readonly="isPriceLocked"
                 @keydown.enter="handleAddProductOnEnter"
-                class="w-full px-4 py-3 border rounded-xl text-center font-bold transition-colors focus:outline-none"
+                class="w-full px-4 py-3 border rounded-xl text-center font-bold tabular-nums transition-colors wala-focus"
                 :class="[
                   isPriceLocked
-                    ? 'bg-gray-50 border-gray-200 text-gray-800 cursor-default select-none'
-                    : 'bg-white border-gray-200 text-gray-800 focus:border-green-500',
+                    ? 'bg-wala-muted/60 border-wala-divider text-wala-ink cursor-default select-none'
+                    : 'bg-wala-surface border-wala-divider text-wala-ink focus:border-wala-primary',
                 ]"
               />
               <div
                 class="absolute left-3 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full"
-                :class="transactionStore.itemToAddInTransaction.value.discount ? 'bg-amber-500' : 'bg-green-500'"
+                :class="transactionStore.itemToAddInTransaction.value.discount ? 'bg-wala-primary' : 'bg-wala-in'"
               ></div>
               <span
                 v-if="isPriceLocked"
-                class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-wala-ink-muted"
                 title="Precio oficial de catálogo. Usa Dscto % para aplicar descuento."
               >
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                </svg>
+                <Lock class="w-3.5 h-3.5" />
               </span>
             </div>
             <div
               v-if="transactionStore.itemToAddInTransaction.value.discount && !showDiscountPanel"
-              class="flex items-center justify-between text-[11px] text-amber-700 font-medium px-1"
+              class="flex items-center justify-between text-xs text-wala-ink-secondary font-medium px-1 tabular-nums"
             >
               <span>
                 Dscto aplicado (Lista: S/ {{ Number(currentListPrice).toFixed(2) }})
@@ -270,7 +373,7 @@
               <button
                 type="button"
                 @click="clearDiscount"
-                class="text-amber-800 hover:text-red-600 underline"
+                class="text-wala-out hover:underline wala-focus"
               >
                 Quitar
               </button>
@@ -279,18 +382,18 @@
         </div>
 
         <!-- PANEL DE DESCUENTO Y REGATEO (Plegable) -->
-        <Transition name="slide-fade">
-          <div v-if="showDiscountPanel" class="p-3.5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-amber-900 uppercase tracking-wide">Descuento de Línea / Precio Negociado</span>
-              <button type="button" @click="clearDiscount" class="text-xs text-amber-700 hover:text-red-600 underline">
+        <Transition name="wala-slide">
+          <div v-if="showDiscountPanel" class="p-3.5 bg-wala-quote border border-wala-divider rounded-xl space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-xs font-bold text-wala-ink uppercase tracking-wide">Descuento de Línea / Precio Negociado</span>
+              <button type="button" @click="clearDiscount" class="text-xs text-wala-primary hover:underline tabular-nums wala-focus">
                 Restablecer a lista (S/ {{ Number(currentListPrice).toFixed(2) }})
               </button>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label class="block text-[11px] font-semibold text-amber-900 mb-1">Porcentaje (%)</label>
+                <label class="block text-xs font-semibold text-wala-ink-secondary mb-1">Porcentaje (%)</label>
                 <input
                   v-model.number="discountPctInput"
                   @input="onDiscountPctInput"
@@ -299,12 +402,12 @@
                   max="100"
                   step="1"
                   placeholder="Ej: 5"
-                  class="w-full px-3 py-2 text-sm border border-amber-300 rounded-xl bg-white focus:outline-none text-center font-semibold"
+                  class="w-full px-3 py-2 text-sm border border-wala-divider rounded-xl bg-wala-surface text-center font-semibold text-wala-ink tabular-nums focus:border-wala-primary wala-focus"
                 />
               </div>
 
               <div>
-                <label class="block text-[11px] font-semibold text-amber-900 mb-1">Monto de Descuento (S/)</label>
+                <label class="block text-xs font-semibold text-wala-ink-secondary mb-1">Monto de Descuento (S/)</label>
                 <input
                   v-model.number="discountAmtInput"
                   @input="onDiscountAmtInput"
@@ -312,12 +415,12 @@
                   min="0"
                   step="0.10"
                   placeholder="Ej: 8.00"
-                  class="w-full px-3 py-2 text-sm border border-amber-300 rounded-xl bg-white focus:outline-none text-center font-semibold"
+                  class="w-full px-3 py-2 text-sm border border-wala-divider rounded-xl bg-wala-surface text-center font-semibold text-wala-ink tabular-nums focus:border-wala-primary wala-focus"
                 />
               </div>
 
               <div>
-                <label class="block text-[11px] font-semibold text-amber-900 mb-1">Precio Final Negociado (S/)</label>
+                <label class="block text-xs font-semibold text-wala-ink-secondary mb-1">Precio Final Negociado (S/)</label>
                 <input
                   v-model.number="directNegotiatedPrice"
                   @input="onDirectNegotiatedPriceInput"
@@ -325,7 +428,7 @@
                   min="0"
                   step="0.10"
                   placeholder="Ej: 192.00"
-                  class="w-full px-3 py-2 text-sm border border-amber-300 rounded-xl bg-white focus:outline-none text-center font-bold text-gray-900"
+                  class="w-full px-3 py-2 text-sm border border-wala-divider rounded-xl bg-wala-surface text-center font-bold text-wala-ink tabular-nums focus:border-wala-primary wala-focus"
                 />
               </div>
             </div>
@@ -340,18 +443,19 @@
         />
 
         <!-- Indicador de stock disponible -->
-        <div class="space-y-1 text-xs">
+        <div class="space-y-1.5 text-xs">
           <div
             v-if="
               transactionStore.itemToAddInTransaction.value.oldOrNewProduct !== 'new' &&
               transactionStore.itemToAddInTransaction.value.trackStock &&
               selectedAvailableStock > 0
             "
-            class="text-blue-600 font-medium"
+            class="text-wala-system font-medium flex items-center gap-1.5 flex-wrap tabular-nums"
           >
-            📦 Stock en almacén:
-            <strong>{{ selectedAvailableStock }} {{ baseUnit }}</strong>
-            <span v-if="currentPresentation?.factor > 1" class="text-blue-800 ml-1">
+            <BoxIso class="w-4 h-4 shrink-0" />
+            <span>Stock en almacén:</span>
+            <strong class="text-wala-ink">{{ selectedAvailableStock }} {{ baseUnit }}</strong>
+            <span v-if="currentPresentation?.factor > 1" class="text-wala-ink-secondary">
               (Equivale a ≈ {{ Math.floor(selectedAvailableStock / currentPresentation.factor) }} {{ currentPresentation.name }})
             </span>
           </div>
@@ -362,32 +466,34 @@
               transactionStore.itemToAddInTransaction.value.trackStock &&
               selectedAvailableStock <= 0
             "
-            class="text-amber-600 font-medium"
+            class="text-wala-primary font-medium flex items-center gap-1.5"
           >
-            ⚠️ No hay stock disponible en almacén
+            <WarningTriangle class="w-4 h-4 shrink-0" />
+            <span>No hay stock disponible en almacén</span>
           </p>
 
-          <p v-if="hasStockWarning && !proceedAnyway" class="text-red-600 font-medium">
-            ⛔ La cantidad requerida ({{ currentBaseQtyRequired }} {{ baseUnit }}) excede el stock disponible ({{ selectedAvailableStock }} {{ baseUnit }})
+          <p v-if="hasStockWarning && !proceedAnyway" class="text-wala-out font-medium flex items-center gap-1.5 tabular-nums">
+            <WarningCircle class="w-4 h-4 shrink-0" />
+            <span>La cantidad requerida ({{ currentBaseQtyRequired }} {{ baseUnit }}) excede el stock disponible ({{ selectedAvailableStock }} {{ baseUnit }})</span>
           </p>
         </div>
 
         <!-- Checkbox "Proceder de todos modos" -->
         <div
           v-if="hasStockWarning"
-          class="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-xl space-y-3"
+          class="mt-3 p-3.5 bg-wala-highlight/60 border border-wala-divider rounded-xl space-y-2"
         >
-          <label class="flex items-start gap-3 cursor-pointer group">
+          <label class="flex items-start gap-3 cursor-pointer">
             <input
               v-model="proceedAnyway"
               type="checkbox"
-              class="mt-0.5 w-4 h-4 text-amber-600 bg-white border-amber-300 rounded focus:ring-amber-500 focus:ring-2 cursor-pointer"
+              class="mt-0.5 w-4 h-4 accent-wala-primary rounded wala-focus cursor-pointer"
             />
             <div class="flex-1">
-              <span class="text-sm font-medium text-amber-900 group-hover:text-amber-950">
+              <span class="text-sm font-semibold text-wala-ink">
                 Vender igual con stock insuficiente
               </span>
-              <p class="text-xs text-amber-700 mt-1">
+              <p class="text-xs text-wala-ink-secondary mt-0.5">
                 Se registrará la venta y se descontará el stock hasta agotar las existencias disponibles.
               </p>
             </div>
@@ -398,90 +504,104 @@
 
     <!-- Botón Agregar -->
     <button
+      type="button"
       @click="handleAddProduct"
       :disabled="!canAddProduct"
-      class="w-full py-3 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold rounded-xl shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center gap-2"
+      class="w-full py-3 bg-wala-primary hover:bg-wala-primary-hover text-white font-semibold rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 wala-focus"
     >
       <template v-if="isValidatingComposition">
-        <div class="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full"></div>
+        <div class="wala-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full"></div>
         Validando materiales...
       </template>
       <template v-else>
-        <span v-if="isBlockedByPolicy">⛔ Venta bloqueada por margen</span>
+        <WarningCircle v-if="isBlockedByPolicy" class="w-4 h-4" />
+        <Plus v-else class="w-4 h-4" />
+        <span v-if="isBlockedByPolicy">Venta bloqueada por margen</span>
         <span v-else>Agregar a la venta</span>
       </template>
     </button>
 
     <!-- Lista de Items en la Transacción -->
-    <div class="space-y-4">
-      <h3 class="text-lg font-semibold text-gray-800">
+    <div class="space-y-3 pt-2 border-t border-wala-divider">
+      <h3 class="text-base font-semibold text-wala-ink">
         Items en la venta ({{ transactionStore.transactionToAdd.value.items.length }})
       </h3>
 
-      <TransitionGroup name="list" tag="div" class="space-y-3">
+      <div class="space-y-3">
         <template v-if="transactionStore.transactionToAdd.value.items.length > 0">
-          <div
-            v-for="item in transactionStore.transactionToAdd.value.items"
-            :key="item.uuid"
-            class="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-xl shadow-xs"
-          >
-            <div class="flex-1 min-w-0 pr-4">
-              <div class="font-semibold text-gray-900 truncate">
-                {{ item.description }}
-              </div>
-              <div class="text-sm text-gray-600 flex flex-wrap items-center gap-2 mt-0.5">
-                <span>
-                  {{ item.quantity }} {{ item.presentationName || item.unit || "uni" }}
-                  × S/ {{ Number(item.price || 0).toFixed(2) }}
-                </span>
-                <span
-                  v-if="item.conversionFactor > 1"
-                  class="text-[11px] bg-purple-100 text-purple-700 px-1.5 py-0.2 rounded font-semibold"
-                >
-                  (= {{ item.baseQuantity }} {{ item.unit || 'uni' }})
-                </span>
-                <span
-                  v-if="item.discount && item.discount.amountPerUnit > 0"
-                  class="text-[11px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-semibold line-through text-gray-400"
-                >
-                  S/ {{ Number(item.listPrice || item.price).toFixed(2) }}
-                </span>
-                <span
-                  v-if="item.discount && item.discount.amountPerUnit > 0"
-                  class="text-[11px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-semibold"
-                >
-                  -{{ item.discount.discountPct }}%
-                </span>
-              </div>
-            </div>
-
-            <div class="text-right">
-              <div class="text-lg font-bold text-blue-600">
-                S/ {{ (item.quantity * item.price).toFixed(2) }}
-              </div>
-            </div>
-
-            <button
-              @click="transactionStore.removeItemToTransaction(item.uuid)"
-              class="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors ml-2"
+          <div class="bg-wala-surface sm:bg-wala-paper border border-wala-divider rounded-xl divide-y divide-wala-divider">
+            <div
+              v-for="item in transactionStore.transactionToAdd.value.items"
+              :key="item.uuid"
+              class="flex items-center justify-between p-3.5"
             >
-              <Xmark class="w-4 h-4" />
-            </button>
+              <div class="flex-1 min-w-0 pr-3">
+                <div class="flex items-center gap-2">
+                  <span class="font-semibold text-sm text-wala-ink truncate">
+                    {{ item.description }}
+                  </span>
+                  <span
+                    v-if="item.oldOrNewProduct === 'new'"
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-wala-in-soft text-wala-in shrink-0"
+                  >
+                    Nuevo · {{ getIncomeItemTypeLabel(item.type) }}
+                  </span>
+                </div>
+                <div class="text-xs text-wala-ink-secondary flex flex-wrap items-center gap-2 mt-0.5 tabular-nums">
+                  <span>
+                    {{ item.quantity }} {{ item.presentationName || item.unit || "uni" }}
+                    × S/ {{ Number(item.price || 0).toFixed(2) }}
+                  </span>
+                  <span
+                    v-if="item.conversionFactor && item.conversionFactor !== 1"
+                    class="text-xs bg-wala-system-soft text-wala-system px-2 py-0.5 rounded-full font-semibold"
+                  >
+                    (= {{ item.baseQuantity }} {{ item.unit || 'uni' }})
+                  </span>
+                  <span
+                    v-if="item.discount && item.discount.amountPerUnit > 0"
+                    class="text-xs line-through text-wala-ink-muted"
+                  >
+                    S/ {{ Number(item.listPrice || item.price).toFixed(2) }}
+                  </span>
+                  <span
+                    v-if="item.discount && item.discount.amountPerUnit > 0"
+                    class="text-xs bg-wala-in-soft text-wala-in px-2 py-0.5 rounded-full font-semibold"
+                  >
+                    -{{ item.discount.discountPct }}%
+                  </span>
+                </div>
+              </div>
+
+              <div class="text-right tabular-nums shrink-0">
+                <div class="text-base font-bold text-wala-ink">
+                  S/ {{ (item.quantity * item.price).toFixed(2) }}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                @click="transactionStore.removeItemToTransaction(item.uuid)"
+                class="p-1.5 text-wala-ink-muted hover:text-wala-out hover:bg-wala-out-soft rounded-lg transition-colors ml-2 wala-focus"
+              >
+                <Xmark class="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           <!-- Total de la venta -->
-          <div key="total" class="bg-blue-50 rounded-xl p-4 border border-blue-200">
-            <div class="flex justify-between items-center">
+          <div class="bg-wala-quote rounded-xl p-4 border border-wala-divider">
+            <div class="flex justify-between items-center tabular-nums">
               <div>
-                <span class="font-semibold text-gray-800">Total</span>
+                <span class="font-semibold text-wala-ink">Total</span>
                 <span
                   v-if="totalDiscountAccumulated > 0"
-                  class="text-xs text-emerald-700 block font-medium"
+                  class="text-xs text-wala-in block font-medium"
                 >
                   Ahorro total aplicado: S/ {{ totalDiscountAccumulated.toFixed(2) }}
                 </span>
               </div>
-              <span class="text-xl font-bold text-blue-600">
+              <span class="font-display text-xl font-extrabold text-wala-in">
                 S/
                 {{
                   transactionStore.transactionToAdd.value.items
@@ -493,21 +613,21 @@
           </div>
         </template>
 
-        <div v-else key="empty-state" class="text-center py-8">
-          <div class="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center mx-auto mb-4">
-            <KeyframePlus class="w-6 h-6 text-gray-400" />
+        <div v-else class="text-center py-6">
+          <div class="w-11 h-11 bg-wala-muted rounded-xl flex items-center justify-center mx-auto mb-3">
+            <KeyframePlus class="w-5 h-5 text-wala-ink-muted" />
           </div>
-          <h3 class="font-semibold text-gray-600 mb-1">No hay productos agregados</h3>
-          <p class="text-sm text-gray-500">Empieza buscando un producto arriba.</p>
+          <h3 class="font-semibold text-sm text-wala-ink-secondary mb-1">No hay productos agregados</h3>
+          <p class="text-xs text-wala-ink-muted">Empieza buscando un producto arriba.</p>
         </div>
-      </TransitionGroup>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, watch } from "vue";
-import { KeyframePlus, Xmark } from "@iconoir/vue";
+import { KeyframePlus, Xmark, Lock, BoxIso, WarningTriangle, WarningCircle, Plus } from "@iconoir/vue";
 import SearchProductAsync from "@/components/basicAccountingRecordsBook/SearchProductAsync.vue";
 import MarginGuard from "@/components/transactionFlow/MarginGuard.vue";
 import { useTransactionStore } from "@/stores/transaction/transactionStore";
@@ -522,6 +642,8 @@ import {
   resolveMinMargin,
   toBaseQuantity,
 } from "@/utils/presentationMath";
+import { getAvailableUnitsForProductType } from "@/constants/presentations";
+import { getBusinessCapabilities } from "@/utils/businessCapabilities";
 
 const transactionStore = useTransactionStore();
 const businessStore = useBusinessStore();
@@ -541,6 +663,62 @@ const directNegotiatedPrice = ref(null);
 
 const compositionValidationResult = ref(null);
 const isValidatingComposition = ref(false);
+
+const capabilities = computed(() =>
+  getBusinessCapabilities(businessStore.business?.businessType)
+);
+
+const canCreateProductType = computed(() => capabilities.value.enableProduction);
+
+const newIncomeUnitOptions = computed(() =>
+  getAvailableUnitsForProductType(
+    transactionStore.itemToAddInTransaction.value.type || "MERCH"
+  )
+);
+
+const getIncomeItemTypeLabel = (type) => {
+  const map = {
+    MERCH: "Mercadería",
+    PRODUCT: "Producto",
+    SERVICE: "Servicio",
+  };
+  return map[type] || "Mercadería";
+};
+
+const selectNewIncomeItemType = (newType) => {
+  const item = transactionStore.itemToAddInTransaction.value;
+  item.type = newType;
+
+  if (newType === "SERVICE") {
+    item.unit = "service";
+    item.presentationId = "pres_base";
+    item.presentationName = "SERVICIO";
+    item.conversionFactor = 1;
+    item.trackStock = false;
+    sellMode.value = "quantity";
+  } else {
+    if (!item.unit || item.unit === "service") {
+      item.unit = "uni";
+    }
+    item.presentationId = "pres_base";
+    item.presentationName = item.unit.toUpperCase();
+    item.conversionFactor = 1;
+    item.trackStock = newType === "MERCH";
+  }
+};
+
+watch(
+  () => transactionStore.itemToAddInTransaction.value.unit,
+  (newUnit) => {
+    const item = transactionStore.itemToAddInTransaction.value;
+    if (item.oldOrNewProduct === "new" && newUnit) {
+      item.presentationName = newUnit.toUpperCase();
+      if (!isFractionalUnit(newUnit) && sellMode.value === "amount") {
+        sellMode.value = "quantity";
+      }
+    }
+  }
+);
 
 const baseUnit = computed(() => {
   return transactionStore.itemToAddInTransaction.value.unit || "uni";

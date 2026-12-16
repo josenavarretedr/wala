@@ -1,4 +1,9 @@
 import { defineStore } from 'pinia';
+import {
+  normalizePresentationFactor,
+  toBaseQuantity,
+  toBaseUnitCost,
+} from '@/utils/presentationMath';
 
 // Importa los componentes de los pasos
 import StepAddStockQuantity from '@/components/Inventory/StockLogs/StepAddStockQuantity.vue';
@@ -109,15 +114,15 @@ export const useAddStockFlowStore = defineStore('addStockFlow', {
       if (!pres) return;
       this.addStockData.presentationId = pres.id;
       this.addStockData.presentationName = pres.name;
-      this.addStockData.conversionFactor = Number(pres.factor || 1);
+      this.addStockData.conversionFactor = normalizePresentationFactor(pres.factor || 1);
       this.computeBaseEquivalents();
     },
     computeBaseEquivalents() {
-      const factor = Number(this.addStockData.conversionFactor || 1);
+      const factor = normalizePresentationFactor(this.addStockData.conversionFactor || 1);
       const qty = Number(this.addStockData.quantity || 0);
       const cost = Number(this.addStockData.cost || 0);
-      this.addStockData.baseQuantity = Math.round((qty * factor + Number.EPSILON) * 100) / 100;
-      this.addStockData.baseUnitCost = factor > 0 ? Math.round(((cost / factor) + Number.EPSILON) * 100) / 100 : cost;
+      this.addStockData.baseQuantity = toBaseQuantity(qty, factor);
+      this.addStockData.baseUnitCost = toBaseUnitCost(cost, factor);
     },
     setProductData(productId, productData) {
       this.addStockData.productId = productId;

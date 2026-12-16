@@ -1,61 +1,51 @@
 <template>
   <!-- Botones de acciones de inventario -->
   <div
-    class="flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-4 max-w-4xl mx-auto bg-white p-2 sm:p-4 rounded-xl"
+    class="grid grid-cols-3 sm:flex sm:justify-center items-center gap-2 sm:gap-3 max-w-4xl mx-auto"
   >
-    <!-- Botón Inventario (Naranja) - Solo si trackStock es true -->
-    <div
+    <!-- Botón Inventario (wala-system) - Solo si trackStock es true -->
+    <button
       v-if="trackStock"
-      class="relative group w-full sm:flex-1 max-w-md sm:max-w-sm mx-auto sm:mx-0"
+      type="button"
+      @click="handleInventoryAction"
+      class="w-full sm:flex-1 max-w-sm min-h-[44px] py-2.5 px-3 sm:px-4 bg-wala-system hover:bg-wala-system-hover text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5 sm:gap-2 wala-focus"
     >
-      <button
-        @click="handleInventoryAction"
-        class="w-full py-2 px-3 sm:py-2.5 sm:px-4 bg-white border border-orange-600 text-orange-600 text-xs sm:text-sm font-semibold rounded-lg sm:rounded-xl shadow-sm hover:bg-orange-600 hover:text-white hover:shadow-md hover:shadow-orange-500/20 transition-all duration-200 transform hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2"
-      >
-        <ClipboardCheck class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
-        <span class="font-semibold tracking-wide">INVENTARIO</span>
-      </button>
-    </div>
+      <ClipboardCheck class="w-4 h-4 shrink-0" />
+      <span class="tracking-wide truncate">INVENTARIO</span>
+    </button>
 
-    <!-- Botón Ingreso (Azul) - Solo si trackStock es true -->
-    <div
+    <!-- Botón Ingreso (wala-in) - Solo si trackStock es true -->
+    <button
       v-if="trackStock"
-      class="relative group w-full sm:flex-1 max-w-md sm:max-w-sm mx-auto sm:mx-0"
+      type="button"
+      @click="handleIngresoAction"
+      :class="[
+        'w-full sm:flex-1 max-w-sm min-h-[44px] py-2.5 px-3 sm:px-4 text-xs sm:text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5 sm:gap-2 wala-focus',
+        !opening
+          ? 'bg-wala-muted border border-wala-divider text-wala-ink-muted cursor-not-allowed'
+          : 'bg-wala-surface border border-wala-in text-wala-in hover:bg-wala-in hover:text-white',
+      ]"
     >
-      <button
-        @click="handleIngresoAction"
-        :class="[
-          'w-full py-2 px-3 sm:py-2.5 sm:px-4 text-xs sm:text-sm font-semibold rounded-lg sm:rounded-xl shadow-sm transition-all duration-200 transform flex items-center justify-center gap-2',
-          !opening
-            ? 'bg-gray-100 border border-gray-300 text-gray-400 cursor-not-allowed'
-            : 'bg-white border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white hover:shadow-md hover:shadow-blue-500/20 hover:scale-[1.01] active:scale-[0.99]',
-        ]"
-      >
-        <Plus class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
-        <span class="font-semibold tracking-wide">INGRESO</span>
-      </button>
-    </div>
+      <Plus class="w-4 h-4 shrink-0" />
+      <span class="tracking-wide truncate">INGRESO</span>
+    </button>
 
-    <!-- Botón Egreso (Rojo) - Siempre visible -->
-    <div
-      class="relative group w-full sm:flex-1 max-w-md sm:max-w-sm mx-auto sm:mx-0"
+    <!-- Botón Salida (wala-out) - Siempre visible -->
+    <button
+      type="button"
+      @click="handleEgresoAction"
+      :class="[
+        'w-full sm:flex-1 max-w-sm min-h-[44px] py-2.5 px-3 sm:px-4 text-xs sm:text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5 sm:gap-2 wala-focus',
+        !trackStock ? 'col-span-3' : '',
+        (trackStock && stock <= 0) || !opening
+          ? 'bg-wala-muted border border-wala-divider text-wala-ink-muted cursor-not-allowed'
+          : 'bg-wala-surface border border-wala-out text-wala-out hover:bg-wala-out hover:text-white',
+      ]"
     >
-      <button
-        @click="handleEgresoAction"
-        :class="[
-          'w-full py-2 px-3 sm:py-2.5 sm:px-4 text-xs sm:text-sm font-semibold rounded-lg sm:rounded-xl shadow-sm transition-all duration-200 transform flex items-center justify-center gap-2',
-          (trackStock && stock <= 0) || !opening
-            ? 'bg-gray-100 border border-gray-300 text-gray-400 cursor-not-allowed'
-            : 'bg-white border border-red-600 text-red-600 hover:bg-red-600 hover:text-white hover:shadow-md hover:shadow-red-500/20 hover:scale-[1.01] active:scale-[0.99]',
-        ]"
-      >
-        <Minus class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
-        <span class="font-semibold tracking-wide">SALIDA</span>
-      </button>
-    </div>
+      <Minus class="w-4 h-4 shrink-0" />
+      <span class="tracking-wide truncate">SALIDA</span>
+    </button>
   </div>
-
-  <!-- Toast de notificación -->
 </template>
 
 <script setup>

@@ -1,50 +1,37 @@
 <template>
   <!-- Botones de acciones de inventario -->
-  <div
-    class="flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-4 max-w-4xl mx-auto bg-white p-2 sm:p-4 rounded-xl"
-  >
-    <!-- Botón Ingreso (Azul) - Solo si trackStock es true -->
-    <div
-      class="relative group w-full sm:flex-1 max-w-md sm:max-w-sm mx-auto sm:mx-0"
+  <div class="max-w-7xl mx-auto flex items-stretch justify-center gap-3">
+    <!-- CTA principal único -->
+    <button
+      type="button"
+      @click="handleAddProduct"
+      class="bg-wala-primary hover:bg-wala-primary-hover text-white rounded-xl min-h-[48px] px-5 font-display font-bold text-sm sm:text-base flex-1 sm:flex-initial sm:min-w-[240px] inline-flex items-center justify-center gap-2 transition-colors wala-focus"
     >
-      <button
-        @click="handleAddProduct"
-        class="w-full py-2 px-3 sm:py-2.5 sm:px-4 bg-white border border-orange-600 text-orange-600 text-xs sm:text-sm font-semibold rounded-lg sm:rounded-xl shadow-sm hover:bg-orange-600 hover:text-white hover:shadow-md hover:shadow-orange-500/20 transition-all duration-200 transform hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2"
-      >
-        <Plus class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
-        <span class="font-semibold tracking-wide">AGREGAR PRODUCTO</span>
-      </button>
-    </div>
+      <Plus class="w-5 h-5 shrink-0" stroke-width="2" />
+      <span>AGREGAR PRODUCTO</span>
+    </button>
 
-    <!-- Botón Producir (Morado) - Solo si tiene capability de producción -->
-    <div
+    <!-- Acción secundaria de producción (solo si tiene capability de producción) -->
+    <button
       v-if="capabilities.enableProduction && !isCooperativaAgricola"
-      class="relative group w-full sm:flex-1 max-w-md sm:max-w-sm mx-auto sm:mx-0"
+      type="button"
+      @click="handleProduce"
+      class="border border-wala-system bg-wala-surface text-wala-system hover:bg-wala-system-soft rounded-xl min-h-[48px] px-5 font-display font-bold text-sm sm:text-base flex-1 sm:flex-initial sm:min-w-[220px] inline-flex items-center justify-center gap-2 transition-colors wala-focus"
     >
-      <button
-        @click="handleProduce"
-        class="w-full py-2 px-3 sm:py-2.5 sm:px-4 bg-white border border-purple-600 text-purple-600 text-xs sm:text-sm font-semibold rounded-lg sm:rounded-xl shadow-sm hover:bg-purple-600 hover:text-white hover:shadow-md hover:shadow-purple-500/20 transition-all duration-200 transform hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2"
-      >
-        <BounceRight
-          class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0 text-lg flex items-center justify-center"
-        ></BounceRight>
-        <span class="font-semibold tracking-wide">PRODUCIR LOTE</span>
-      </button>
-    </div>
+      <BounceRight class="w-5 h-5 shrink-0" stroke-width="1.8" />
+      <span>PRODUCIR LOTE</span>
+    </button>
 
-    <!-- Botón Acopio (Teal) - Solo para Cooperativa agrícola -->
-    <div
+    <!-- Acción secundaria de acopio (solo para cooperativa agrícola) -->
+    <button
       v-if="isCooperativaAgricola"
-      class="relative group w-full sm:flex-1 max-w-md sm:max-w-sm mx-auto sm:mx-0"
+      type="button"
+      @click="handleAcopio"
+      class="border border-wala-system bg-wala-surface text-wala-system hover:bg-wala-system-soft rounded-xl min-h-[48px] px-5 font-display font-bold text-sm sm:text-base flex-1 sm:flex-initial sm:min-w-[220px] inline-flex items-center justify-center gap-2 transition-colors wala-focus"
     >
-      <button
-        @click="handleAcopio"
-        class="w-full py-2 px-3 sm:py-2.5 sm:px-4 bg-white border border-teal-600 text-teal-600 text-xs sm:text-sm font-semibold rounded-lg sm:rounded-xl shadow-sm hover:bg-teal-600 hover:text-white hover:shadow-md hover:shadow-teal-500/20 transition-all duration-200 transform hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2"
-      >
-        <SoilAlt class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
-        <span class="font-semibold tracking-wide">REGISTRAR ACOPIO</span>
-      </button>
-    </div>
+      <SoilAlt class="w-5 h-5 shrink-0" stroke-width="1.8" />
+      <span>REGISTRAR ACOPIO</span>
+    </button>
   </div>
 </template>
 
@@ -109,38 +96,3 @@ const handleAcopio = async () => {
   });
 };
 </script>
-
-<style scoped>
-/* Animación para los botones */
-button {
-  position: relative;
-  overflow: hidden;
-}
-
-button::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0;
-  height: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
-  transform: translate(-50%, -50%);
-  transition:
-    width 0.6s,
-    height 0.6s;
-}
-
-button:active::before {
-  width: 300px;
-  height: 300px;
-}
-
-/* Responsive */
-@media (max-width: 640px) {
-  button span {
-    font-size: 0.875rem;
-  }
-}
-</style>

@@ -1,93 +1,69 @@
 <template>
-  <!-- Navegación -->
-  <div
-    class="flex flex-row justify-center items-stretch gap-3 sm:gap-4 lg:gap-6 max-w-4xl mx-auto bg-white p-2"
-  >
-    <!-- Botón Atrás -->
-    <div class="relative group flex-1 max-w-xs sm:max-w-sm">
+  <!-- Navegación editorial -->
+  <div class="max-w-2xl mx-auto space-y-1.5">
+    <div class="flex flex-row items-stretch gap-3">
+      <!-- Botón Atrás (ligero, sin borde grueso) -->
       <button
+        type="button"
         @click="flow.prevStep"
         :disabled="flow.isFirstStep"
         :class="[
-          'w-full py-3 px-4 sm:py-4 sm:px-6 text-base sm:text-lg font-semibold rounded-xl shadow-lg transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 sm:gap-3 backdrop-blur-sm',
+          'flex-1 min-h-[48px] px-4 rounded-xl font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors wala-focus',
           flow.isFirstStep
-            ? 'bg-gradient-to-r from-gray-300 to-gray-400 text-gray-500 shadow-gray-400/15 cursor-not-allowed'
-            : 'bg-gradient-to-r from-gray-500 to-gray-600 text-white shadow-gray-500/25 hover:from-gray-600 hover:to-gray-700 hover:shadow-gray-500/35',
+            ? 'text-wala-ink-muted opacity-40 cursor-not-allowed'
+            : 'text-wala-ink-secondary hover:bg-wala-muted hover:text-wala-ink cursor-pointer',
         ]"
       >
-        <ArrowLeft class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
-        <span class="font-bold tracking-wide text-sm sm:text-base">Atrás</span>
+        <ArrowLeft class="w-4 h-4 shrink-0" />
+        <span>Atrás</span>
       </button>
-    </div>
 
-    <!-- Botón Siguiente/Finalizar -->
-    <div class="relative group flex-1 max-w-xs sm:max-w-sm" id="btn-next">
+      <!-- Botón Finalizar (wala-system) -->
       <button
         v-if="flow.isLastStep"
+        id="btn-next"
+        type="button"
         @click="finalizarRegistro"
         :disabled="!isNextButtonEnabled || isFinalizando"
         :class="[
-          'w-full py-3 px-4 sm:py-4 sm:px-6 text-base sm:text-lg font-semibold rounded-xl shadow-lg transition-all duration-200 transform flex items-center justify-center gap-2 sm:gap-3 backdrop-blur-sm',
+          'flex-[2] min-h-[48px] px-4 rounded-xl font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors wala-focus',
           flow.transactionLoading || !isNextButtonEnabled || isFinalizando
-            ? 'bg-gradient-to-r from-gray-300 to-gray-400 text-gray-500 shadow-gray-400/15 cursor-not-allowed opacity-70'
-            : 'bg-gradient-to-r from-green-600 to-green-700 text-white shadow-green-500/25 hover:from-green-700 hover:to-green-800 hover:shadow-green-500/35 hover:scale-[1.02] active:scale-[0.98] opacity-100 cursor-pointer',
+            ? 'bg-wala-muted text-wala-ink-muted cursor-not-allowed'
+            : 'bg-wala-system hover:bg-wala-system-hover text-white cursor-pointer',
         ]"
       >
-        <SpinnerIcon v-if="isFinalizando" size="md" class="flex-shrink-0" />
-        <Check v-else class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
-        <span class="font-bold tracking-wide text-sm sm:text-base">
-          {{ isFinalizando ? "Procesando..." : "Finalizar" }}
-        </span>
+        <SpinnerIcon v-if="isFinalizando" size="md" class="shrink-0" />
+        <Check v-else class="w-4 h-4 shrink-0" />
+        <span>{{ isFinalizando ? "Procesando..." : "Finalizar" }}</span>
       </button>
 
+      <!-- Botón Siguiente (wala-ink) -->
       <button
         v-else
+        id="btn-next"
+        type="button"
         @click="flow.nextStep"
         :disabled="!isNextButtonEnabled"
         :class="[
-          'w-full py-3 px-4 sm:py-4 sm:px-6 text-base sm:text-lg font-semibold rounded-xl shadow-lg transition-all duration-200 transform flex items-center justify-center gap-2 sm:gap-3 backdrop-blur-sm',
+          'flex-[2] min-h-[48px] px-4 rounded-xl font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors wala-focus',
           isNextButtonEnabled
-            ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-blue-500/25 hover:from-blue-700 hover:to-blue-800 hover:shadow-blue-500/35 hover:scale-[1.02] active:scale-[0.98] cursor-pointer'
-            : 'bg-gradient-to-r from-gray-300 to-gray-400 text-gray-500 shadow-gray-400/15 cursor-not-allowed',
+            ? 'bg-wala-ink hover:opacity-90 text-white cursor-pointer'
+            : 'bg-wala-muted text-wala-ink-muted cursor-not-allowed',
         ]"
       >
-        <span class="font-bold tracking-wide text-sm sm:text-base"
-          >Siguiente</span
-        >
-        <ArrowRight class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
+        <span>Siguiente</span>
+        <ArrowRight class="w-4 h-4 shrink-0" />
       </button>
-
-      <!-- Tooltip de ayuda cuando el botón está deshabilitado -->
-      <div
-        v-if="!isNextButtonEnabled && !flow.isLastStep"
-        class="absolute z-20 w-56 px-3 py-2 text-xs text-white bg-red-600 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 -bottom-16 left-1/2 transform -translate-x-1/2 pointer-events-none"
-      >
-        <div class="text-center">
-          <strong>{{ getValidationMessage() }}</strong>
-        </div>
-        <!-- Flecha del tooltip -->
-        <div
-          class="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1 w-0 h-0 border-l-4 border-r-4 border-b-4 border-transparent border-b-red-600"
-        ></div>
-      </div>
-
-      <!-- Tooltip para botón Finalizar deshabilitado -->
-      <div
-        v-if="!isNextButtonEnabled && flow.isLastStep"
-        class="absolute z-20 w-56 px-3 py-2 text-xs text-white bg-red-600 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 -bottom-16 left-1/2 transform -translate-x-1/2 pointer-events-none"
-      >
-        <div class="text-center">
-          <strong>{{ getValidationMessage() }}</strong>
-        </div>
-        <!-- Flecha del tooltip -->
-        <div
-          class="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1 w-0 h-0 border-l-4 border-r-4 border-b-4 border-transparent border-b-red-600"
-        ></div>
-      </div>
     </div>
-  </div>
 
-  <!-- Toast de notificación -->
+    <!-- Validación táctil visible sin depender de group-hover -->
+    <p
+      v-if="!isNextButtonEnabled"
+      class="text-xs text-wala-ink-muted text-center"
+    >
+      {{ getValidationMessage() }}
+    </p>
+  </div>
 </template>
 
 <script setup>

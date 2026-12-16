@@ -1,1681 +1,754 @@
 <template>
-  <div class="space-y-6 max-w-4xl mx-auto mb-20 px-4">
-    <!-- Título y Encabezado de Consultoría -->
-    <div
-      class="bg-gradient-to-br from-red-50/40 via-white to-red-50/15 border-2 border-red-100 rounded-2xl p-6 text-gray-800 shadow-sm relative overflow-hidden transition-all duration-300 hover:shadow-md"
-    >
-      <div
-        class="absolute right-0 bottom-0 text-red-500/5 translate-y-1/4 translate-x-1/4 select-none pointer-events-none"
-      >
-        <svg
-          class="w-64 h-64"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          viewBox="0 0 24 24"
-        >
-          <path d="M3 3v18h18" />
-          <path d="m18.7 8-5.1 5.2-2.8-2.7L7 14.3" />
-        </svg>
-      </div>
-      <div class="space-y-3 relative z-10">
-        <!-- <span
-          class="inline-flex items-center px-3 py-1 bg-red-50 border border-red-100/70 text-red-650 rounded-full text-[10px] font-extrabold uppercase tracking-wider"
-        >
-          Módulo de Consultoría
-        </span> -->
-        <div class="space-y-1">
-          <h1
-            class="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900 flex items-center gap-2"
+  <IconoirProvider :icon-props="{ 'stroke-width': 1.8 }">
+    <div class="max-w-7xl mx-auto space-y-5 pb-12">
+      <!-- Cabecera Editorial y Filtro de Período -->
+      <header class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div class="min-w-0">
+          <router-link
+            :to="{ name: 'BusinessDashboard', params: { businessId: route.params.businessId } }"
+            class="inline-flex items-center gap-1.5 text-sm font-medium text-wala-ink-secondary hover:text-wala-ink min-h-[44px] px-2 -ml-2 rounded-lg transition-colors wala-focus"
           >
-            <Reports class="w-7 h-7 text-red-500" />
+            <NavArrowLeft class="w-4 h-4 shrink-0" />
+            <span>Inicio</span>
+          </router-link>
+          <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink tracking-[-0.02em]">
             Estado de Resultados
           </h1>
-          <p
-            class="text-xs sm:text-sm text-gray-500 font-medium max-w-xl leading-relaxed"
-          >
-            El termómetro definitivo de tu negocio. Descubre con precisión de
-            cirujano cuánto vendes, dónde se va tu dinero y cuál es tu ganancia
-            neta real sobre lo vendido.
+          <p class="text-xs sm:text-sm text-wala-ink-muted mt-1">
+            Ingresos, costos y utilidad real del período
           </p>
         </div>
-      </div>
-    </div>
 
-    <!-- Filtro de Período -->
-    <div
-      class="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4"
-    >
-      <div class="space-y-1">
-        <span
-          class="text-[10px] text-gray-400 uppercase font-bold tracking-wider"
-          >Periodo de Análisis</span
-        >
-        <div class="flex flex-wrap gap-2">
-          <button
-            v-for="range in rangeOptions"
-            :key="range.value"
-            @click="selectRangeOption(range.value)"
-            :class="[
-              'px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-200 border',
-              selectedRangeOption === range.value
-                ? 'bg-red-500 text-white border-red-500 shadow-xs'
-                : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100 hover:text-gray-900',
-            ]"
-          >
-            {{ range.label }}
-          </button>
-        </div>
-      </div>
-
-      <!-- Date Pickers (Custom Range) + Proyección -->
-      <div class="flex flex-wrap items-center gap-2 justify-end">
-        <button
-          type="button"
-          @click="openProjectionModal"
-          class="px-3.5 py-2 rounded-xl border border-indigo-600 text-indigo-600 bg-white hover:bg-indigo-600 hover:text-white text-xs font-bold transition-all shadow-2xs"
-        >
-          {{ projection ? '🎯 Editar Proyección' : '🎯 Proyectar Período' }}
-        </button>
-      </div>
-      <Transition name="slide-fade">
-        <div
-          v-if="selectedRangeOption === 'custom'"
-          class="flex items-center gap-2 border-t border-gray-100 pt-3 md:border-t-0 md:pt-0"
-        >
-          <div class="flex flex-col gap-0.5">
-            <span class="text-[9px] text-gray-400 font-bold uppercase"
-              >Inicio</span
-            >
-            <input
-              type="date"
-              v-model="customStartDate"
-              class="px-3 py-1.5 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-red-500"
-            />
-          </div>
-          <span class="text-gray-300 text-sm mt-3">al</span>
-          <div class="flex flex-col gap-0.5">
-            <span class="text-[9px] text-gray-400 font-bold uppercase"
-              >Fin</span
-            >
-            <input
-              type="date"
-              v-model="customEndDate"
-              class="px-3 py-1.5 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-red-500"
-            />
-          </div>
-        </div>
-      </Transition>
-    </div>
-
-    <!-- Loader -->
-    <div
-      v-if="isLoading"
-      class="flex flex-col items-center justify-center py-16 bg-white rounded-2xl border border-gray-200 shadow-xs"
-    >
-      <div
-        class="animate-spin rounded-full h-10 w-10 border-b-2 border-red-500"
-      ></div>
-      <p class="text-xs text-gray-500 font-bold mt-3 uppercase tracking-wider">
-        Analizando transacciones del período...
-      </p>
-    </div>
-
-    <template v-else>
-      <!-- Estado de Resultados Detallado -->
-      <div class="space-y-4" v-if="hasData">
-        <!-- (+) VENTAS TOTALES -->
-        <div
-          class="bg-white rounded-2xl border border-gray-200 shadow-2xs hover:shadow-xs hover:border-gray-300 transition-all duration-200 overflow-hidden"
-        >
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Control Segmentado de Período -->
           <div
-            class="px-6 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3 hover:bg-gray-50/20 transition-colors"
+            role="group"
+            aria-label="Seleccionar período de análisis"
+            class="bg-wala-surface border border-wala-divider rounded-xl p-1 inline-flex flex-wrap gap-1 max-w-full"
           >
-            <div class="flex-1 min-w-0 space-y-1">
-              <div class="flex items-center gap-2">
-                <span
-                  class="px-1.5 py-0.5 bg-green-100 text-green-800 font-extrabold rounded text-[10px] sm:text-xs tracking-tight shrink-0"
-                  >(+)</span
-                >
-                <GraphUp class="w-5 h-5 text-emerald-500 shrink-0" />
-                <button
-                  @click="toggleLineDetails('sales_revenue')"
-                  class="font-extrabold text-gray-900 text-sm text-left hover:underline focus:outline-none"
-                >
-                  VENTAS TOTALES
-                </button>
-              </div>
-              <p class="text-[11px] text-gray-500 leading-relaxed max-w-2xl">
-                Es todo el dinero que ingresó al negocio por ventas de productos
-                o servicios. Esto es facturación bruta (flujo de ingresos sin
-                descontar costos).
-              </p>
-            </div>
-            <div class="text-right shrink-0">
-              <span
-                class="text-base font-black text-green-700 leading-tight block"
-                >{{ formatCurrency(lines.sales_revenue) }}</span
-              >
-            </div>
-          </div>
-
-          <!-- Accordion de Transacciones -->
-          <Transition name="expand">
-            <div
-              v-if="activeLineDetails === 'sales_revenue'"
-              class="bg-gray-50/80 px-6 py-4 border-t border-gray-100 space-y-3"
-            >
-              <h4
-                class="text-[10px] font-bold text-gray-500 uppercase tracking-wider"
-              >
-                Desglose por Conceptos de Ventas
-              </h4>
-              <div
-                v-if="lineTransactions.sales_revenue.length === 0"
-                class="text-gray-400 italic text-xs"
-              >
-                No se registraron ventas en este período.
-              </div>
-              <div v-else class="space-y-2">
-                <div
-                  v-for="sub in lineTransactions.sales_revenue"
-                  :key="sub.key"
-                  class="bg-white border border-gray-150 rounded-xl p-3 space-y-2 shadow-2xs"
-                >
-                  <div class="flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <button
-                        @click="
-                          toggleSubcategoryDetails('sales_revenue', sub.key)
-                        "
-                        class="w-5 h-5 flex items-center justify-center bg-green-50 hover:bg-green-100 text-green-750 rounded-md text-[10px] font-bold select-none transition-colors shrink-0"
-                      >
-                        {{
-                          activeSubcategoryDetails["sales_revenue"] === sub.key
-                            ? "−"
-                            : "+"
-                        }}
-                      </button>
-                      <span
-                        class="font-bold text-gray-900 text-[11px] truncate"
-                        >{{ sub.name }}</span
-                      >
-                    </div>
-                    <span class="font-black text-green-700 text-xs shrink-0">{{
-                      formatCurrency(sub.amount)
-                    }}</span>
-                  </div>
-
-                  <Transition name="expand">
-                    <div
-                      v-if="
-                        activeSubcategoryDetails['sales_revenue'] === sub.key
-                      "
-                      class="pl-6 pt-2 border-t border-gray-50 space-y-1.5 max-h-[160px] overflow-y-auto pr-1"
-                    >
-                      <div
-                        v-if="sub.txs.length === 0"
-                        class="text-gray-400 italic text-[10px] py-1"
-                      >
-                        No se registraron movimientos en este concepto.
-                      </div>
-                      <div
-                        v-else
-                        v-for="t in sub.txs"
-                        :key="t.uuid"
-                        class="flex flex-col py-1 border-b border-gray-50/55 gap-0.5"
-                      >
-                        <div
-                          class="flex justify-between text-[11px] text-gray-900 font-bold"
-                        >
-                          <span class="truncate mr-2">{{ t.description }}</span>
-                          <span class="font-black text-green-700 shrink-0">{{
-                            formatCurrency(t.amount)
-                          }}</span>
-                        </div>
-                        <span
-                          v-if="t.detail"
-                          class="text-[9px] text-gray-400 font-medium leading-normal"
-                          >{{ t.detail }}</span
-                        >
-                      </div>
-                    </div>
-                  </Transition>
-                </div>
-              </div>
-            </div>
-          </Transition>
-        </div>
-
-        <!-- (-) Costo de Ventas -->
-        <div
-          class="bg-white rounded-2xl border border-gray-200 shadow-2xs hover:shadow-xs hover:border-gray-300 transition-all duration-200 overflow-hidden"
-        >
-          <!-- Alerta de Productos sin Costear (Visible siempre) -->
-          <div
-            v-if="uncostedSoldProducts.length > 0"
-            class="bg-amber-50 border-b border-amber-200 px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          >
-            <div class="flex items-center gap-2">
-              <span class="text-base shrink-0">⚠️</span>
-              <p class="text-xs text-amber-900 leading-snug">
-                A este costo de materiales le falta actualizar a
-                <strong class="font-bold underline">{{ uncostedCount }} producto{{ uncostedCount > 1 ? 's' : '' }} vendido{{ uncostedCount > 1 ? 's' : '' }}</strong>
-                ({{ uncostedUnits }} unidades).
-              </p>
-            </div>
             <button
-              @click="showUncostedModal = true"
-              class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg transition-colors shrink-0 shadow-xs flex items-center gap-1"
+              v-for="range in rangeOptions"
+              :key="range.value"
+              type="button"
+              :aria-pressed="selectedRangeOption === range.value"
+              @click="selectRangeOption(range.value)"
+              :class="[
+                'rounded-lg px-3 min-h-[36px] text-xs transition-colors wala-focus whitespace-nowrap',
+                selectedRangeOption === range.value
+                  ? 'bg-wala-ink text-white font-semibold'
+                  : 'text-wala-ink-secondary hover:bg-wala-muted font-medium',
+              ]"
             >
-              <span>Actualizar Costos</span>
-              <span class="text-xs">→</span>
+              {{ range.label }}
             </button>
           </div>
-          <div
-            class="px-6 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3 hover:bg-gray-50/20 transition-colors"
+
+          <!-- Botón Proyección -->
+          <button
+            type="button"
+            @click="openProjectionModal"
+            class="min-h-[44px] px-4 rounded-xl border border-wala-system bg-wala-surface text-wala-system hover:bg-wala-system-soft text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors wala-focus"
           >
-            <div class="flex-1 min-w-0 space-y-1">
-              <div class="flex items-center gap-2">
-                <span
-                  class="px-1.5 py-0.5 bg-red-100 text-red-800 font-extrabold rounded text-[10px] sm:text-xs tracking-tight shrink-0"
-                  >(-)</span
-                >
-                <GraphDown class="w-5 h-5 text-red-500 shrink-0" />
-                <button
-                  @click="toggleLineDetails('cogs')"
-                  class="font-extrabold text-gray-800 text-sm text-left hover:underline focus:outline-none"
-                >
-                  Costo de Ventas (Materiales/Operación Directa)
-                </button>
-              </div>
-              <p class="text-[11px] text-gray-500 leading-relaxed max-w-2xl">
-                Lo que costó directamente fabricar o prestar el servicio
-                vendido: insumos de lo vendido (`{{
-                  formatCurrency(lines.cogs_materials)
-                }}`), sueldos a destajo del personal MOD (`{{
-                  formatCurrency(lines.cogs_labor)
-                }}`) e indirectos de producción CIF (`{{
-                  formatCurrency(lines.cogs_cif)
-                }}`).
-              </p>
-            </div>
-            <div class="text-right shrink-0">
-              <span
-                class="text-base font-extrabold text-red-600 leading-tight block"
-                >{{ formatCurrency(totals.totalCogs) }}</span
-              >
-            </div>
-          </div>
-
-          <!-- Accordion de Transacciones -->
-          <Transition name="expand">
-            <div
-              v-if="activeLineDetails === 'cogs'"
-              class="bg-gray-50/80 px-6 py-5 border-t border-gray-100 space-y-4"
-            >
-              <!-- Comparativa Educativa e Informativa de Devengado (Siempre Visible) -->
-              <div
-                class="bg-white rounded-xl border border-gray-200 p-4 space-y-2 shadow-xs"
-              >
-                <div class="flex items-center gap-2">
-                  <span class="text-sm">💡</span>
-                  <h5
-                    class="text-xs font-black text-gray-800 uppercase tracking-wider"
-                  >
-                    Devengado vs. Flujo de Caja
-                  </h5>
-                </div>
-                <div
-                  class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px] font-medium text-gray-600 pt-1"
-                >
-                  <div
-                    class="space-y-1 border-b sm:border-b-0 sm:border-r border-gray-100 pb-2 sm:pb-0 sm:pr-3"
-                  >
-                    <span
-                      class="text-gray-400 text-[10px] font-bold uppercase tracking-wide block"
-                      >Costo de Insumos de Ventas (P&L)</span
-                    >
-                    <strong class="text-sm font-black text-red-600 block">{{
-                      formatCurrency(lines.cogs_materials)
-                    }}</strong>
-                    <p class="leading-relaxed text-gray-500 text-[10px]">
-                      El valor de los insumos que
-                      <strong>efectivamente salieron de tu almacén</strong> al
-                      entregarse los productos vendidos.
-                    </p>
-                  </div>
-                  <div class="space-y-1 sm:pl-3">
-                    <span
-                      class="text-gray-400 text-[10px] font-bold uppercase tracking-wide block"
-                      >Compras Físicas del Mes (Flujo de Caja)</span
-                    >
-                    <strong class="text-sm font-black text-gray-900 block">{{
-                      formatCurrency(comprasBrutasInsumos)
-                    }}</strong>
-                    <p class="leading-relaxed text-gray-500 text-[10px]">
-                      El dinero total que
-                      <strong>gastaste físicamente</strong> este mes comprando
-                      insumos en egresos (algunos para stock futuro).
-                    </p>
-                  </div>
-                </div>
-                <div
-                  class="mt-3 pt-2.5 border-t border-gray-100 text-[10px] text-gray-500 leading-relaxed"
-                >
-                  <span class="font-bold text-gray-800">Nota Contable:</span>
-                  Compraste
-                  <strong class="text-gray-800">{{
-                    formatCurrency(comprasBrutasInsumos)
-                  }}</strong>
-                  en materiales este mes, pero para no distorsionar tu
-                  rentabilidad, tu Estado de Resultados solo resta los
-                  <strong class="text-red-600">{{
-                    formatCurrency(lines.cogs_materials)
-                  }}</strong>
-                  correspondientes a lo que sí vendiste. La diferencia queda
-                  guardada en tu almacén como un <strong>Activo</strong>.
-                </div>
-              </div>
-
-              <!-- Subcategorías del Costo de Ventas (Doble Nivel Jerárquico) -->
-              <div class="space-y-2">
-                <h4
-                  class="text-[10px] font-bold text-gray-500 uppercase tracking-wider"
-                >
-                  Desglose por Insumos y Costos Asociados
-                </h4>
-                <div
-                  v-for="sub in lineTransactions.cogs"
-                  :key="sub.key"
-                  class="bg-white border border-gray-150 rounded-xl p-3 space-y-2 shadow-2xs"
-                >
-                  <div class="flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <button
-                        @click="toggleSubcategoryDetails('cogs', sub.key)"
-                        class="w-5 h-5 flex items-center justify-center bg-red-50 hover:bg-red-100 text-red-700 rounded-md text-[10px] font-bold select-none transition-colors shrink-0"
-                      >
-                        {{
-                          activeSubcategoryDetails["cogs"] === sub.key
-                            ? "−"
-                            : "+"
-                        }}
-                      </button>
-                      <span
-                        class="font-bold text-gray-900 text-[11px] truncate"
-                        >{{ sub.name }}</span
-                      >
-                    </div>
-                    <span class="font-black text-red-600 text-xs shrink-0">{{
-                      formatCurrency(sub.amount)
-                    }}</span>
-                  </div>
-
-                  <Transition name="expand">
-                    <div
-                      v-if="activeSubcategoryDetails['cogs'] === sub.key"
-                      class="pl-6 pt-2 border-t border-gray-50 space-y-1.5 max-h-[160px] overflow-y-auto pr-1"
-                    >
-                      <div
-                        v-if="sub.txs.length === 0"
-                        class="text-gray-400 italic text-[10px] py-1"
-                      >
-                        No se registraron movimientos en este concepto.
-                      </div>
-                      <div
-                        v-else
-                        v-for="t in sub.txs"
-                        :key="t.uuid"
-                        class="flex flex-col py-1 border-b border-gray-50/55 gap-0.5"
-                      >
-                        <div
-                          class="flex justify-between text-[11px] text-gray-900 font-bold"
-                        >
-                          <span class="truncate mr-2">{{ t.description }}</span>
-                          <span class="font-black text-red-600 shrink-0">{{
-                            formatCurrency(t.amount)
-                          }}</span>
-                        </div>
-                        <span
-                          v-if="t.detail"
-                          class="text-[9px] text-gray-400 font-medium leading-normal"
-                          >{{ t.detail }}</span
-                        >
-                      </div>
-                    </div>
-                  </Transition>
-                </div>
-              </div>
-            </div>
-          </Transition>
+            <StatsUpSquare class="w-4 h-4 shrink-0" />
+            <span>{{ projection ? "Editar Proyección" : "Proyectar Período" }}</span>
+          </button>
         </div>
+      </header>
 
-        <!-- (=) GANANCIA BRUTA -->
-        <div
-          :class="[
-            'rounded-2xl border-2 transition-all duration-300 relative overflow-hidden',
-            totals.grossProfit < 0
-              ? 'bg-gradient-to-br from-rose-50/40 via-white to-rose-50/15 border-rose-500 shadow-[0_4px_20px_rgba(244,63,94,0.12)] ring-4 ring-rose-100/70'
-              : 'bg-gradient-to-br from-amber-50/30 via-white to-amber-50/10 border-amber-500 shadow-[0_4px_20px_rgba(245,158,11,0.12)] ring-4 ring-amber-100/70 hover:ring-amber-200 hover:border-amber-600',
-          ]"
-        >
-          <div class="px-6 py-5 flex items-center justify-between gap-3">
-            <div class="space-y-1">
-              <div class="flex items-center gap-2">
-                <span
-                  :class="[
-                    'px-1.5 py-0.5 font-extrabold rounded text-xs tracking-tight shrink-0',
-                    totals.grossProfit < 0
-                      ? 'bg-rose-100 text-rose-800'
-                      : 'bg-amber-100 text-amber-800',
-                  ]"
-                  >(=)</span
-                >
-                <Coins
-                  :class="[
-                    'w-5 h-5 shrink-0',
-                    totals.grossProfit < 0 ? 'text-rose-500' : 'text-amber-500',
-                  ]"
-                />
-                <h3
-                  :class="[
-                    'font-black text-sm uppercase tracking-wider',
-                    totals.grossProfit < 0 ? 'text-rose-700' : 'text-amber-700',
-                  ]"
-                >
-                  {{ totals.grossProfit < 0 ? "PÉRDIDA BRUTA" : "GANANCIA BRUTA" }}
-                </h3>
-              </div>
-              <p class="text-[11px] leading-relaxed max-w-2xl" :class="totals.grossProfit < 0 ? 'text-rose-900 font-medium' : 'text-gray-500'">
-                {{
-                  totals.grossProfit < 0
-                    ? "Alerta crítica: Los ingresos por ventas no cubren el costo de los insumos y la mano de obra directa. Estás perdiendo dinero al producir o vender tus productos."
-                    : "Primer termómetro de salud: Es lo que queda libre solo por el producto. Si este número es muy chiquito, cobras muy barato o los insumos te salen muy caros."
-                }}
-              </p>
-            </div>
-            <div class="text-right shrink-0">
-              <span
-                :class="[
-                  'text-lg font-black leading-tight block',
-                  totals.grossProfit < 0 ? 'text-rose-600' : 'text-amber-700',
-                ]"
-                >{{ formatCurrency(totals.grossProfit) }}</span
-              >
-            </div>
-          </div>
-        </div>
-
-        <!-- (-) Gastos de Operación -->
-        <div
-          class="bg-white rounded-2xl border border-gray-200 shadow-2xs hover:shadow-xs hover:border-gray-300 transition-all duration-200 overflow-hidden"
-        >
-          <div
-            class="px-6 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3 hover:bg-gray-50/20 transition-colors"
+      <!-- Barra Compacta de Rango Personalizado -->
+      <div
+        v-if="selectedRangeOption === 'custom'"
+        class="bg-wala-surface border border-wala-divider rounded-xl p-3.5 wala-slide flex flex-wrap items-end gap-3"
+      >
+        <div class="flex flex-col gap-1">
+          <label
+            for="pl-start-date"
+            class="text-xs font-semibold text-wala-ink-muted"
           >
-            <div class="flex-1 min-w-0 space-y-1">
-              <div class="flex items-center gap-2">
-                <span
-                  class="px-1.5 py-0.5 bg-red-100 text-red-800 font-extrabold rounded text-[10px] sm:text-xs tracking-tight shrink-0"
-                  >(-)</span
-                >
-                <Package class="w-5 h-5 text-indigo-500 shrink-0" />
-                <button
-                  @click="toggleLineDetails('opex_fixed')"
-                  class="font-extrabold text-gray-800 text-sm text-left hover:underline focus:outline-none"
-                >
-                  Gastos de Operación (Fijos / Estructura)
-                </button>
-              </div>
-              <p class="text-[11px] text-gray-500 leading-relaxed max-w-2xl">
-                Los gastos que existen para abrir las puertas, vendas o no
-                vendas: el alquiler del taller/local, el sueldo fijo de
-                vendedores, luz comercial, agua, internet, y soporte.
-              </p>
-            </div>
-            <div class="text-right shrink-0">
-              <span
-                class="text-base font-extrabold text-red-600 leading-tight block"
-                >{{ formatCurrency(lines.opex_fixed) }}</span
-              >
-            </div>
-          </div>
-
-          <!-- Accordion de Transacciones -->
-          <Transition name="expand">
-            <div
-              v-if="activeLineDetails === 'opex_fixed'"
-              class="bg-gray-50/80 px-6 py-4 border-t border-gray-100 space-y-3"
-            >
-              <h4
-                class="text-[10px] font-bold text-gray-500 uppercase tracking-wider"
-              >
-                Desglose por Subcategorías
-              </h4>
-              <div
-                v-if="lineTransactions.opex_fixed.length === 0"
-                class="text-gray-400 italic text-xs"
-              >
-                No se registraron gastos operativos.
-              </div>
-              <div v-else class="space-y-2">
-                <!-- Iterar por subcategorías agrupadas -->
-                <div
-                  v-for="sub in lineTransactions.opex_fixed"
-                  :key="sub.key"
-                  class="bg-white border border-gray-150 rounded-xl p-3 space-y-2 shadow-2xs"
-                >
-                  <div class="flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <button
-                        @click="toggleSubcategoryDetails('opex_fixed', sub.key)"
-                        class="w-5 h-5 flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md text-[10px] font-bold select-none transition-colors shrink-0"
-                      >
-                        {{
-                          activeSubcategoryDetails["opex_fixed"] === sub.key
-                            ? "−"
-                            : "+"
-                        }}
-                      </button>
-                      <span
-                        class="font-bold text-gray-900 text-[11px] truncate"
-                        >{{ sub.name }}</span
-                      >
-                    </div>
-                    <span class="font-black text-gray-900 text-xs shrink-0">{{
-                      formatCurrency(sub.amount)
-                    }}</span>
-                  </div>
-
-                  <!-- Sub-desplegable de transacciones individuales -->
-                  <Transition name="expand">
-                    <div
-                      v-if="activeSubcategoryDetails['opex_fixed'] === sub.key"
-                      class="pl-6 pt-2 border-t border-gray-50 space-y-1.5 max-h-[120px] overflow-y-auto pr-1"
-                    >
-                      <div
-                        v-for="t in sub.txs"
-                        :key="t.uuid"
-                        class="flex justify-between text-[10px] text-gray-500 py-0.5 border-b border-gray-50"
-                      >
-                        <span class="truncate mr-2">{{ t.description }}</span>
-                        <span class="font-bold text-gray-800 shrink-0">{{
-                          formatCurrency(t.amount)
-                        }}</span>
-                      </div>
-                    </div>
-                  </Transition>
-                </div>
-              </div>
-            </div>
-          </Transition>
+            Inicio
+          </label>
+          <input
+            id="pl-start-date"
+            type="date"
+            v-model="customStartDate"
+            class="px-3 py-2 border border-wala-divider bg-wala-paper rounded-xl text-base sm:text-sm font-medium text-wala-ink wala-focus"
+          />
         </div>
-
-        <!-- (-) Gastos de Ventas -->
-        <div
-          class="bg-white rounded-2xl border border-gray-200 shadow-2xs hover:shadow-xs hover:border-gray-300 transition-all duration-200 overflow-hidden"
-        >
-          <div
-            class="px-6 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3 hover:bg-gray-50/20 transition-colors"
+        <span class="text-xs font-medium text-wala-ink-muted pb-2.5">al</span>
+        <div class="flex flex-col gap-1">
+          <label
+            for="pl-end-date"
+            class="text-xs font-semibold text-wala-ink-muted"
           >
-            <div class="flex-1 min-w-0 space-y-1">
-              <div class="flex items-center gap-2">
-                <span
-                  class="px-1.5 py-0.5 bg-red-100 text-red-800 font-extrabold rounded text-[10px] sm:text-xs tracking-tight shrink-0"
-                  >(-)</span
-                >
-                <Megaphone class="w-5 h-5 text-rose-500 shrink-0" />
-                <button
-                  @click="toggleLineDetails('opex_sales')"
-                  class="font-extrabold text-gray-800 text-sm text-left hover:underline focus:outline-none"
-                >
-                  Gastos de Ventas (Marketing / Delivery / Envases)
-                </button>
-              </div>
-              <p class="text-[11px] text-gray-500 leading-relaxed max-w-2xl">
-                Publicidad en Meta/Google Ads, costos de motorizados/plataformas
-                para entrega de pedidos (comisiones de Rappi/PedidosYa), y el
-                costo de los envases y empaques utilizados para los despachos.
-              </p>
-            </div>
-            <div class="text-right shrink-0">
-              <span
-                class="text-base font-extrabold text-red-600 leading-tight block"
-                >{{ formatCurrency(lines.opex_sales) }}</span
-              >
-            </div>
-          </div>
-
-          <!-- Accordion de Transacciones -->
-          <Transition name="expand">
-            <div
-              v-if="activeLineDetails === 'opex_sales'"
-              class="bg-gray-50/80 px-6 py-4 border-t border-b border-gray-100 space-y-3"
-            >
-              <h4
-                class="text-[10px] font-bold text-gray-500 uppercase tracking-wider"
-              >
-                Desglose por Subcategorías
-              </h4>
-              <div
-                v-if="lineTransactions.opex_sales.length === 0"
-                class="text-gray-400 italic text-xs"
-              >
-                No se registraron gastos de ventas.
-              </div>
-              <div v-else class="space-y-2">
-                <!-- Iterar por subcategorías agrupadas -->
-                <div
-                  v-for="sub in lineTransactions.opex_sales"
-                  :key="sub.key"
-                  class="bg-white border border-gray-150 rounded-xl p-3 space-y-2 shadow-2xs"
-                >
-                  <div class="flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <button
-                        @click="toggleSubcategoryDetails('opex_sales', sub.key)"
-                        class="w-5 h-5 flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md text-[10px] font-bold select-none transition-colors shrink-0"
-                      >
-                        {{
-                          activeSubcategoryDetails["opex_sales"] === sub.key
-                            ? "−"
-                            : "+"
-                        }}
-                      </button>
-                      <span
-                        class="font-bold text-gray-900 text-[11px] truncate"
-                        >{{ sub.name }}</span
-                      >
-                    </div>
-                    <span class="font-black text-gray-900 text-xs shrink-0">{{
-                      formatCurrency(sub.amount)
-                    }}</span>
-                  </div>
-
-                  <!-- Sub-desplegable de transacciones individuales -->
-                  <Transition name="expand">
-                    <div
-                      v-if="activeSubcategoryDetails['opex_sales'] === sub.key"
-                      class="pl-6 pt-2 border-t border-gray-50 space-y-1.5 max-h-[120px] overflow-y-auto pr-1"
-                    >
-                      <div
-                        v-for="t in sub.txs"
-                        :key="t.uuid"
-                        class="flex justify-between text-[10px] text-gray-500 py-0.5 border-b border-gray-50"
-                      >
-                        <span class="truncate mr-2">{{ t.description }}</span>
-                        <span class="font-bold text-gray-800 shrink-0">{{
-                          formatCurrency(t.amount)
-                        }}</span>
-                      </div>
-                    </div>
-                  </Transition>
-                </div>
-              </div>
-            </div>
-          </Transition>
+            Fin
+          </label>
+          <input
+            id="pl-end-date"
+            type="date"
+            v-model="customEndDate"
+            class="px-3 py-2 border border-wala-divider bg-wala-paper rounded-xl text-base sm:text-sm font-medium text-wala-ink wala-focus"
+          />
         </div>
+      </div>
 
-        <!-- (-) Depreciación de Maquinaria -->
-        <div
-          class="bg-white rounded-2xl border border-gray-200 shadow-2xs hover:shadow-xs hover:border-gray-300 transition-all duration-200 overflow-hidden"
-        >
-          <div
-            class="px-6 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3 hover:bg-gray-50/20 transition-colors"
+      <!-- Estado de Carga (AppSkeleton) -->
+      <div v-if="isLoading" class="space-y-5">
+        <AppSkeleton variant="card" />
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-7 bg-wala-surface border border-wala-divider rounded-xl p-4 sm:p-5">
+            <AppSkeleton variant="rows" :rows="6" />
+          </div>
+          <div class="hidden lg:block lg:col-span-5 bg-wala-surface border border-wala-divider rounded-xl p-4 sm:p-5 space-y-4">
+            <AppSkeleton variant="card" />
+            <AppSkeleton variant="rows" :rows="3" />
+          </div>
+        </div>
+      </div>
+
+      <template v-else>
+        <template v-if="hasData">
+          <!-- Banda KPI Ejecutiva Superior (Regla de 3 segundos · 1 sola tarjeta) -->
+          <section
+            aria-label="Resumen ejecutivo del estado de resultados"
+            class="bg-wala-surface border border-wala-divider rounded-xl grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-wala-divider overflow-hidden"
           >
-            <div class="flex-1 min-w-0 space-y-1">
-              <div class="flex items-center gap-2">
-                <span
-                  class="px-1.5 py-0.5 bg-red-100 text-red-800 font-extrabold rounded text-[10px] sm:text-xs tracking-tight shrink-0"
-                  >(-)</span
-                >
-                <Settings class="w-5 h-5 text-gray-500 shrink-0" />
-                <button
-                  @click="toggleLineDetails('depreciation')"
-                  class="font-extrabold text-gray-800 text-sm text-left hover:underline focus:outline-none"
-                >
-                  Depreciación de Maquinaria (Reserva Contable)
-                </button>
-              </div>
-              <p class="text-[11px] text-gray-500 leading-relaxed max-w-2xl">
-                Una reserva invisible. Guardar un monto estimado al mes por el
-                desgaste de tus activos productivos te asegura tener dinero en
-                el futuro para repararlos o comprarlos nuevos sin deuda.
-              </p>
-            </div>
-            <div class="text-right shrink-0">
-              <span
-                class="text-base font-extrabold text-red-600 leading-tight block"
-                >{{ formatCurrency(lines.depreciation) }}</span
-              >
-            </div>
-          </div>
-
-          <!-- Accordion de Transacciones -->
-          <Transition name="expand">
-            <div
-              v-if="activeLineDetails === 'depreciation'"
-              class="bg-gray-50/80 px-6 py-4 border-t border-b border-gray-100 space-y-3"
-            >
-              <h4
-                class="text-[10px] font-bold text-gray-500 uppercase tracking-wider"
-              >
-                Desglose por Subcategorías
-              </h4>
-              <div
-                v-if="lineTransactions.depreciation.length === 0"
-                class="text-gray-400 italic text-xs"
-              >
-                No se registraron ajustes por depreciación en este período.
-              </div>
-              <div v-else class="space-y-2">
-                <div
-                  v-for="sub in lineTransactions.depreciation"
-                  :key="sub.key"
-                  class="bg-white border border-gray-150 rounded-xl p-3 space-y-2 shadow-2xs"
-                >
-                  <div class="flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <button
-                        @click="
-                          toggleSubcategoryDetails('depreciation', sub.key)
-                        "
-                        class="w-5 h-5 flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md text-[10px] font-bold select-none transition-colors shrink-0"
-                      >
-                        {{
-                          activeSubcategoryDetails["depreciation"] === sub.key
-                            ? "−"
-                            : "+"
-                        }}
-                      </button>
-                      <span
-                        class="font-bold text-gray-900 text-[11px] truncate"
-                        >{{ sub.name }}</span
-                      >
-                    </div>
-                    <span class="font-black text-gray-900 text-xs shrink-0">{{
-                      formatCurrency(sub.amount)
-                    }}</span>
-                  </div>
-
-                  <Transition name="expand">
-                    <div
-                      v-if="
-                        activeSubcategoryDetails['depreciation'] === sub.key
-                      "
-                      class="pl-6 pt-2 border-t border-gray-50 space-y-1.5 max-h-[120px] overflow-y-auto pr-1"
-                    >
-                      <div
-                        v-for="t in sub.txs"
-                        :key="t.uuid"
-                        class="flex justify-between text-[10px] text-gray-500 py-0.5 border-b border-gray-50"
-                      >
-                        <span class="truncate mr-2">{{ t.description }}</span>
-                        <span class="font-bold text-gray-800 shrink-0">{{
-                          formatCurrency(t.amount)
-                        }}</span>
-                      </div>
-                    </div>
-                  </Transition>
-                </div>
-              </div>
-            </div>
-          </Transition>
-        </div>
-
-        <!-- (-) Mermas y Bajas de Inventario (No Monetario) -->
-        <div
-          v-if="lines.inventory_shrinkage > 0"
-          class="bg-white rounded-2xl border border-rose-200 overflow-hidden transition-all hover:border-rose-300"
-        >
-          <div class="px-6 py-4 flex items-center justify-between">
-            <div class="space-y-0.5">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-1.5 py-0.5 bg-rose-100 text-rose-700 font-bold rounded text-xs">(-)</span>
-                <button
-                  @click="toggleLineDetails('inventory_shrinkage')"
-                  class="font-bold text-gray-900 text-sm text-left hover:text-rose-600 transition-colors flex items-center gap-1.5"
-                >
-                  <span>Mermas y Bajas de Inventario</span>
-                  <span class="px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 text-[10px] font-bold">NO MONETARIO</span>
-                  <span class="text-xs text-gray-400 font-normal">
-                    ({{ activeLineDetails === 'inventory_shrinkage' ? 'Ocultar' : 'Ver detalle' }})
-                  </span>
-                </button>
-              </div>
-              <p class="text-[11px] text-gray-500">
-                Productos dañados, vencidos, obsoletos o faltantes de conteo. Reduce tu ganancia sin mover Caja/Banco.
-              </p>
-            </div>
-            <span class="text-base font-extrabold text-rose-700">
-              {{ formatCurrency(lines.inventory_shrinkage) }}
-            </span>
-          </div>
-
-          <Transition name="expand">
-            <div
-              v-if="activeLineDetails === 'inventory_shrinkage'"
-              class="bg-rose-50/40 px-6 py-4 border-t border-rose-100 space-y-2.5"
-            >
-              <div
-                v-for="sub in lineTransactions.inventory_shrinkage"
-                :key="sub.key"
-                class="bg-white border border-rose-100 rounded-xl p-3 space-y-2 shadow-2xs"
-              >
-                <div class="flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <button
-                      @click="toggleSubcategoryDetails('inventory_shrinkage', sub.key)"
-                      class="w-5 h-5 flex items-center justify-center bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-md text-[10px] font-bold select-none shrink-0"
-                    >
-                      {{ activeSubcategoryDetails['inventory_shrinkage'] === sub.key ? '−' : '+' }}
-                    </button>
-                    <span class="font-bold text-gray-900 text-[11px] truncate">{{ sub.name }}</span>
-                  </div>
-                  <span class="font-black text-rose-800 text-xs shrink-0">{{ formatCurrency(sub.amount) }}</span>
-                </div>
-                <Transition name="expand">
-                  <div
-                    v-if="activeSubcategoryDetails['inventory_shrinkage'] === sub.key"
-                    class="pl-6 pt-2 border-t border-gray-50 space-y-1.5 max-h-[120px] overflow-y-auto pr-1"
-                  >
-                    <div
-                      v-for="t in sub.txs"
-                      :key="t.uuid"
-                      class="flex justify-between text-[10px] text-gray-500 py-0.5 border-b border-gray-50"
-                    >
-                      <span class="truncate mr-2">{{ t.description }}</span>
-                      <span class="font-bold text-gray-800 shrink-0">{{ formatCurrency(t.amount) }}</span>
-                    </div>
-                  </div>
-                </Transition>
-              </div>
-            </div>
-          </Transition>
-        </div>
-
-        <!-- (-) Provisión / Castigo de Incobrables (No Monetario) -->
-        <div
-          v-if="lines.opex_bad_debt > 0"
-          class="bg-white rounded-2xl border border-amber-200 overflow-hidden transition-all hover:border-amber-300"
-        >
-          <div class="px-6 py-4 flex items-center justify-between">
-            <div class="space-y-0.5">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-1.5 py-0.5 bg-amber-100 text-amber-800 font-bold rounded text-xs">(-)</span>
-                <button
-                  @click="toggleLineDetails('opex_bad_debt')"
-                  class="font-bold text-gray-900 text-sm text-left hover:text-amber-700 transition-colors flex items-center gap-1.5"
-                >
-                  <span>Provisión / Castigo de Incobrables</span>
-                  <span class="px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 text-[10px] font-bold">NO MONETARIO</span>
-                  <span class="text-xs text-gray-400 font-normal">
-                    ({{ activeLineDetails === 'opex_bad_debt' ? 'Ocultar' : 'Ver detalle' }})
-                  </span>
-                </button>
-              </div>
-              <p class="text-[11px] text-gray-500">
-                Cuentas por cobrar castigadas como incobrables. Sincronizado con Cuentas por Cobrar sin mover efectivo.
-              </p>
-            </div>
-            <span class="text-base font-extrabold text-amber-800">
-              {{ formatCurrency(lines.opex_bad_debt) }}
-            </span>
-          </div>
-
-          <Transition name="expand">
-            <div
-              v-if="activeLineDetails === 'opex_bad_debt'"
-              class="bg-amber-50/40 px-6 py-4 border-t border-amber-100 space-y-2.5"
-            >
-              <div
-                v-for="sub in lineTransactions.opex_bad_debt"
-                :key="sub.key"
-                class="bg-white border border-amber-100 rounded-xl p-3 space-y-2 shadow-2xs"
-              >
-                <div class="flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <button
-                      @click="toggleSubcategoryDetails('opex_bad_debt', sub.key)"
-                      class="w-5 h-5 flex items-center justify-center bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-md text-[10px] font-bold select-none shrink-0"
-                    >
-                      {{ activeSubcategoryDetails['opex_bad_debt'] === sub.key ? '−' : '+' }}
-                    </button>
-                    <span class="font-bold text-gray-900 text-[11px] truncate">{{ sub.name }}</span>
-                  </div>
-                  <span class="font-black text-amber-900 text-xs shrink-0">{{ formatCurrency(sub.amount) }}</span>
-                </div>
-                <Transition name="expand">
-                  <div
-                    v-if="activeSubcategoryDetails['opex_bad_debt'] === sub.key"
-                    class="pl-6 pt-2 border-t border-gray-50 space-y-1.5 max-h-[120px] overflow-y-auto pr-1"
-                  >
-                    <div
-                      v-for="t in sub.txs"
-                      :key="t.uuid"
-                      class="flex justify-between text-[10px] text-gray-500 py-0.5 border-b border-gray-50"
-                    >
-                      <span class="truncate mr-2">{{ t.description }}</span>
-                      <span class="font-bold text-gray-800 shrink-0">{{ formatCurrency(t.amount) }}</span>
-                    </div>
-                  </div>
-                </Transition>
-              </div>
-            </div>
-          </Transition>
-        </div>
-
-        <!-- (=) GANANCIA OPERATIVA -->
-        <div
-          :class="[
-            'rounded-2xl border-2 transition-all duration-300 relative overflow-hidden',
-            totals.operatingProfit < 0
-              ? 'bg-gradient-to-br from-rose-50/40 via-white to-rose-50/15 border-rose-500 shadow-[0_4px_20px_rgba(244,63,94,0.12)] ring-4 ring-rose-100/70'
-              : 'bg-gradient-to-br from-indigo-50/30 via-white to-indigo-50/10 border-indigo-500 shadow-[0_4px_20px_rgba(99,102,241,0.12)] ring-4 ring-indigo-100/70 hover:ring-indigo-200 hover:border-indigo-600',
-          ]"
-        >
-          <div class="px-6 py-5 flex items-center justify-between gap-3">
-            <div class="space-y-1">
-              <div class="flex items-center gap-2">
-                <span
-                  :class="[
-                    'px-1.5 py-0.5 font-extrabold rounded text-xs tracking-tight shrink-0',
-                    totals.operatingProfit < 0
-                      ? 'bg-rose-100 text-rose-800'
-                      : 'bg-indigo-100 text-indigo-800',
-                  ]"
-                  >(=)</span
-                >
-                <Coins
-                  :class="[
-                    'w-5 h-5 shrink-0',
-                    totals.operatingProfit < 0 ? 'text-rose-500' : 'text-indigo-600',
-                  ]"
-                />
-                <h3
-                  :class="[
-                    'font-black text-sm uppercase tracking-wider',
-                    totals.operatingProfit < 0 ? 'text-rose-700' : 'text-indigo-600',
-                  ]"
-                >
-                  {{ totals.operatingProfit < 0 ? "PÉRDIDA OPERATIVA" : "GANANCIA OPERATIVA" }}
-                </h3>
-              </div>
-              <p class="text-[11px] leading-relaxed max-w-2xl" :class="totals.operatingProfit < 0 ? 'text-rose-900 font-medium' : 'text-gray-500'">
-                {{
-                  totals.operatingProfit < 0
-                    ? "Tus gastos operativos (alquiler, sueldos administrativos, publicidad) superan la ganancia bruta de tus ventas. La estructura operativa del negocio está en déficit."
-                    : "Segundo termómetro: Demuestra si el negocio en sí mismo es rentable y eficiente en su día a día operativo, sumando fabricación, venta y oficinas."
-                }}
-              </p>
-            </div>
-            <div class="text-right shrink-0">
-              <span
-                :class="[
-                  'text-lg font-black leading-tight block',
-                  totals.operatingProfit < 0 ? 'text-rose-600' : 'text-indigo-600',
-                ]"
-                >{{ formatCurrency(totals.operatingProfit) }}</span
-              >
-            </div>
-          </div>
-        </div>
-
-        <!-- (-) Gastos Financieros -->
-        <div
-          class="bg-white rounded-2xl border border-gray-200 shadow-2xs hover:shadow-xs hover:border-gray-300 transition-all duration-200 overflow-hidden"
-        >
-          <div
-            class="px-6 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3 hover:bg-gray-50/20 transition-colors"
-          >
-            <div class="flex-1 min-w-0 space-y-1">
-              <div class="flex items-center gap-2">
-                <span
-                  class="px-1.5 py-0.5 bg-red-100 text-red-800 font-extrabold rounded text-[10px] sm:text-xs tracking-tight shrink-0"
-                  >(-)</span
-                >
-                <Safe class="w-5 h-5 text-blue-500 shrink-0" />
-                <button
-                  @click="toggleLineDetails('financial')"
-                  class="font-extrabold text-gray-800 text-sm text-left hover:underline focus:outline-none"
-                >
-                  Gastos Financieros (Intereses / POS)
-                </button>
-              </div>
-              <p class="text-[11px] text-gray-500 leading-relaxed max-w-2xl">
-                Intereses pagados por préstamos comerciales y comisiones
-                cobradas por bancos o pasarelas de pago. El abono al capital del
-                préstamo no va aquí (solo el interés).
-              </p>
-            </div>
-            <div class="text-right shrink-0">
-              <span
-                class="text-base font-extrabold text-red-600 leading-tight block"
-                >{{ formatCurrency(lines.financial) }}</span
-              >
-            </div>
-          </div>
-
-          <!-- Accordion de Transacciones -->
-          <Transition name="expand">
-            <div
-              v-if="activeLineDetails === 'financial'"
-              class="bg-gray-50/80 px-6 py-4 border-t border-b border-gray-100 space-y-3"
-            >
-              <h4
-                class="text-[10px] font-bold text-gray-500 uppercase tracking-wider"
-              >
-                Desglose por Subcategorías
-              </h4>
-              <div
-                v-if="lineTransactions.financial.length === 0"
-                class="text-gray-400 italic text-xs"
-              >
-                No se registraron gastos financieros.
-              </div>
-              <div v-else class="space-y-2">
-                <div
-                  v-for="sub in lineTransactions.financial"
-                  :key="sub.key"
-                  class="bg-white border border-gray-150 rounded-xl p-3 space-y-2 shadow-2xs"
-                >
-                  <div class="flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <button
-                        @click="toggleSubcategoryDetails('financial', sub.key)"
-                        class="w-5 h-5 flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md text-[10px] font-bold select-none transition-colors shrink-0"
-                      >
-                        {{
-                          activeSubcategoryDetails["financial"] === sub.key
-                            ? "−"
-                            : "+"
-                        }}
-                      </button>
-                      <span
-                        class="font-bold text-gray-900 text-[11px] truncate"
-                        >{{ sub.name }}</span
-                      >
-                    </div>
-                    <span class="font-black text-gray-900 text-xs shrink-0">{{
-                      formatCurrency(sub.amount)
-                    }}</span>
-                  </div>
-
-                  <Transition name="expand">
-                    <div
-                      v-if="activeSubcategoryDetails['financial'] === sub.key"
-                      class="pl-6 pt-2 border-t border-gray-50 space-y-1.5 max-h-[120px] overflow-y-auto pr-1"
-                    >
-                      <div
-                        v-for="t in sub.txs"
-                        :key="t.uuid"
-                        class="flex justify-between text-[10px] text-gray-500 py-0.5 border-b border-gray-50"
-                      >
-                        <span class="truncate mr-2">{{ t.description }}</span>
-                        <span class="font-bold text-gray-800 shrink-0">{{
-                          formatCurrency(t.amount)
-                        }}</span>
-                      </div>
-                    </div>
-                  </Transition>
-                </div>
-              </div>
-            </div>
-          </Transition>
-        </div>
-
-        <!-- (=) UTILIDAD ANTES DE IMPUESTOS -->
-        <div
-          :class="[
-            'rounded-2xl border-2 shadow-xs relative overflow-hidden transition-all duration-200',
-            totals.earningsBeforeTaxes < 0
-              ? 'bg-gradient-to-br from-rose-50/20 to-white border-rose-400'
-              : 'bg-gradient-to-br from-gray-50/20 to-white border-gray-300',
-          ]"
-        >
-          <div class="px-6 py-5 flex items-center justify-between gap-3">
-            <div class="space-y-1">
-              <div class="flex items-center gap-2">
-                <span
-                  :class="[
-                    'px-1.5 py-0.5 font-extrabold rounded text-xs tracking-tight shrink-0',
-                    totals.earningsBeforeTaxes < 0
-                      ? 'bg-rose-100 text-rose-700'
-                      : 'bg-gray-200 text-gray-700',
-                  ]"
-                  >(=)</span
-                >
-                <Coins
-                  :class="[
-                    'w-5 h-5 shrink-0',
-                    totals.earningsBeforeTaxes < 0 ? 'text-rose-500' : 'text-gray-500',
-                  ]"
-                />
-                <h3
-                  :class="[
-                    'font-black text-sm uppercase tracking-wider',
-                    totals.earningsBeforeTaxes < 0 ? 'text-rose-700' : 'text-gray-700',
-                  ]"
-                >
-                  {{ totals.earningsBeforeTaxes < 0 ? "PÉRDIDA ANTES DE IMPUESTOS" : "UTILIDAD ANTES DE IMPUESTOS" }}
-                </h3>
-              </div>
-              <p class="text-[11px] text-gray-500 leading-relaxed max-w-2xl">
-                El resultado sobre el cual el Estado (SUNAT u organismo fiscal)
-                te aplicará el cálculo de los impuestos correspondientes.
-              </p>
-            </div>
-            <div class="text-right shrink-0">
-              <span
-                :class="[
-                  'text-lg font-black leading-tight block',
-                  totals.earningsBeforeTaxes < 0 ? 'text-rose-600' : 'text-gray-700',
-                ]"
-                >{{ formatCurrency(totals.earningsBeforeTaxes) }}</span
-              >
-            </div>
-          </div>
-        </div>
-
-        <!-- (-) Impuesto a la Renta -->
-        <div
-          class="bg-white rounded-2xl border border-gray-200 shadow-2xs hover:shadow-xs hover:border-gray-300 transition-all duration-200 overflow-hidden"
-        >
-          <div
-            class="px-6 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3 hover:bg-gray-50/20 transition-colors"
-          >
-            <div class="flex-1 min-w-0 space-y-1">
-              <div class="flex items-center gap-2">
-                <span
-                  class="px-1.5 py-0.5 bg-red-100 text-red-800 font-extrabold rounded text-[10px] sm:text-xs tracking-tight shrink-0"
-                  >(-)</span
-                >
-                <Page class="w-5 h-5 text-orange-500 shrink-0" />
-                <button
-                  @click="toggleLineDetails('tax')"
-                  class="font-extrabold text-gray-800 text-sm text-left hover:underline focus:outline-none"
-                >
-                  Impuesto a la Renta
-                </button>
-              </div>
-              <p class="text-[11px] text-gray-500 leading-relaxed max-w-2xl">
-                Tu contribución tributaria obligatoria sobre las utilidades
-                reales que generó tu negocio en el período.
-              </p>
-            </div>
-            <div class="text-right shrink-0">
-              <span
-                class="text-base font-extrabold text-red-600 leading-tight block"
-                >{{ formatCurrency(lines.tax) }}</span
-              >
-            </div>
-          </div>
-
-          <!-- Accordion de Transacciones -->
-          <Transition name="expand">
-            <div
-              v-if="activeLineDetails === 'tax'"
-              class="bg-gray-50/80 px-6 py-4 border-t border-b border-gray-100 space-y-3"
-            >
-              <h4
-                class="text-[10px] font-bold text-gray-500 uppercase tracking-wider"
-              >
-                Desglose por Subcategorías
-              </h4>
-              <div
-                v-if="lineTransactions.tax.length === 0"
-                class="text-gray-400 italic text-xs"
-              >
-                No se registraron pagos de impuesto a la renta en este rango.
-              </div>
-              <div v-else class="space-y-2">
-                <div
-                  v-for="sub in lineTransactions.tax"
-                  :key="sub.key"
-                  class="bg-white border border-gray-150 rounded-xl p-3 space-y-2 shadow-2xs"
-                >
-                  <div class="flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <button
-                        @click="toggleSubcategoryDetails('tax', sub.key)"
-                        class="w-5 h-5 flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md text-[10px] font-bold select-none transition-colors shrink-0"
-                      >
-                        {{
-                          activeSubcategoryDetails["tax"] === sub.key
-                            ? "−"
-                            : "+"
-                        }}
-                      </button>
-                      <span
-                        class="font-bold text-gray-900 text-[11px] truncate"
-                        >{{ sub.name }}</span
-                      >
-                    </div>
-                    <span class="font-black text-gray-900 text-xs shrink-0">{{
-                      formatCurrency(sub.amount)
-                    }}</span>
-                  </div>
-
-                  <Transition name="expand">
-                    <div
-                      v-if="activeSubcategoryDetails['tax'] === sub.key"
-                      class="pl-6 pt-2 border-t border-gray-50 space-y-1.5 max-h-[120px] overflow-y-auto pr-1"
-                    >
-                      <div
-                        v-for="t in sub.txs"
-                        :key="t.uuid"
-                        class="flex justify-between text-[10px] text-gray-500 py-0.5 border-b border-gray-50"
-                      >
-                        <span class="truncate mr-2">{{ t.description }}</span>
-                        <span class="font-bold text-gray-800 shrink-0">{{
-                          formatCurrency(t.amount)
-                        }}</span>
-                      </div>
-                    </div>
-                  </Transition>
-                </div>
-              </div>
-            </div>
-          </Transition>
-        </div>
-
-        <!-- (=) GANANCIA (UTILIDAD) NETA -->
-        <div
-          :class="[
-            'rounded-2xl border-2 transition-all duration-300 relative overflow-hidden',
-            totals.netProfit < 0
-              ? 'bg-gradient-to-br from-rose-50/50 via-white to-rose-50/20 border-rose-600 shadow-[0_4px_25px_rgba(225,29,72,0.2)] ring-4 ring-rose-200'
-              : 'bg-gradient-to-br from-red-50/30 via-white to-red-50/10 border-red-500 shadow-[0_4px_25px_rgba(239,68,68,0.18)] ring-4 ring-red-100 hover:ring-red-200 hover:border-red-600',
-          ]"
-        >
-          <div class="px-6 py-5 flex items-center justify-between gap-3">
-            <div class="space-y-1">
-              <div class="flex items-center gap-2">
-                <span
-                  :class="[
-                    'px-1.5 py-0.5 text-white font-extrabold rounded text-xs tracking-tight shrink-0',
-                    totals.netProfit < 0 ? 'bg-rose-600' : 'bg-red-500',
-                  ]"
-                  >(=)</span
-                >
-                <BrightCrown
-                  :class="[
-                    'w-6 h-6 shrink-0',
-                    totals.netProfit < 0 ? 'text-rose-400' : 'text-yellow-500 animate-pulse',
-                  ]"
-                />
-                <h3
-                  :class="[
-                    'font-black text-sm uppercase tracking-wider',
-                    totals.netProfit < 0 ? 'text-rose-700' : 'text-red-600',
-                  ]"
-                >
-                  {{ totals.netProfit < 0 ? "PÉRDIDA NETA DEL PERÍODO" : "GANANCIA (UTILIDAD) NETA" }}
-                </h3>
-              </div>
-              <p
-                class="text-[11px] leading-relaxed max-w-2xl"
-                :class="totals.netProfit < 0 ? 'text-rose-950 font-medium' : 'text-red-950'"
-              >
-                {{
-                  totals.netProfit < 0
-                    ? "El resultado final de tu empresa en este período es deficitario. Tus costos de ventas, gastos fijos, comerciales y financieros superaron a los ingresos generados."
-                    : "¡El premio final! Este dinero ya no le debe nada a nadie. Es 100% de la empresa, listo para llevar a tu bolsillo (dividendos) o dejar guardado para reinvertir en insumos."
-                }}
-              </p>
-            </div>
-            <div class="text-right shrink-0">
-                <span
-                  :class="[
-                    'text-xl font-black leading-tight block',
-                    totals.netProfit < 0 ? 'text-rose-700' : 'text-red-600',
-                  ]"
-                  >{{ formatCurrency(totals.netProfit) }}</span
-                >
-              </div>
-            </div>
-          </div>
-
-          <!-- Bloque informativo fuera del P&L operativo: Retiros personales del dueño (owner_draw) -->
-          <div
-            v-if="ownerDrawsSummary.count > 0"
-            class="bg-amber-50/70 rounded-2xl border border-amber-200 overflow-hidden transition-all"
-          >
-            <div class="px-6 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-              <div class="flex-1 min-w-0 space-y-1">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="px-1.5 py-0.5 bg-amber-200 text-amber-900 font-extrabold rounded text-[10px] tracking-tight shrink-0">
-                    NO OPERATIVO
-                  </span>
-                  <button
-                    type="button"
-                    @click="toggleLineDetails('owner_draw')"
-                    class="font-extrabold text-amber-950 text-sm text-left hover:underline focus:outline-none"
-                  >
-                    Retiros Personales del Dueño ({{ ownerDrawsSummary.count }})
-                  </button>
-                </div>
-                <p class="text-[11px] text-amber-900/90 leading-relaxed max-w-2xl">
-                  Dinero que salió de Caja/Banco para uso personal. No reduce la Ganancia Neta del negocio, pero sí disminuye tu efectivo disponible.
+            <div class="p-4 sm:p-5 flex flex-col justify-between gap-2 min-w-0">
+              <span class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted">
+                VENTAS TOTALES
+              </span>
+              <div class="min-w-0">
+                <p class="font-display text-2xl sm:text-3xl font-extrabold text-wala-in tabular-nums break-words">
+                  {{ formatCurrency(lines.sales_revenue) }}
                 </p>
+                <p class="text-xs text-wala-ink-muted mt-1">
+                  Facturación neta del período
+                </p>
+              </div>
+            </div>
+
+            <div class="p-4 sm:p-5 flex flex-col justify-between gap-2 min-w-0">
+              <span class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted">
+                {{ totals.grossProfit < 0 ? "PÉRDIDA BRUTA" : "UTILIDAD BRUTA" }}
+              </span>
+              <div class="min-w-0">
                 <p
-                  v-if="totals.netProfit > 0 && ownerDrawsSummary.total > totals.netProfit"
-                  class="text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 inline-block mt-1"
+                  :class="[
+                    'font-display text-2xl sm:text-3xl font-extrabold tabular-nums break-words',
+                    totals.grossProfit >= 0 ? 'text-wala-ink' : 'text-wala-out',
+                  ]"
                 >
-                  ⚠️ Atención: tus retiros personales superaron la Ganancia Neta de este período.
+                  {{ formatCurrency(totals.grossProfit) }}
                 </p>
-              </div>
-              <div class="text-right shrink-0">
-                <span class="text-base font-extrabold text-amber-900 leading-tight block">
-                  {{ formatCurrency(ownerDrawsSummary.total) }}
-                </span>
-                <button
-                  type="button"
-                  @click="toggleLineDetails('owner_draw')"
-                  class="text-[11px] font-semibold text-amber-700 hover:text-amber-900 mt-0.5"
-                >
-                  {{ activeLineDetails === 'owner_draw' ? 'Ocultar detalle' : 'Ver detalle' }}
-                </button>
+                <p class="font-mono text-xs text-wala-ink-muted mt-1 tabular-nums">
+                  Margen bruto: {{ formatMarginPct(totals.grossProfit) }}
+                </p>
               </div>
             </div>
 
-            <Transition name="expand">
-              <div
-                v-if="activeLineDetails === 'owner_draw'"
-                class="bg-white/80 px-6 py-3 border-t border-amber-100 space-y-2"
-              >
+            <div class="p-4 sm:p-5 flex flex-col justify-between gap-2 min-w-0">
+              <span class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted">
+                {{ totals.operatingProfit < 0 ? "PÉRDIDA OPERATIVA" : "UTILIDAD OPERATIVA" }}
+              </span>
+              <div class="min-w-0">
+                <p
+                  :class="[
+                    'font-display text-2xl sm:text-3xl font-extrabold tabular-nums break-words',
+                    totals.operatingProfit >= 0 ? 'text-wala-ink' : 'text-wala-out',
+                  ]"
+                >
+                  {{ formatCurrency(totals.operatingProfit) }}
+                </p>
+                <p class="font-mono text-xs text-wala-ink-muted mt-1 tabular-nums">
+                  Margen operativo: {{ formatMarginPct(totals.operatingProfit) }}
+                </p>
+              </div>
+            </div>
+
+            <div class="p-4 sm:p-5 flex flex-col justify-between gap-2 min-w-0">
+              <span class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted">
+                {{ totals.netProfit < 0 ? "PÉRDIDA NETA" : "GANANCIA NETA" }}
+              </span>
+              <div class="min-w-0">
+                <p
+                  :class="[
+                    'font-display text-2xl sm:text-3xl font-extrabold tabular-nums break-words',
+                    totals.netProfit >= 0 ? 'text-wala-in' : 'text-wala-out',
+                  ]"
+                >
+                  {{ formatCurrency(totals.netProfit) }}
+                </p>
+                <p class="font-mono text-xs text-wala-ink-muted mt-1 tabular-nums">
+                  Margen neto: {{ formatMarginPct(totals.netProfit) }}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Arquitectura Maestro–Detalle (2 columnas en Desktop) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Columna Izquierda: Hoja Única del Estado de Resultados -->
+            <section
+              aria-label="Hoja del estado de resultados"
+              class="lg:col-span-7 bg-wala-surface border border-wala-divider rounded-xl overflow-hidden divide-y divide-wala-divider"
+            >
+              <!-- Sub-cabecera de tabla -->
+              <div class="px-4 sm:px-5 py-2.5 bg-wala-paper flex items-center justify-between text-xs font-display font-bold uppercase tracking-wider text-wala-ink-muted">
+                <span>Concepto</span>
+                <span>% Ventas / Monto</span>
+              </div>
+
+              <!-- Filas de líneas desplegables y subtotales -->
+              <template v-for="row in statementRows" :key="row.key">
+                <!-- Fila desplegable -->
+                <button
+                  v-if="row.kind === 'line'"
+                  type="button"
+                  @click="toggleLineDetails(row.key)"
+                  :aria-expanded="activeLineDetails === row.key"
+                  :class="[
+                    'w-full px-4 sm:px-5 py-3.5 min-h-[44px] flex items-center justify-between gap-3 text-left transition-colors cursor-pointer wala-focus',
+                    activeLineDetails === row.key
+                      ? 'bg-wala-muted/70'
+                      : 'hover:bg-wala-paper',
+                  ]"
+                >
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span
+                        :class="[
+                          'font-mono text-xs font-bold px-1.5 py-0.5 rounded-md shrink-0',
+                          lineMetadata[row.key].isIncome
+                            ? 'bg-wala-in-soft text-wala-in'
+                            : 'bg-wala-out-soft text-wala-out',
+                        ]"
+                      >
+                        {{ lineMetadata[row.key].sign }}
+                      </span>
+                      <span class="font-display text-sm sm:text-base font-bold text-wala-ink">
+                        {{ lineMetadata[row.key].title }}
+                      </span>
+                      <span
+                        v-if="lineMetadata[row.key].nonMonetary"
+                        class="px-2 py-0.5 rounded-md bg-wala-muted text-wala-ink-secondary text-xs font-semibold"
+                      >
+                        No monetario
+                      </span>
+                      <span
+                        v-if="row.key === 'cogs' && uncostedCount > 0"
+                        class="inline-flex items-center h-5 px-2 rounded-md bg-wala-highlight text-wala-ink text-xs font-semibold tabular-nums"
+                      >
+                        Sin costo ({{ uncostedCount }})
+                      </span>
+                    </div>
+                    <p class="text-xs text-wala-ink-muted line-clamp-1 mt-0.5">
+                      {{ lineMetadata[row.key].shortHelp }}
+                    </p>
+                  </div>
+
+                  <div class="flex items-center gap-3 shrink-0">
+                    <span class="font-mono text-xs text-wala-ink-muted hidden sm:inline tabular-nums">
+                      {{ formatSalesSharePct(row.amount) }}
+                    </span>
+                    <span
+                      :class="[
+                        'font-display text-sm sm:text-base font-extrabold tabular-nums',
+                        lineMetadata[row.key].isIncome
+                          ? 'text-wala-in'
+                          : row.amount > 0
+                            ? 'text-wala-out'
+                            : 'text-wala-ink',
+                      ]"
+                    >
+                      {{ formatCurrency(row.amount) }}
+                    </span>
+                    <NavArrowRight class="w-4 h-4 text-wala-ink-muted shrink-0" />
+                  </div>
+                </button>
+
+                <!-- Fila de subtotal intermedio (no clicable) -->
                 <div
-                  v-for="t in ownerDrawsSummary.txs"
-                  :key="t.uuid || t.id"
-                  class="flex items-center justify-between text-xs py-1.5 border-b border-amber-100/60 last:border-b-0"
+                  v-else
+                  class="px-4 sm:px-5 py-3.5 bg-wala-paper flex items-center justify-between gap-3"
                 >
                   <div class="flex items-center gap-2 min-w-0">
-                    <span class="text-gray-400 font-mono text-[11px] shrink-0">{{ formatDate(t.createdAt) }}</span>
-                    <span class="text-gray-800 font-medium truncate">{{ t.description || 'Retiro personal del dueño' }}</span>
+                    <span class="bg-wala-surface border border-wala-divider text-wala-ink font-mono text-xs font-bold px-1.5 py-0.5 rounded-md shrink-0">
+                      (=)
+                    </span>
+                    <span class="font-display text-sm sm:text-base font-extrabold text-wala-ink">
+                      {{ row.label }}
+                    </span>
                   </div>
-                  <span class="font-bold text-amber-900 shrink-0 ml-2">
-                    {{ formatCurrency(t.amount) }}
+                  <div class="flex items-center gap-3 shrink-0">
+                    <span class="font-mono text-xs text-wala-ink-muted hidden sm:inline tabular-nums">
+                      {{ formatMarginPct(row.amount) }}
+                    </span>
+                    <span
+                      :class="[
+                        'font-display text-sm sm:text-base font-extrabold tabular-nums',
+                        row.amount >= 0 ? 'text-wala-ink' : 'text-wala-out',
+                      ]"
+                    >
+                      {{ formatCurrency(row.amount) }}
+                    </span>
+                  </div>
+                </div>
+              </template>
+
+              <!-- Fila Final: Ganancia / Pérdida Neta -->
+              <div
+                :class="[
+                  'px-4 sm:px-5 py-4 flex items-center justify-between gap-3',
+                  totals.netProfit >= 0 ? 'bg-wala-in-soft/60' : 'bg-wala-out-soft/60',
+                ]"
+              >
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2">
+                    <span
+                      :class="[
+                        'font-mono text-xs font-bold px-1.5 py-0.5 rounded-md text-white shrink-0',
+                        totals.netProfit >= 0 ? 'bg-wala-in' : 'bg-wala-out',
+                      ]"
+                    >
+                      (=)
+                    </span>
+                    <h2
+                      :class="[
+                        'font-display text-sm sm:text-base font-extrabold uppercase tracking-wide',
+                        totals.netProfit >= 0 ? 'text-wala-in' : 'text-wala-out',
+                      ]"
+                    >
+                      {{ totals.netProfit < 0 ? "PÉRDIDA NETA DEL PERÍODO" : "GANANCIA NETA" }}
+                    </h2>
+                  </div>
+                  <p class="text-xs text-wala-ink-secondary mt-0.5">
+                    {{
+                      totals.netProfit < 0
+                        ? "Los costos y gastos superaron los ingresos generados en este rango."
+                        : "Resultado final libre de costos, gastos operativos, intereses e impuestos."
+                    }}
+                  </p>
+                </div>
+
+                <div class="flex items-center gap-3 shrink-0">
+                  <span
+                    :class="[
+                      'font-mono text-xs hidden sm:inline tabular-nums',
+                      totals.netProfit >= 0 ? 'text-wala-in' : 'text-wala-out',
+                    ]"
+                  >
+                    {{ formatMarginPct(totals.netProfit) }}
+                  </span>
+                  <span
+                    :class="[
+                      'font-display text-xl sm:text-2xl font-extrabold tabular-nums',
+                      totals.netProfit >= 0 ? 'text-wala-in' : 'text-wala-out',
+                    ]"
+                  >
+                    {{ formatCurrency(totals.netProfit) }}
                   </span>
                 </div>
               </div>
-            </Transition>
+            </section>
+
+            <!-- Columna Derecha en Desktop: Panel Dual (Diagnóstico <-> Inspector) -->
+            <aside class="hidden lg:block lg:col-span-5 lg:sticky lg:top-20">
+              <!-- Estado 1: Diagnóstico del Período -->
+              <IncomeStatementDiagnostic
+                v-if="!activeLineDetails"
+                :current-period-key="currentPeriodKey"
+                :uncosted-count="uncostedCount"
+                :uncosted-units="uncostedUnits"
+                :projection-comparison="projectionComparison"
+                :owner-draws-summary="ownerDrawsSummary"
+                :overdue-receivables-risk="overdueReceivablesRisk"
+                :net-profit="totals.netProfit"
+                :business-id="route.params.businessId"
+                :format-currency="formatCurrency"
+                :format-date="formatDate"
+                @open-uncosted="showUncostedModal = true"
+                @open-projection="openProjectionModal"
+              />
+
+              <!-- Estado 2: Inspector de Línea -->
+              <section
+                v-else
+                aria-label="Inspector de línea"
+                class="bg-wala-surface border border-wala-divider rounded-xl overflow-hidden flex flex-col lg:max-h-[calc(100vh-108px)]"
+              >
+                <div class="p-4 sm:p-5 bg-wala-paper border-b border-wala-divider space-y-2 shrink-0">
+                  <button
+                    type="button"
+                    @click="activeLineDetails = null"
+                    class="min-h-[36px] inline-flex items-center gap-1.5 text-xs font-semibold text-wala-ink-secondary hover:text-wala-ink rounded-lg transition-colors wala-focus"
+                  >
+                    <NavArrowLeft class="w-4 h-4 shrink-0" />
+                    <span>Volver al diagnóstico</span>
+                  </button>
+
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <h2 class="font-display text-base font-bold text-wala-ink">
+                          {{ activeLineMeta.title }}
+                        </h2>
+                        <span
+                          v-if="activeLineMeta.nonMonetary"
+                          class="px-2 py-0.5 rounded-md bg-wala-muted text-wala-ink-secondary text-xs font-semibold"
+                        >
+                          No monetario
+                        </span>
+                      </div>
+                      <span class="font-mono text-xs text-wala-ink-muted tabular-nums">
+                        {{ formatSalesSharePct(activeLineAmount) }} sobre ventas
+                      </span>
+                    </div>
+                    <span
+                      :class="[
+                        'font-display text-2xl font-extrabold tabular-nums shrink-0',
+                        activeLineMeta.isIncome ? 'text-wala-in' : 'text-wala-out',
+                      ]"
+                    >
+                      {{ formatCurrency(activeLineAmount) }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto">
+                  <IncomeStatementInspector
+                    :line-key="activeLineDetails"
+                    :line-meta="activeLineMeta"
+                    :subcategories="lineTransactions[activeLineDetails] || []"
+                    :active-subcategory-key="activeSubcategoryDetails[activeLineDetails] || null"
+                    v-model:active-cogs-tab="activeCogsTab"
+                    :cogs-materials="lines.cogs_materials"
+                    :compras-brutas-insumos="comprasBrutasInsumos"
+                    :uncosted-count="uncostedCount"
+                    :uncosted-units="uncostedUnits"
+                    :format-currency="formatCurrency"
+                    @toggle-subcategory="toggleSubcategoryDetails"
+                    @open-uncosted="showUncostedModal = true"
+                  />
+                </div>
+              </section>
+            </aside>
           </div>
 
-          <!-- Alerta Preventiva: Cuentas por Cobrar en Riesgo (> 30 días sin castigar) -->
+          <!-- Diagnóstico en Móvil (< lg): solo tarjetas activas -->
+          <div class="lg:hidden">
+            <IncomeStatementDiagnostic
+              :mobile-only-active="true"
+              :current-period-key="currentPeriodKey"
+              :uncosted-count="uncostedCount"
+              :uncosted-units="uncostedUnits"
+              :projection-comparison="projectionComparison"
+              :owner-draws-summary="ownerDrawsSummary"
+              :overdue-receivables-risk="overdueReceivablesRisk"
+              :net-profit="totals.netProfit"
+              :business-id="route.params.businessId"
+              :format-currency="formatCurrency"
+              :format-date="formatDate"
+              @open-uncosted="showUncostedModal = true"
+              @open-projection="openProjectionModal"
+            />
+          </div>
+        </template>
+
+        <!-- Pantalla Vacía si no hay transacciones -->
+        <div
+          v-else
+          class="bg-wala-surface border border-wala-divider rounded-xl p-8 sm:p-12 text-center space-y-2.5"
+        >
+          <Folder class="w-10 h-10 text-wala-ink-muted mx-auto" />
+          <h2 class="font-display text-base font-bold text-wala-ink">
+            Sin movimientos registrados
+          </h2>
+          <p class="text-xs sm:text-sm text-wala-ink-muted max-w-md mx-auto">
+            No se encontraron transacciones financieras registradas en el período seleccionado. Empieza registrando ventas y gastos en tu Dashboard.
+          </p>
+        </div>
+      </template>
+
+      <!-- Drawer / Bottom-Sheet Amplio en Móvil (< lg) para Inspector de Línea -->
+      <Teleport to="body">
+        <div
+          v-if="activeLineDetails !== null"
+          class="fixed inset-0 z-50 lg:hidden flex flex-col justify-end"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="activeLineMeta.title"
+        >
           <div
-            v-if="overdueReceivablesRisk.count > 0"
-            class="bg-rose-50/80 rounded-2xl border border-rose-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            class="fixed inset-0 bg-wala-ink/40 wala-fade"
+            @click="activeLineDetails = null"
+          />
+          <div
+            class="relative bg-wala-surface rounded-t-2xl border-t border-wala-divider h-[88vh] w-full flex flex-col overflow-hidden wala-sheet"
           >
-            <div class="space-y-1">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-1.5 py-0.5 bg-rose-200 text-rose-900 font-extrabold rounded text-[10px] tracking-tight shrink-0">
-                  RIESGO DE LIQUIDEZ
-                </span>
-                <span class="font-extrabold text-rose-950 text-sm">
-                  Cuentas por Cobrar vencidas (&gt;30 días): {{ formatCurrency(overdueReceivablesRisk.total) }}
-                </span>
+            <!-- Cabecera fija del Sheet -->
+            <div class="shrink-0 bg-wala-paper border-b border-wala-divider px-4 pt-2.5 pb-3.5 space-y-2">
+              <div class="w-10 h-1 rounded-full bg-wala-divider mx-auto" aria-hidden="true" />
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h2 class="font-display text-base font-bold text-wala-ink">
+                      {{ activeLineMeta.title }}
+                    </h2>
+                    <span
+                      v-if="activeLineMeta.nonMonetary"
+                      class="px-2 py-0.5 rounded-md bg-wala-muted text-wala-ink-secondary text-xs font-semibold"
+                    >
+                      No monetario
+                    </span>
+                  </div>
+                  <div class="flex items-baseline gap-2.5 mt-1 flex-wrap">
+                    <span
+                      :class="[
+                        'font-display text-2xl font-extrabold tabular-nums',
+                        activeLineMeta.isIncome ? 'text-wala-in' : 'text-wala-out',
+                      ]"
+                    >
+                      {{ formatCurrency(activeLineAmount) }}
+                    </span>
+                    <span class="font-mono text-xs text-wala-ink-muted tabular-nums">
+                      {{ formatSalesSharePct(activeLineAmount) }} de ventas
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Cerrar detalle"
+                  @click="activeLineDetails = null"
+                  class="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-wala-ink-secondary hover:bg-wala-muted transition-colors wala-focus shrink-0"
+                >
+                  <Xmark class="w-5 h-5" stroke-width="1.8" />
+                </button>
               </div>
-              <p class="text-[11px] text-rose-900/90 leading-relaxed max-w-2xl">
-                Tienes {{ overdueReceivablesRisk.count }} venta(s) al crédito con más de 30 días de antigüedad. Si alguna es irrecuperable, castígala como incobrable en Cuentas por Cobrar para no sobrestimar tu Ganancia Neta.
-              </p>
             </div>
-            <router-link
-              :to="`/business/${route.params.businessId}/accounts-receivable`"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition-colors shrink-0 shadow-xs"
-            >
-              <span>Revisar cobranzas →</span>
-            </router-link>
-          </div>
 
-          <!-- Bloque Proyectado vs. Real (Área 7 - Planificación) -->
+            <!-- Cuerpo scrolleable del Sheet -->
+            <div class="flex-1 overflow-y-auto">
+              <IncomeStatementInspector
+                :line-key="activeLineDetails"
+                :line-meta="activeLineMeta"
+                :subcategories="lineTransactions[activeLineDetails] || []"
+                :active-subcategory-key="activeSubcategoryDetails[activeLineDetails] || null"
+                v-model:active-cogs-tab="activeCogsTab"
+                :cogs-materials="lines.cogs_materials"
+                :compras-brutas-insumos="comprasBrutasInsumos"
+                :uncosted-count="uncostedCount"
+                :uncosted-units="uncostedUnits"
+                :format-currency="formatCurrency"
+                @toggle-subcategory="toggleSubcategoryDetails"
+                @open-uncosted="showUncostedModal = true"
+              />
+            </div>
+
+            <!-- Pie fijo del Sheet -->
+            <div class="shrink-0 border-t border-wala-divider bg-wala-surface p-3">
+              <button
+                type="button"
+                @click="activeLineDetails = null"
+                class="w-full min-h-[44px] rounded-xl bg-wala-muted hover:bg-wala-divider/60 text-wala-ink font-semibold text-sm transition-colors wala-focus"
+              >
+                Cerrar detalle
+              </button>
+            </div>
+          </div>
+        </div>
+      </Teleport>
+
+      <!-- Modal para Actualizar Costos de Productos Vendidos -->
+      <Teleport to="body">
+        <div
+          v-if="showUncostedModal"
+          class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-wala-ink/40 wala-fade"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Actualizar costos de productos vendidos"
+          @click.self="showUncostedModal = false"
+        >
           <div
-            v-if="projectionComparison"
-            class="bg-white rounded-2xl border border-indigo-200 p-5 space-y-4 shadow-xs"
+            class="bg-wala-surface border border-wala-divider rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden wala-slide"
           >
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-extrabold uppercase">
-                    Proyectado vs. Real · {{ currentPeriodKey }}
-                  </span>
-                  <h3 class="text-sm font-extrabold text-gray-900">Control de Metas del Período</h3>
-                </div>
-                <p class="text-xs text-gray-500 mt-0.5">
-                  Compara tu resultado real del P&amp;L contra las metas acordadas con tu asesor.
+            <div class="px-5 py-4 border-b border-wala-divider flex items-start justify-between gap-3 bg-wala-highlight/50">
+              <div class="min-w-0">
+                <h3 class="font-display text-base font-bold text-wala-ink">
+                  Actualizar Costos de Productos Vendidos
+                </h3>
+                <p class="text-xs text-wala-ink-secondary mt-0.5">
+                  Ingresa el costo unitario de insumos para calcular con exactitud tu Estado de Resultados.
                 </p>
               </div>
               <button
                 type="button"
-                @click="openProjectionModal"
-                class="px-3 py-1.5 rounded-xl border border-indigo-200 text-indigo-700 hover:bg-indigo-50 text-xs font-semibold self-start sm:self-auto"
+                aria-label="Cerrar modal"
+                @click="showUncostedModal = false"
+                class="min-h-[44px] min-w-[44px] flex items-center justify-center text-wala-ink-secondary hover:text-wala-ink rounded-lg hover:bg-wala-muted transition-colors wala-focus shrink-0"
               >
-                Ajustar metas
+                <Xmark class="w-5 h-5" stroke-width="1.8" />
               </button>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="overflow-y-auto divide-y divide-wala-divider flex-1">
               <div
-                v-for="metric in projectionComparison"
-                :key="metric.key"
-                class="rounded-xl border p-3.5 bg-gray-50/70 border-gray-200 space-y-1.5"
+                v-for="item in uncostedSoldProducts"
+                :key="item.productId || item.description"
+                class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-[11px] font-bold text-gray-600">{{ metric.label }}</span>
-                  <span
-                    :class="[
-                      'px-1.5 py-0.5 rounded text-[10px] font-bold',
-                      metric.onTrack ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800',
-                    ]"
-                  >
-                    {{ metric.pct }}%
-                  </span>
+                <div class="min-w-0 flex-1">
+                  <h4 class="text-xs sm:text-sm font-semibold text-wala-ink truncate">
+                    {{ item.description }}
+                  </h4>
+                  <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-wala-ink-muted tabular-nums">
+                    <span class="bg-wala-muted px-2 py-0.5 rounded-md font-medium text-wala-ink-secondary">
+                      {{ item.quantity }} unidades vendidas
+                    </span>
+                    <span>Precio venta: {{ formatCurrency(item.price) }}</span>
+                  </div>
                 </div>
-                <p class="text-sm font-black text-gray-900 tabular-nums">
-                  Real: {{ formatCurrency(metric.actual) }}
-                </p>
-                <p class="text-[11px] text-gray-500 tabular-nums">
-                  Meta: {{ formatCurrency(metric.target) }}
-                </p>
+                <div class="flex items-center gap-2 shrink-0">
+                  <label class="text-xs text-wala-ink-secondary font-semibold">
+                    Costo S/:
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    v-model.number="item.newCost"
+                    class="w-28 px-3 py-2 bg-wala-paper border border-wala-divider rounded-xl text-base sm:text-sm font-bold text-wala-ink tabular-nums wala-focus"
+                  />
+                </div>
               </div>
+            </div>
+
+            <div class="px-5 py-4 border-t border-wala-divider flex items-center justify-end gap-2.5 bg-wala-paper">
+              <button
+                type="button"
+                @click="showUncostedModal = false"
+                class="min-h-[44px] px-4 rounded-xl border border-wala-divider bg-wala-surface hover:bg-wala-muted text-wala-ink-secondary text-sm font-semibold transition-colors wala-focus"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                @click="handleSaveUncostedCosts"
+                :disabled="isUpdatingCosts"
+                class="min-h-[44px] px-5 rounded-xl bg-wala-system hover:bg-wala-system-hover text-white text-sm font-semibold transition-colors disabled:opacity-50 inline-flex items-center gap-2 wala-focus"
+              >
+                <span
+                  v-if="isUpdatingCosts"
+                  class="wala-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"
+                />
+                <span>{{ isUpdatingCosts ? "Guardando..." : "Guardar y Recalcular" }}</span>
+              </button>
             </div>
           </div>
         </div>
+      </Teleport>
 
-      <!-- Pantalla Vacía si no hay transacciones -->
-      <div
-        v-else
-        class="bg-white rounded-3xl border border-gray-200 p-12 text-center shadow-xs"
-      >
-        <span class="text-4xl block mb-3">📁</span>
-        <h3
-          class="text-sm font-extrabold text-gray-800 uppercase tracking-wider mb-1"
-        >
-          Sin movimientos registrados
-        </h3>
-        <p class="text-xs text-gray-500 max-w-md mx-auto">
-          No se encontraron transacciones financieras registradas en el período
-          seleccionado. Empieza registrando ventas y gastos en tu Dashboard.
-        </p>
-      </div>
-    </template>
-
-    <!-- Modal para Actualizar Costos de Productos Vendidos -->
-    <Transition name="fade">
-      <div
-        v-if="showUncostedModal"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
-      >
+      <!-- Modal Proyectar Período -->
+      <Teleport to="body">
         <div
-          class="bg-white rounded-3xl max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-gray-100 overflow-hidden"
+          v-if="showProjectionModal"
+          class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-wala-ink/40 wala-fade"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Proyectar estado de resultados"
+          @click.self="showProjectionModal = false"
         >
-          <!-- Header -->
-          <div
-            class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-amber-50/50"
-          >
-            <div>
-              <h3 class="text-base font-extrabold text-gray-900">
-                Actualizar Costos de Productos Vendidos
-              </h3>
-              <p class="text-xs text-gray-500 mt-0.5">
-                Ingresa el costo unitario de insumos para calcular con exactitud tu Estado de Resultados.
-              </p>
-            </div>
-            <button
-              @click="showUncostedModal = false"
-              class="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors"
-            >
-              <Xmark class="w-5 h-5" />
-            </button>
-          </div>
-
-          <!-- Lista de Productos -->
-          <div class="px-6 py-4 overflow-y-auto space-y-3 flex-1">
-            <div
-              v-for="item in uncostedSoldProducts"
-              :key="item.productId || item.description"
-              class="p-3.5 bg-gray-50 border border-gray-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            >
-              <div class="min-w-0 flex-1">
-                <h4 class="text-xs font-bold text-gray-900 truncate">
-                  {{ item.description }}
-                </h4>
-                <div
-                  class="flex items-center gap-2 mt-1 text-[11px] text-gray-500"
-                >
-                  <span
-                    class="bg-gray-200 px-1.5 py-0.5 rounded text-[10px] font-bold text-gray-700"
-                  >
-                    {{ item.quantity }} unidades vendidas
-                  </span>
-                  <span>Precio venta: {{ formatCurrency(item.price) }}</span>
-                </div>
+          <div class="bg-wala-surface border border-wala-divider rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 wala-slide">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-wala-system-soft text-wala-system">
+                  Período {{ currentPeriodKey }}
+                </span>
+                <h3 class="font-display text-lg font-bold text-wala-ink mt-1.5">
+                  Proyectar Estado de Resultados
+                </h3>
+                <p class="text-xs text-wala-ink-muted mt-0.5">
+                  Define tus metas del mes para comparar Proyectado vs. Real.
+                </p>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="text-xs text-gray-500 font-bold">Costo S/:</span>
+              <button
+                type="button"
+                aria-label="Cerrar modal"
+                @click="showProjectionModal = false"
+                class="min-h-[44px] min-w-[44px] flex items-center justify-center text-wala-ink-secondary hover:text-wala-ink rounded-lg hover:bg-wala-muted transition-colors wala-focus shrink-0"
+              >
+                <Xmark class="w-5 h-5" stroke-width="1.8" />
+              </button>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-wala-ink mb-1">
+                  Meta de Ventas del Mes (S/) *
+                </label>
                 <input
+                  v-model.number="projectionForm.salesTarget"
                   type="number"
                   step="0.01"
                   min="0"
-                  placeholder="0.00"
-                  v-model.number="item.newCost"
-                  class="w-24 px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-bold text-gray-900 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
+                  placeholder="Ej: 15000.00"
+                  class="w-full px-3.5 py-2.5 text-base sm:text-sm border border-wala-divider bg-wala-paper rounded-xl text-wala-ink tabular-nums wala-focus"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-wala-ink mb-1">
+                  Costo de Ventas Esperado (% sobre ventas)
+                </label>
+                <input
+                  v-model.number="projectionForm.cogsPctTarget"
+                  type="number"
+                  step="1"
+                  min="0"
+                  max="100"
+                  placeholder="Ej: 55"
+                  class="w-full px-3.5 py-2.5 text-base sm:text-sm border border-wala-divider bg-wala-paper rounded-xl text-wala-ink tabular-nums wala-focus"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-wala-ink mb-1">
+                  Tope de Gastos Fijos del Mes (S/)
+                </label>
+                <input
+                  v-model.number="projectionForm.fixedCostsTarget"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="Ej: 3500.00"
+                  class="w-full px-3.5 py-2.5 text-base sm:text-sm border border-wala-divider bg-wala-paper rounded-xl text-wala-ink tabular-nums wala-focus"
                 />
               </div>
             </div>
-          </div>
 
-          <!-- Footer -->
-          <div
-            class="px-6 py-4 border-t border-gray-100 flex items-center justify-end gap-2 bg-gray-50/50"
-          >
-            <button
-              @click="showUncostedModal = false"
-              class="px-4 py-2 border border-gray-300 text-gray-700 text-xs font-bold rounded-xl hover:bg-gray-100 transition-colors"
-            >
-              Cancelar
-            </button>
-            <button
-              @click="handleSaveUncostedCosts"
-              :disabled="isUpdatingCosts"
-              class="px-5 py-2 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white text-xs font-bold rounded-xl transition-all shadow-xs disabled:opacity-50 flex items-center gap-2"
-            >
-              <span
-                v-if="isUpdatingCosts"
-                class="animate-spin w-3 h-3 border-2 border-white border-t-transparent rounded-full"
-              ></span>
-              <span>{{
-                isUpdatingCosts ? "Guardando..." : "Guardar y Recalcular"
-              }}</span>
-            </button>
+            <div class="flex justify-end gap-2.5 pt-2 border-t border-wala-divider">
+              <button
+                type="button"
+                @click="showProjectionModal = false"
+                class="min-h-[44px] px-4 text-sm font-semibold text-wala-ink-secondary border border-wala-divider bg-wala-surface rounded-xl hover:bg-wala-muted transition-colors wala-focus"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                :disabled="savingProjection || !(projectionForm.salesTarget > 0)"
+                @click="handleSaveProjection"
+                class="min-h-[44px] px-4 text-sm font-semibold bg-wala-system hover:bg-wala-system-hover text-white rounded-xl transition-colors disabled:opacity-50 wala-focus"
+              >
+                {{ savingProjection ? "Guardando..." : "Guardar proyección" }}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    </Transition>
-
-    <!-- Modal Proyectar Período (Área 7 - Planificación) -->
-    <Teleport to="body">
-      <div
-        v-if="showProjectionModal"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
-        @click.self="showProjectionModal = false"
-      >
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-          <div class="flex items-start justify-between">
-            <div>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700 uppercase">
-                Período {{ currentPeriodKey }}
-              </span>
-              <h3 class="text-lg font-bold text-gray-900 mt-1">Proyectar Estado de Resultados</h3>
-              <p class="text-xs text-gray-500">Define tus metas del mes para comparar Proyectado vs. Real.</p>
-            </div>
-            <button type="button" @click="showProjectionModal = false" class="text-gray-400 hover:text-gray-600 px-2 py-1">✕</button>
-          </div>
-
-          <div class="space-y-3">
-            <div>
-              <label class="block text-xs font-semibold text-gray-700 mb-1">Meta de Ventas del Mes (S/) *</label>
-              <input
-                v-model.number="projectionForm.salesTarget"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="Ej: 15000.00"
-                class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-indigo-500"
-              />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-gray-700 mb-1">Costo de Ventas Esperado (% sobre ventas)</label>
-              <input
-                v-model.number="projectionForm.cogsPctTarget"
-                type="number"
-                step="1"
-                min="0"
-                max="100"
-                placeholder="Ej: 55"
-                class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-indigo-500"
-              />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-gray-700 mb-1">Tope de Gastos Fijos del Mes (S/)</label>
-              <input
-                v-model.number="projectionForm.fixedCostsTarget"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="Ej: 3500.00"
-                class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-indigo-500"
-              />
-            </div>
-          </div>
-
-          <div class="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              @click="showProjectionModal = false"
-              class="px-4 py-2 text-xs font-semibold text-gray-700 border border-gray-200 rounded-xl hover:bg-gray-50"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              :disabled="savingProjection || !(projectionForm.salesTarget > 0)"
-              @click="handleSaveProjection"
-              class="px-4 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl disabled:opacity-50"
-            >
-              {{ savingProjection ? 'Guardando...' : 'Guardar proyección' }}
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
-  </div>
+      </Teleport>
+    </div>
+  </IconoirProvider>
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from "vue";
+import { ref, computed, watch, onMounted, onUnmounted } from "vue";
 import { useRoute } from "vue-router";
 import { collection, query, where, getDocs } from "firebase/firestore";
 import { db } from "@/firebaseInit";
@@ -1691,17 +764,15 @@ import { useInventoryStore } from "@/stores/inventoryStore";
 import { calculatePaymentStatus } from "@/utils/paymentCalculator";
 import { usePlanning } from "@/composables/usePlanning";
 import { useToast } from "@/composables/useToast";
+import AppSkeleton from "@/components/ui/AppSkeleton.vue";
+import IncomeStatementDiagnostic from "@/components/Expenses/IncomeStatementDiagnostic.vue";
+import IncomeStatementInspector from "@/components/Expenses/IncomeStatementInspector.vue";
 import {
-  GraphUp,
-  GraphDown,
-  Coins,
-  Package,
-  Megaphone,
-  Settings,
-  Safe,
-  Page,
-  BrightCrown,
-  Reports,
+  IconoirProvider,
+  NavArrowLeft,
+  NavArrowRight,
+  StatsUpSquare,
+  Folder,
   Xmark,
 } from "@iconoir/vue";
 
@@ -1728,6 +799,7 @@ const customStartDate = ref("");
 const customEndDate = ref("");
 const activeLineDetails = ref(null); // Línea del P&L activa para desglose
 const activeSubcategoryDetails = ref({}); // { [lineKey]: subcategoryKey }
+const activeCogsTab = ref("cogs_materials");
 const showUncostedModal = ref(false);
 const isUpdatingCosts = ref(false);
 
@@ -1752,13 +824,30 @@ const formatDate = (createdAt) => {
   return date.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit" });
 };
 
-// Toggle de acordeones de desgloses de transacciones principales
+const formatMarginPct = (amount) => {
+  const sales = lines.value.sales_revenue;
+  if (!sales || sales === 0) return "—";
+  const pct = (amount / sales) * 100;
+  return `${pct.toFixed(1)}%`;
+};
+
+const formatSalesSharePct = (amount) => {
+  const sales = lines.value.sales_revenue;
+  if (!sales || sales === 0) return "—";
+  const pct = (amount / sales) * 100;
+  return `${pct.toFixed(1)}%`;
+};
+
+// Toggle de líneas del Estado de Resultados (Maestro -> Detalle)
 const toggleLineDetails = (lineKey) => {
   if (activeLineDetails.value === lineKey) {
     activeLineDetails.value = null;
   } else {
     activeLineDetails.value = lineKey;
     activeSubcategoryDetails.value = {}; // Resetear sub-desplegables al cambiar de línea
+    if (lineKey === "cogs") {
+      activeCogsTab.value = "cogs_materials";
+    }
   }
 };
 
@@ -1945,10 +1034,6 @@ const comprasBrutasInsumos = computed(() => {
 });
 
 // ==========================================
-// CÁLCULO DEL ESTADO DE RESULTADOS (P&L)
-// ==========================================
-
-// ==========================================
 // DETECCIÓN DE PRODUCTOS VENDIDOS SIN COSTEAR
 // ==========================================
 
@@ -1963,30 +1048,102 @@ const refundedSaleIdsInPeriod = computed(() => {
   return ids;
 });
 
+const firstPositiveNumber = (...values) => {
+  for (const value of values) {
+    const num = Number(value);
+    if (Number.isFinite(num) && num > 0) return num;
+  }
+  return 0;
+};
+
+const findInventoryProductForItem = (item) => {
+  const items = inventoryStore.allItemsInInventory.value || [];
+  const rawId = item.productId || item.selectedProductUuid || item.uuid || item.id;
+  if (rawId) {
+    const byId = items.find((p) => p.uuid === rawId || p.id === rawId);
+    if (byId) return byId;
+  }
+  const normalizedDesc = (item.description || "").trim().toLowerCase();
+  if (normalizedDesc) {
+    return (
+      items.find(
+        (p) => (p.description || "").trim().toLowerCase() === normalizedDesc,
+      ) || null
+    );
+  }
+  return null;
+};
+
+const resolveItemUnitCosts = (item) => {
+  const product = findInventoryProductForItem(item);
+  const resolvedProductId =
+    product?.uuid ||
+    product?.id ||
+    item.productId ||
+    item.selectedProductUuid ||
+    item.uuid ||
+    null;
+
+  const factor = Number(item.conversionFactor || 1) || 1;
+
+  // Costos congelados en el ítem de la venta (ya escalados por factor de presentación)
+  const itemMaterials = firstPositiveNumber(item?.costStructure?.materials);
+  const itemLabor = firstPositiveNumber(
+    item?.costStructure?.mod,
+    item?.costStructure?.labor,
+  );
+  const itemCif = firstPositiveNumber(item?.costStructure?.cif);
+  const itemLegacyCost = firstPositiveNumber(item?.cost, item?.costPerUnit);
+
+  // Costos vigentes del producto en inventario (por unidad base -> escalar por factor)
+  const prodMaterials = firstPositiveNumber(product?.costStructure?.materials);
+  const prodLabor = firstPositiveNumber(
+    product?.costStructure?.mod,
+    product?.costStructure?.labor,
+  );
+  const prodCif = firstPositiveNumber(product?.costStructure?.cif);
+  const prodTotal = firstPositiveNumber(
+    product?.cost,
+    product?.costStructure?.total,
+  );
+
+  const unitLabor = itemLabor > 0 ? itemLabor : prodLabor * factor;
+  const unitCif = itemCif > 0 ? itemCif : prodCif * factor;
+
+  let unitMaterials = 0;
+  if (itemMaterials > 0) {
+    unitMaterials = itemMaterials;
+  } else if (itemLabor === 0 && itemCif === 0 && itemLegacyCost > 0) {
+    unitMaterials = itemLegacyCost;
+  } else if (prodMaterials > 0) {
+    unitMaterials = prodMaterials * factor;
+  } else if (prodLabor === 0 && prodCif === 0 && prodTotal > 0) {
+    unitMaterials = prodTotal * factor;
+  }
+
+  return {
+    product,
+    productId: resolvedProductId,
+    unitMaterials,
+    unitLabor,
+    unitCif,
+    totalUnitCost: unitMaterials + unitLabor + unitCif,
+  };
+};
+
 const uncostedSoldProducts = computed(() => {
   const map = new Map();
 
   transactions.value.forEach((tx) => {
     if (isActiveIncomeSale(tx) && Array.isArray(tx.items)) {
       tx.items.forEach((item) => {
-        const productId = item.productId || item.selectedProductUuid || item.uuid;
         const quantity = Number(item.quantity || 0);
-        if (!productId || !quantity) return;
+        if (!quantity) return;
 
-        const product = inventoryStore.allItemsInInventory.value.find(
-          (p) => p.uuid === productId || p.id === productId,
-        );
+        const { product, productId, totalUnitCost } = resolveItemUnitCosts(item);
+        if (!productId) return;
 
-        const unitMaterials = Number(
-          item?.costStructure?.materials ??
-            item?.cost ??
-            product?.costStructure?.materials ??
-            product?.cost ??
-            item?.costPerUnit ??
-            0,
-        );
-
-        if (unitMaterials === 0) {
+        if (totalUnitCost === 0) {
           const key = productId || item.description || "general";
           if (!map.has(key)) {
             map.set(key, {
@@ -2024,9 +1181,11 @@ const handleSaveUncostedCosts = async () => {
       }
     }
     await inventoryStore.getItemsInInventory();
+    toastSuccess("Costos actualizados y Estado de Resultados recalculado");
     showUncostedModal.value = false;
   } catch (error) {
     console.error("Error al actualizar costos de productos:", error);
+    toastWarning("Error al actualizar costos de productos");
   } finally {
     isUpdatingCosts.value = false;
   }
@@ -2070,34 +1229,12 @@ const lines = computed(() => {
       // Calcular costos unitarios asociados si hay items vendidos
       if (Array.isArray(tx.items)) {
         tx.items.forEach((item) => {
-          const productId =
-            item.productId || item.selectedProductUuid || item.uuid;
           const quantity = Number(item.quantity || 0);
-          if (!productId || !quantity) return;
+          if (!quantity) return;
 
-          // Buscar el producto en el inventario para extraer su costStructure si no vino congelado
-          const product = inventoryStore.allItemsInInventory.value.find(
-            (p) => p.uuid === productId || p.id === productId,
-          );
-
-          const unitMaterials = Number(
-            item?.costStructure?.materials ??
-              item?.cost ??
-              product?.costStructure?.materials ??
-              product?.cost ??
-              item?.costPerUnit ??
-              0,
-          );
-          const unitLabor = Number(
-            item?.costStructure?.mod ??
-              product?.costStructure?.mod ??
-              0,
-          );
-          const unitCif = Number(
-            item?.costStructure?.cif ??
-              product?.costStructure?.cif ??
-              0,
-          );
+          const { productId, unitMaterials, unitLabor, unitCif } =
+            resolveItemUnitCosts(item);
+          if (!productId) return;
 
           totalCogsMaterialsVendidos += unitMaterials * quantity;
           totalCogsLaborVendido += unitLabor * quantity;
@@ -2293,6 +1430,191 @@ const projectionComparison = computed(() => {
   ];
 });
 
+// Metadata de líneas del P&L (unifica tabla izquierda e inspector derecho)
+const lineMetadata = computed(() => ({
+  sales_revenue: {
+    title: "Ventas Totales",
+    shortHelp: "Facturación por ventas y servicios del período",
+    sign: "(+)",
+    isIncome: true,
+    nonMonetary: false,
+    description:
+      "Es todo el dinero que ingresó al negocio por ventas de productos o servicios. Esto es facturación bruta (flujo de ingresos sin descontar costos).",
+    emptyMessage: "No se registraron ventas en este período.",
+  },
+  cogs: {
+    title: "Costo de Ventas",
+    shortHelp: "Materiales, MOD y CIF",
+    sign: "(-)",
+    isIncome: false,
+    nonMonetary: false,
+    description: `Lo que costó directamente fabricar o prestar el servicio vendido: insumos de lo vendido (${formatCurrency(
+      lines.value.cogs_materials,
+    )}), sueldos a destajo del personal MOD (${formatCurrency(
+      lines.value.cogs_labor,
+    )}) e indirectos de producción CIF (${formatCurrency(
+      lines.value.cogs_cif,
+    )}).`,
+    emptyMessage: "No se registraron costos de ventas en este período.",
+  },
+  opex_fixed: {
+    title: "Gastos de Operación",
+    shortHelp: "Alquiler, planilla fija, servicios y soporte",
+    sign: "(-)",
+    isIncome: false,
+    nonMonetary: false,
+    description:
+      "Los gastos que existen para abrir las puertas, vendas o no vendas: el alquiler del taller/local, el sueldo fijo de vendedores, luz comercial, agua, internet y soporte.",
+    emptyMessage: "No se registraron gastos operativos.",
+  },
+  opex_sales: {
+    title: "Gastos de Ventas",
+    shortHelp: "Publicidad, delivery y envases de despacho",
+    sign: "(-)",
+    isIncome: false,
+    nonMonetary: false,
+    description:
+      "Publicidad en Meta/Google Ads, costos de motorizados o plataformas para entrega de pedidos (comisiones de Rappi/PedidosYa) y el costo de los envases y empaques utilizados para los despachos.",
+    emptyMessage: "No se registraron gastos de ventas.",
+  },
+  depreciation: {
+    title: "Depreciación de Maquinaria",
+    shortHelp: "Reserva contable por desgaste de activos",
+    sign: "(-)",
+    isIncome: false,
+    nonMonetary: false,
+    description:
+      "Una reserva contable estimada al mes por el desgaste de tus activos productivos para asegurar fondos en el futuro para repararlos o renovarlos sin deuda.",
+    emptyMessage: "No se registraron ajustes por depreciación en este período.",
+  },
+  inventory_shrinkage: {
+    title: "Mermas y Bajas",
+    shortHelp: "Productos dañados, vencidos o faltantes de conteo",
+    sign: "(-)",
+    isIncome: false,
+    nonMonetary: true,
+    description:
+      "Productos dañados, vencidos, obsoletos o faltantes de conteo. Reduce tu ganancia sin mover Caja ni Banco.",
+    emptyMessage: "No se registraron mermas o bajas en este período.",
+  },
+  opex_bad_debt: {
+    title: "Provisión Incobrables",
+    shortHelp: "Cuentas por cobrar castigadas sin mover caja",
+    sign: "(-)",
+    isIncome: false,
+    nonMonetary: true,
+    description:
+      "Cuentas por cobrar castigadas como incobrables. Sincronizado con Cuentas por Cobrar sin mover efectivo.",
+    emptyMessage: "No se registraron provisiones por incobrables en este período.",
+  },
+  financial: {
+    title: "Gastos Financieros",
+    shortHelp: "Intereses de préstamos y comisiones bancarias/POS",
+    sign: "(-)",
+    isIncome: false,
+    nonMonetary: false,
+    description:
+      "Intereses pagados por préstamos comerciales y comisiones cobradas por bancos o pasarelas de pago. El abono al capital del préstamo no va aquí (solo el interés).",
+    emptyMessage: "No se registraron gastos financieros.",
+  },
+  tax: {
+    title: "Impuesto a la Renta",
+    shortHelp: "Contribución tributaria sobre utilidades",
+    sign: "(-)",
+    isIncome: false,
+    nonMonetary: false,
+    description:
+      "Tu contribución tributaria obligatoria sobre las utilidades reales que generó tu negocio en el período.",
+    emptyMessage: "No se registraron pagos de impuesto a la renta en este rango.",
+  },
+}));
+
+const statementRows = computed(() => {
+  const rows = [
+    { kind: "line", key: "sales_revenue", amount: lines.value.sales_revenue },
+    { kind: "line", key: "cogs", amount: totals.value.totalCogs },
+    {
+      kind: "subtotal",
+      key: "gross_profit",
+      label: totals.value.grossProfit < 0 ? "Pérdida Bruta" : "Ganancia Bruta",
+      amount: totals.value.grossProfit,
+    },
+    { kind: "line", key: "opex_fixed", amount: lines.value.opex_fixed },
+    { kind: "line", key: "opex_sales", amount: lines.value.opex_sales },
+    { kind: "line", key: "depreciation", amount: lines.value.depreciation },
+  ];
+
+  if (lines.value.inventory_shrinkage > 0) {
+    rows.push({
+      kind: "line",
+      key: "inventory_shrinkage",
+      amount: lines.value.inventory_shrinkage,
+    });
+  }
+
+  if (lines.value.opex_bad_debt > 0) {
+    rows.push({
+      kind: "line",
+      key: "opex_bad_debt",
+      amount: lines.value.opex_bad_debt,
+    });
+  }
+
+  rows.push(
+    {
+      kind: "subtotal",
+      key: "operating_profit",
+      label:
+        totals.value.operatingProfit < 0
+          ? "Pérdida Operativa"
+          : "Ganancia Operativa",
+      amount: totals.value.operatingProfit,
+    },
+    { kind: "line", key: "financial", amount: lines.value.financial },
+    {
+      kind: "subtotal",
+      key: "ebt",
+      label:
+        totals.value.earningsBeforeTaxes < 0
+          ? "Pérdida Antes de Impuestos"
+          : "Utilidad Antes de Impuestos",
+      amount: totals.value.earningsBeforeTaxes,
+    },
+    { kind: "line", key: "tax", amount: lines.value.tax },
+  );
+
+  return rows;
+});
+
+const lineAmountsMap = computed(() => ({
+  sales_revenue: lines.value.sales_revenue,
+  cogs: totals.value.totalCogs,
+  opex_fixed: lines.value.opex_fixed,
+  opex_sales: lines.value.opex_sales,
+  depreciation: lines.value.depreciation,
+  inventory_shrinkage: lines.value.inventory_shrinkage,
+  opex_bad_debt: lines.value.opex_bad_debt,
+  financial: lines.value.financial,
+  tax: lines.value.tax,
+}));
+
+const activeLineMeta = computed(
+  () =>
+    lineMetadata.value[activeLineDetails.value] || {
+      title: "",
+      shortHelp: "",
+      sign: "",
+      isIncome: false,
+      nonMonetary: false,
+      description: "",
+      emptyMessage: "",
+    },
+);
+
+const activeLineAmount = computed(() =>
+  activeLineDetails.value ? lineAmountsMap.value[activeLineDetails.value] ?? 0 : 0,
+);
+
 function openProjectionModal() {
   projectionForm.value = {
     salesTarget: Number(projection.value?.salesTarget || lines.value.sales_revenue || 0),
@@ -2476,33 +1798,12 @@ const lineTransactions = computed(() => {
   transactions.value.forEach((tx) => {
     if (isActiveIncomeSale(tx) && Array.isArray(tx.items)) {
       tx.items.forEach((item) => {
-        const productId =
-          item.productId || item.selectedProductUuid || item.uuid;
         const quantity = Number(item.quantity || 0);
-        if (!productId || !quantity) return;
+        if (!quantity) return;
 
-        const product = inventoryStore.allItemsInInventory.value.find(
-          (p) => p.uuid === productId || p.id === productId,
-        );
-
-        const unitMaterials = Number(
-          item?.costStructure?.materials ??
-            item?.cost ??
-            product?.costStructure?.materials ??
-            product?.cost ??
-            item?.costPerUnit ??
-            0,
-        );
-        const unitLabor = Number(
-          item?.costStructure?.mod ??
-            product?.costStructure?.mod ??
-            0,
-        );
-        const unitCif = Number(
-          item?.costStructure?.cif ??
-            product?.costStructure?.cif ??
-            0,
-        );
+        const { productId, unitMaterials, unitLabor, unitCif } =
+          resolveItemUnitCosts(item);
+        if (!productId) return;
 
         const totalMatCost = unitMaterials * quantity;
         const totalLabCost = unitLabor * quantity;
@@ -2713,9 +2014,6 @@ const lineTransactions = computed(() => {
           const splitCopy = { ...tx, amount: split.amount };
           if (split.bucket === "MANUFACTURING_OH") {
             splitCopy.category = "materials/CIF (prorrateo)";
-            if (cogsMap.size === 0) {
-              // Si no hay productos del catálogo, cae en fallback en cogs
-            }
           } else if (split.bucket === "OVERHEAD") {
             splitCopy.subcategory = "mixed_overhead";
             opexFixedTxs.push(splitCopy);
@@ -2726,10 +2024,7 @@ const lineTransactions = computed(() => {
         lineKey === "cogs_labor" ||
         lineKey === "cogs_cif"
       ) {
-        // En cogs de fallback (si no hay catálogo)
-        if (cogsMap.size === 0) {
-          // Dejar en listado de cogs
-        }
+        // Procesado en el bloque de COGS
       } else if (lineKey === "opex_fixed") {
         opexFixedTxs.push(tx);
       } else if (lineKey === "opex_sales") {
@@ -2816,7 +2111,7 @@ const fetchOverdueReceivables = async () => {
     const q = query(
       collection(db, "businesses", businessId, "transactions"),
       where("type", "==", "income"),
-      where("paymentStatus", "in", ["pending", "partial"])
+      where("paymentStatus", "in", ["pending", "partial"]),
     );
     const snap = await getDocs(q);
     const now = Date.now();
@@ -2842,7 +2137,7 @@ const fetchOverdueReceivables = async () => {
     });
     overdueReceivables.value = list;
   } catch (err) {
-    console.warn("⚠️ Error verificando cuentas por cobrar vencidas:", err);
+    console.warn("Error verificando cuentas por cobrar vencidas:", err);
   }
 };
 
@@ -2862,13 +2157,28 @@ const fetchTransactionsData = async () => {
     ]);
     transactions.value = result || [];
     console.log(
-      `✅ ${transactions.value.length} transacciones cargadas para P&L y ${inventoryStore.allItemsInInventory.value.length} productos del inventario.`,
+      `${transactions.value.length} transacciones cargadas para P&L y ${inventoryStore.allItemsInInventory.value.length} productos del inventario.`,
     );
   } catch (error) {
-    console.error("❌ Error cargando transacciones para P&L:", error);
+    console.error("Error cargando transacciones para P&L:", error);
     transactions.value = [];
   } finally {
     isLoading.value = false;
+  }
+};
+
+const handleKeydown = (e) => {
+  if (e.key !== "Escape") return;
+  if (showUncostedModal.value) {
+    showUncostedModal.value = false;
+    return;
+  }
+  if (showProjectionModal.value) {
+    showProjectionModal.value = false;
+    return;
+  }
+  if (activeLineDetails.value !== null) {
+    activeLineDetails.value = null;
   }
 };
 
@@ -2884,34 +2194,12 @@ watch([customStartDate, customEndDate], () => {
 });
 
 onMounted(() => {
+  window.addEventListener("keydown", handleKeydown);
   calculateDates();
   fetchTransactionsData();
 });
+
+onUnmounted(() => {
+  window.removeEventListener("keydown", handleKeydown);
+});
 </script>
-
-<style scoped>
-/* Animaciones de expansión de acordeón */
-.expand-enter-active,
-.expand-leave-active {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  max-height: 400px;
-  overflow: hidden;
-}
-.expand-enter-from,
-.expand-leave-to {
-  max-height: 0;
-  opacity: 0;
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-.slide-fade-enter-active,
-.slide-fade-leave-active {
-  transition: all 0.2s ease-out;
-}
-.slide-fade-enter-from,
-.slide-fade-leave-to {
-  transform: translateY(-10px);
-  opacity: 0;
-}
-</style>

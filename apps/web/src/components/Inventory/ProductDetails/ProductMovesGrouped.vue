@@ -1,30 +1,18 @@
 <template>
-  <!-- Product Moves Grouped - Timeline Agrupado Mobile First -->
+  <!-- Product Moves Grouped - Timeline Agrupado Editorial -->
   <div
-    class="w-full bg-white rounded-xl shadow-sm border border-gray-100 p-4"
+    class="w-full bg-wala-surface rounded-xl border border-wala-divider p-4 sm:p-5"
     v-if="stockLog && stockLog.length > 0"
   >
     <!-- Header -->
-    <div class="flex items-center justify-between mb-4">
+    <div class="flex items-center justify-between mb-4 pb-3 border-b border-wala-divider">
       <div class="flex items-center gap-2">
-        <svg
-          class="w-5 h-5 text-blue-600"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-          />
-        </svg>
-        <h3 class="text-sm font-semibold text-gray-900">
+        <Clock class="w-4 h-4 text-wala-system" />
+        <h3 class="font-display text-sm font-bold text-wala-ink">
           Historial de Movimientos
         </h3>
       </div>
-      <span class="text-xs text-gray-500">
+      <span class="font-mono text-xs text-wala-ink-muted tabular-nums">
         {{ sortedStockLogs.length }} movimientos
       </span>
     </div>
@@ -39,25 +27,13 @@
         <!-- Etiqueta del grupo (Hoy, Ayer, etc.) -->
         <div class="sticky top-0 z-10 mb-3">
           <div
-            class="inline-flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200 shadow-sm"
+            class="inline-flex items-center gap-2 px-3 py-1 bg-wala-quote rounded-full border border-wala-divider"
           >
-            <svg
-              class="w-3.5 h-3.5 text-blue-600"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-              />
-            </svg>
-            <span class="text-sm font-semibold text-blue-900">
+            <Calendar class="w-3.5 h-3.5 text-wala-system" />
+            <span class="text-xs font-semibold text-wala-ink">
               {{ groupKey }}
             </span>
-            <span class="text-xs text-blue-600">
+            <span class="text-xs text-wala-ink-muted tabular-nums">
               ({{ group.length }} mov.)
             </span>
           </div>
@@ -67,7 +43,7 @@
         <div class="relative pl-6 space-y-3">
           <!-- Línea vertical del timeline -->
           <div
-            class="absolute left-2 top-0 bottom-0 w-0.5 bg-gradient-to-b from-blue-200 to-transparent"
+            class="absolute left-2 top-0 bottom-0 w-px bg-wala-divider"
           ></div>
 
           <!-- Card de cada movimiento -->
@@ -78,13 +54,13 @@
           >
             <!-- Punto del timeline -->
             <div
-              class="absolute -left-[1.125rem] top-3 w-3 h-3 rounded-full border-2 border-white shadow-sm"
+              class="absolute -left-[1.125rem] top-3 w-3 h-3 rounded-full border-2 border-wala-surface"
               :class="getTimelineDotClass(log.type)"
             ></div>
 
-            <!-- Card del movimiento -->
+            <!-- Fila del movimiento -->
             <div
-              class="bg-white rounded-lg border transition-all duration-200 hover:shadow-md hover:border-gray-300 p-3"
+              class="bg-wala-paper rounded-xl border p-3 transition-colors"
               :class="getMovementBorderClass(log.type)"
             >
               <!-- Header del movimiento -->
@@ -93,7 +69,7 @@
                 <div class="flex items-center gap-2 flex-1 min-w-0">
                   <!-- Badge de tipo -->
                   <div
-                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium shrink-0"
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold shrink-0"
                     :class="getMovementBadgeClass(log.type)"
                   >
                     <component
@@ -107,7 +83,7 @@
 
                   <!-- Cantidad -->
                   <span
-                    class="text-base font-bold tabular-nums"
+                    class="font-display text-base font-extrabold tabular-nums"
                     :class="getQuantityColorClass(log.type)"
                   >
                     {{ getQuantityPrefix(log.type) }}{{ log.quantity || 0 }}
@@ -122,55 +98,31 @@
                     name: 'DetailsRecords',
                     params: { registerId: log.transactionId },
                   }"
-                  class="shrink-0 p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+                  class="shrink-0 p-1.5 text-wala-ink-muted hover:text-wala-system hover:bg-wala-system-soft rounded-lg transition-colors wala-focus"
                   title="Ver detalles"
                 >
-                  <svg
-                    class="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
+                  <InfoCircle class="w-4 h-4" />
                 </router-link>
               </div>
 
               <!-- Hora del movimiento -->
-              <div class="flex items-center gap-1 text-xs text-gray-500 mb-2">
-                <svg
-                  class="w-3 h-3"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
+              <div class="flex items-center gap-1 text-xs text-wala-ink-muted mb-2 tabular-nums">
+                <Clock class="w-3.5 h-3.5" />
                 <span>{{ formatTime(log.createdAt) }}</span>
               </div>
 
               <!-- Información financiera -->
               <div
                 v-if="log.cost || log.price"
-                class="flex flex-wrap gap-2 mb-2"
+                class="flex flex-wrap gap-2 mb-2 tabular-nums"
               >
                 <!-- Costo (compras) -->
                 <div
                   v-if="log.cost && log.type === 'buy'"
-                  class="inline-flex items-center gap-1 px-2 py-1 bg-amber-50 rounded text-xs border border-amber-200"
+                  class="inline-flex items-center gap-1 px-2 py-0.5 bg-wala-out-soft rounded-lg text-xs text-wala-out"
                 >
-                  <span class="text-amber-600 font-medium">Costo:</span>
-                  <span class="text-amber-800 font-bold tabular-nums">
+                  <span class="font-medium">Costo:</span>
+                  <span class="font-bold">
                     S/ {{ log.cost.toFixed(2) }}
                   </span>
                 </div>
@@ -178,10 +130,10 @@
                 <!-- Precio (ventas) -->
                 <div
                   v-if="log.price && log.type === 'sell'"
-                  class="inline-flex items-center gap-1 px-2 py-1 bg-green-50 rounded text-xs border border-green-200"
+                  class="inline-flex items-center gap-1 px-2 py-0.5 bg-wala-in-soft rounded-lg text-xs text-wala-in"
                 >
-                  <span class="text-green-600 font-medium">Precio:</span>
-                  <span class="text-green-800 font-bold tabular-nums">
+                  <span class="font-medium">Precio:</span>
+                  <span class="font-bold">
                     S/ {{ log.price.toFixed(2) }}
                   </span>
                 </div>
@@ -189,10 +141,10 @@
                 <!-- Total monetario -->
                 <div
                   v-if="getMovementTotal(log) > 0"
-                  class="inline-flex items-center gap-1 px-2 py-1 bg-purple-50 rounded text-xs border border-purple-200"
+                  class="inline-flex items-center gap-1 px-2 py-0.5 bg-wala-surface rounded-lg text-xs border border-wala-divider text-wala-ink"
                 >
-                  <span class="text-purple-600 font-medium">Total:</span>
-                  <span class="text-purple-800 font-bold tabular-nums">
+                  <span class="text-wala-ink-muted font-medium">Total:</span>
+                  <span class="font-bold">
                     S/ {{ getMovementTotal(log).toFixed(2) }}
                   </span>
                 </div>
@@ -200,24 +152,12 @@
 
               <!-- Saldo restante después del movimiento -->
               <div
-                class="flex items-center justify-between pt-2 border-t border-gray-100"
+                class="flex items-center justify-between pt-2 border-t border-wala-divider"
               >
-                <span class="text-xs text-gray-600">Saldo después:</span>
+                <span class="text-xs text-wala-ink-muted">Saldo después:</span>
                 <div class="flex items-center gap-1.5">
-                  <svg
-                    class="w-3.5 h-3.5 text-indigo-600"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-                    />
-                  </svg>
-                  <span class="text-sm font-bold text-indigo-800 tabular-nums">
+                  <BoxIso class="w-3.5 h-3.5 text-wala-system" />
+                  <span class="text-sm font-bold text-wala-ink tabular-nums">
                     {{ calculateRemainingStock(log, index, group) }}
                     {{ productUnit }}
                   </span>
@@ -231,23 +171,11 @@
 
     <!-- Mensaje si no hay movimientos -->
     <div v-if="sortedStockLogs.length === 0" class="text-center py-8">
-      <svg
-        class="w-12 h-12 text-gray-300 mx-auto mb-3"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-        />
-      </svg>
-      <p class="text-sm font-medium text-gray-600">
+      <Page class="w-10 h-10 text-wala-ink-muted mx-auto mb-2.5" />
+      <p class="text-sm font-medium text-wala-ink-secondary">
         Sin movimientos registrados
       </p>
-      <p class="text-xs text-gray-500 mt-1">
+      <p class="text-xs text-wala-ink-muted mt-1">
         Los movimientos de stock aparecerán aquí
       </p>
     </div>
@@ -256,7 +184,17 @@
 
 <script setup>
 import { computed } from "vue";
-import { ArrowDown, ArrowUp, Refresh, List } from "@iconoir/vue";
+import {
+  ArrowDown,
+  ArrowUp,
+  Refresh,
+  List,
+  Clock,
+  Calendar,
+  InfoCircle,
+  BoxIso,
+  Page,
+} from "@iconoir/vue";
 
 // Props
 const props = defineProps({
@@ -400,35 +338,35 @@ const getMovementTotal = (log) => {
 // ==========================================
 const getTimelineDotClass = (type) => {
   const classes = {
-    sell: "bg-red-500",
-    buy: "bg-green-500",
-    adjust: "bg-blue-500",
-    count: "bg-purple-500",
-    return: "bg-yellow-500",
+    sell: "bg-wala-out",
+    buy: "bg-wala-in",
+    adjust: "bg-wala-system",
+    count: "bg-wala-ink",
+    return: "bg-wala-primary",
   };
-  return classes[type] || "bg-gray-400";
+  return classes[type] || "bg-wala-ink-muted";
 };
 
 const getMovementBorderClass = (type) => {
   const classes = {
-    sell: "border-red-100 hover:border-red-200",
-    buy: "border-green-100 hover:border-green-200",
-    adjust: "border-blue-100 hover:border-blue-200",
-    count: "border-purple-100 hover:border-purple-200",
-    return: "border-yellow-100 hover:border-yellow-200",
+    sell: "border-wala-out/25",
+    buy: "border-wala-in/25",
+    adjust: "border-wala-system/25",
+    count: "border-wala-divider",
+    return: "border-wala-primary/25",
   };
-  return classes[type] || "border-gray-100 hover:border-gray-200";
+  return classes[type] || "border-wala-divider";
 };
 
 const getMovementBadgeClass = (type) => {
   const classes = {
-    sell: "bg-red-100 text-red-700 border border-red-200",
-    buy: "bg-green-100 text-green-700 border border-green-200",
-    adjust: "bg-blue-100 text-blue-700 border border-blue-200",
-    count: "bg-purple-100 text-purple-700 border border-purple-200",
-    return: "bg-yellow-100 text-yellow-700 border border-yellow-200",
+    sell: "bg-wala-out-soft text-wala-out",
+    buy: "bg-wala-in-soft text-wala-in",
+    adjust: "bg-wala-system-soft text-wala-system",
+    count: "bg-wala-muted text-wala-ink",
+    return: "bg-wala-primary-soft text-wala-primary",
   };
-  return classes[type] || "bg-gray-100 text-gray-700 border border-gray-200";
+  return classes[type] || "bg-wala-muted text-wala-ink-secondary";
 };
 
 const getMovementIcon = (type) => {
@@ -458,34 +396,6 @@ const getQuantityPrefix = (type) => {
 };
 
 const getQuantityColorClass = (type) => {
-  return type === "sell" ? "text-red-700" : "text-green-700";
+  return type === "sell" ? "text-wala-out" : "text-wala-in";
 };
 </script>
-
-<style scoped>
-/* Números tabulares para mejor alineación */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-}
-
-/* Sticky positioning para headers de grupo */
-.sticky {
-  position: sticky;
-  backdrop-filter: blur(8px);
-}
-
-/* Transiciones suaves */
-.transition-all {
-  transition-property: all;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 200ms;
-}
-
-/* Responsive adjustments */
-@media (max-width: 640px) {
-  .space-y-3 > :not([hidden]) ~ :not([hidden]) {
-    margin-top: 0.75rem;
-  }
-}
-</style>

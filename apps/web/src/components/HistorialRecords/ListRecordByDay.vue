@@ -1,95 +1,104 @@
 <template>
   <div
-    class="w-full bg-white/80 rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6"
+    class="w-full bg-wala-surface rounded-xl border border-wala-divider p-4 sm:p-6"
   >
     <!-- Header con toggle -->
-    <div
+    <button
+      type="button"
       @click="showRecords = !showRecords"
-      class="flex items-center justify-between cursor-pointer transition-all duration-200 hover:bg-gray-50 -m-2 p-2 rounded-lg"
+      class="w-full flex items-center justify-between gap-3 text-left pb-3.5 border-b border-wala-divider rounded-lg transition-colors wala-focus"
     >
-      <div class="flex items-center gap-3">
-        <div
-          class="w-8 h-8 bg-purple-50 rounded-lg flex items-center justify-center"
+      <div class="flex items-center gap-3 min-w-0">
+        <span
+          class="w-9 h-9 bg-wala-paper border border-wala-divider rounded-lg flex items-center justify-center text-wala-ink shrink-0"
         >
           <component
             :is="!showRecords ? EyeClosed : Eye"
-            class="w-4 h-4 text-purple-600"
+            class="w-4 h-4"
           />
-        </div>
-        <div>
-          <h3 class="text-base sm:text-lg font-semibold text-gray-900">
+        </span>
+        <div class="min-w-0">
+          <h3 class="font-display text-base font-bold text-wala-ink">
             Últimos movimientos
           </h3>
-          <p class="text-xs sm:text-sm text-gray-500">
+          <p class="text-xs text-wala-ink-muted">
             {{
               showRecords
-                ? "Ocultar movimientos"
+                ? "Libro operativo de hoy · Toca para ocultar"
                 : "Mostrar últimos movimientos"
             }}
           </p>
         </div>
       </div>
-    </div>
 
-    <!-- Contenido expandible -->
-    <Transition name="expand">
-      <div v-if="showRecords" class="mt-6">
-        <div class="space-y-3 sm:space-y-4">
-          <template v-if="isLoading">
-            <div
-              class="bg-gray-50 rounded-lg p-6 sm:p-8 flex flex-col items-center justify-center text-center"
-            >
-              <SpinnerIcon size="xl" class="text-purple-600 mb-3" />
-              <p class="text-sm text-gray-500">Cargando movimientos...</p>
-            </div>
-          </template>
+      <span class="font-mono text-xs text-wala-ink-muted tabular-nums shrink-0">
+        {{ dataOrdenada.length }} reg.
+      </span>
+    </button>
 
-          <template
-            v-else-if="transactionStore.transactionsInStore.value.length"
-          >
-            <component
-              v-for="(record, index) in dataOrdenada"
-              :is="getRecordComponent(record.type)"
-              :key="record.uuid || index"
-              :record="record"
-              class="transition-all duration-200 hover:shadow-md"
-            />
-            <CardViewAllRecords v-if="dataOrdenada.length >= 10" />
-            <br />
-          </template>
+    <!-- Contenido expandible (libro abierto divide-y) -->
+    <div v-if="showRecords" class="wala-slide">
+      <template v-if="isLoading">
+        <AppSkeleton variant="rows" :rows="3" />
+      </template>
 
-          <template v-else>
-            <div
-              class="bg-gray-50 rounded-lg p-6 sm:p-8 flex flex-col items-center justify-center text-center"
-            >
-              <div
-                class="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center mb-4"
-              >
-                <svg
-                  class="w-6 h-6 text-gray-400"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                  />
-                </svg>
-              </div>
-              <h4 class="text-lg font-semibold text-gray-800 mb-2">
-                No hay movimientos hoy
-              </h4>
-              <p class="text-sm text-gray-500">
-                Los registros aparecerán aquí cuando realices transacciones
-              </p>
-            </div>
-          </template>
+      <template v-else-if="transactionStore.transactionsInStore.value.length">
+        <div class="divide-y divide-wala-divider">
+          <component
+            v-for="(record, index) in dataOrdenada"
+            :is="getRecordComponent(record.type)"
+            :key="record.uuid || index"
+            :record="record"
+            :flat="true"
+          />
         </div>
+      </template>
+
+      <template v-else>
+        <div class="py-8 text-center space-y-3">
+          <div class="doodle-multiply flex justify-center" aria-hidden="true">
+            <svg width="108" height="88" viewBox="0 0 220 180" fill="none">
+              <rect width="220" height="180" fill="#FFFFFF" />
+              <path
+                d="M 48 24 Q 110 20 172 24 L 168 152 Q 110 156 44 152 Z"
+                fill="#FFFFFF"
+                stroke="#111827"
+                stroke-width="6"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M 68 58 Q 110 54 150 58"
+                stroke="#D6CFC4"
+                stroke-width="5"
+                stroke-linecap="round"
+              />
+              <path
+                d="M 68 86 Q 110 84 142 86"
+                stroke="#D6CFC4"
+                stroke-width="5"
+                stroke-linecap="round"
+              />
+              <path
+                d="M 68 114 Q 98 112 126 114"
+                stroke="#D6CFC4"
+                stroke-width="5"
+                stroke-linecap="round"
+              />
+            </svg>
+          </div>
+          <h4 class="font-display text-base font-bold text-wala-ink">
+            No hay movimientos hoy
+          </h4>
+          <p class="text-xs sm:text-sm text-wala-ink-muted max-w-xs mx-auto">
+            Tus ventas, gastos y transferencias aparecerán aquí en orden.
+          </p>
+        </div>
+      </template>
+
+      <div v-if="!isLoading" class="pt-3 border-t border-wala-divider">
+        <CardViewAllRecords />
       </div>
-    </Transition>
+    </div>
   </div>
 </template>
 
@@ -104,7 +113,7 @@ import CardOpening from "@/components/HistorialRecords/CardOpening.vue";
 import CardTransfer from "@/components/HistorialRecords/CardTransfer.vue";
 import CardStandard from "@/components/HistorialRecords/CardStandard.vue";
 import CardViewAllRecords from "@/components/HistorialRecords/CardViewAllRecords.vue";
-import SpinnerIcon from "@/components/ui/SpinnerIcon.vue";
+import AppSkeleton from "@/components/ui/AppSkeleton.vue";
 
 // Props
 const props = defineProps({
@@ -198,44 +207,3 @@ watch(
   },
 );
 </script>
-
-<style scoped>
-/* Animación de expansión suave */
-.expand-enter-active,
-.expand-leave-active {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  overflow: hidden;
-}
-
-.expand-enter-from,
-.expand-leave-to {
-  opacity: 0;
-  max-height: 0;
-  transform: translateY(-10px);
-}
-
-.expand-enter-to,
-.expand-leave-from {
-  opacity: 1;
-  max-height: 1000px;
-  transform: translateY(0);
-}
-
-/* Hover suave para el header */
-.cursor-pointer:hover {
-  transform: translateY(-1px);
-}
-
-/* Hover para las cards individuales */
-.space-y-3 > *:hover,
-.space-y-4 > *:hover {
-  transform: translateY(-2px);
-}
-
-/* Responsive adjustments */
-@media (max-width: 640px) {
-  .space-y-3 {
-    gap: 0.75rem;
-  }
-}
-</style>

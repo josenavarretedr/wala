@@ -1,213 +1,109 @@
 <template>
-  <div class="product-card" @click="handleClick">
-    <div
-      class="w-full bg-white rounded-xl shadow-sm border border-gray-100 p-4 relative hover:border-blue-300 hover:shadow-md transition-all duration-200"
-    >
-      <!-- Header: Descripción, Precio y flecha -->
-      <div class="flex items-start justify-between mb-3 gap-3">
-        <div class="flex items-center gap-2 flex-1 min-w-0">
-          <svg
-            class="w-5 h-5 text-blue-600 flex-shrink-0"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
-            ></path>
-          </svg>
-          <h3 class="text-lg font-bold text-gray-900 line-clamp-2">
-            {{ product.description }}
-          </h3>
-        </div>
+  <div
+    tabindex="0"
+    role="button"
+    @click="handleClick"
+    @keydown.enter.self="handleClick"
+    @keydown.space.self.prevent="handleClick"
+    class="h-full flex flex-col justify-between bg-wala-surface border border-wala-divider hover:border-wala-ink/35 rounded-xl p-4 transition-colors cursor-pointer wala-focus"
+  >
+    <!-- Fila superior: Nombre, Precio/Costo y flecha -->
+    <div class="flex items-start justify-between gap-3">
+      <h3
+        class="font-display text-base font-bold text-wala-ink leading-snug line-clamp-2 flex-1 min-w-0"
+      >
+        {{ product.description }}
+      </h3>
 
-        <div class="flex items-center gap-2 flex-shrink-0">
-          <!-- Precio de Venta (para todos excepto RAW_MATERIAL) -->
-          <p
-            v-if="product.type !== 'RAW_MATERIAL'"
-            class="text-xl font-bold text-green-600 tabular-nums whitespace-nowrap"
-          >
-            S/ {{ formatPrice(product.price) }}
-          </p>
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Precio de Venta (productos vendibles) -->
+        <span
+          v-if="productType !== 'RAW_MATERIAL'"
+          class="font-display text-base font-extrabold text-wala-ink tabular-nums whitespace-nowrap"
+        >
+          S/ {{ formatPrice(product.price) }}
+        </span>
 
-          <!-- Costo (solo para RAW_MATERIAL) -->
-          <p
-            v-else
-            class="text-xl font-bold text-orange-600 tabular-nums whitespace-nowrap"
+        <!-- Costo (solo para RAW_MATERIAL) -->
+        <div v-else class="flex items-baseline gap-1.5 whitespace-nowrap">
+          <span class="text-xs font-medium text-wala-ink-muted">Costo</span>
+          <span
+            class="font-display text-base font-extrabold text-wala-ink-secondary tabular-nums whitespace-nowrap"
           >
             S/ {{ formatPrice(product.cost) }}
-          </p>
-
-          <!-- Flecha indicadora -->
-          <div class="product-arrow">
-            <svg
-              class="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M9 5l7 7-7 7"
-              ></path>
-            </svg>
-          </div>
+          </span>
         </div>
-      </div>
 
-      <!-- Badges de Configuración -->
-      <div class="flex flex-wrap gap-2 mb-3">
-        <!-- Badge: Tipo de Producto -->
-        <div
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium"
-          :class="productTypeBadgeClass"
+        <NavArrowRight
+          class="w-4 h-4 text-wala-ink-muted shrink-0"
+          stroke-width="1.8"
+        />
+      </div>
+    </div>
+
+    <!-- Fila inferior: Metadatos compactos y estado de costeo/margen -->
+    <div class="flex items-center justify-between gap-2 mt-3">
+      <div class="flex items-center gap-1.5 min-w-0 overflow-hidden">
+        <!-- Pill 1: Tipo de producto -->
+        <span
+          class="h-6 px-2 rounded-lg text-xs font-medium bg-wala-paper border border-wala-divider text-wala-ink-secondary inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
         >
-          <svg
-            class="w-3.5 h-3.5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              :d="productTypeIcon"
-            ></path>
-          </svg>
+          <component
+            :is="productTypeIcon"
+            class="w-3.5 h-3.5 shrink-0 text-wala-ink-muted"
+            stroke-width="1.8"
+          />
           <span>{{ productTypeLabel }}</span>
-        </div>
+        </span>
 
-        <!-- Badge: Stock (solo si NO es servicio) -->
-        <div
-          v-if="props.product.trackStock"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200"
+        <!-- Pill 2: Stock (solo si controla stock y no es servicio) -->
+        <span
+          v-if="showStockBadge"
+          class="h-6 px-2 rounded-lg text-xs font-semibold tabular-nums inline-flex items-center whitespace-nowrap truncate"
+          :class="stockBadgeClass"
         >
-          <svg
-            class="w-3.5 h-3.5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-            ></path>
-          </svg>
-          <span>{{ product.stock || 0 }} {{ unitLabelShort }}</span>
-        </div>
-
-        <!-- Badge: Variantes -->
-        <div
-          v-if="hasVariantsConfigured"
-          :key="`variants-${totalVariants}`"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-violet-50 text-violet-700 border border-violet-200"
-        >
-          <svg
-            class="w-3.5 h-3.5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M4 7h16M4 12h16M4 17h16"
-            ></path>
-          </svg>
-          <span>{{ variantsBadgeLabel }}</span>
-        </div>
-
-        <!-- Badge: Control de Stock (solo si trackStock existe y NO es servicio) -->
-        <!-- <div
-          v-if="props.product.trackStock"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium"
-          :class="trackStockBadgeClass"
-        >
-          <svg
-            class="w-3.5 h-3.5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              :d="trackStockIcon"
-            ></path>
-          </svg>
-          <span>{{ trackStockLabelShort }}</span>
-        </div> -->
-
-        <!-- Badge: Unidad de Medida (solo si NO es servicio) -->
-        <!-- <div
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200"
-        >
-          <svg
-            class="w-3.5 h-3.5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
-            ></path>
-          </svg>
-          <span>{{ unitLabelShort }}</span>
-        </div> -->
-
-        <!-- Badge: Vencimiento -->
-        <div
-          v-if="props.product.isPerishable"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium"
-          :class="expirationBadgeClass"
-        >
-          <svg
-            class="w-3.5 h-3.5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              :d="expirationBadgeIcon"
-            ></path>
-          </svg>
-          <span>{{ expirationBadgeLabel }}</span>
-        </div>
-
-        <!-- Badge / Acceso directo: Costeo Incompleto -->
-        <button
-          v-if="needsCosting"
-          type="button"
-          @click.stop="goToEconomicInfo"
-          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-colors"
-        >
-          <span>⚠️ Sin costeo · Completar →</span>
-        </button>
+          {{ stockBadgeLabel }}
+        </span>
       </div>
+
+      <!-- Derecha: Acción compacta de costeo o indicador tipográfico de margen -->
+      <button
+        v-if="needsCosting"
+        type="button"
+        @click.stop="goToEconomicInfo"
+        class="h-6 px-2 rounded-md bg-wala-highlight hover:bg-wala-muted text-wala-ink text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors wala-focus"
+      >
+        Sin costeo →
+      </button>
+
+      <span
+        v-else-if="marginInfo"
+        class="font-mono text-xs tabular-nums inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+        :class="marginTextClass"
+      >
+        <span
+          class="w-1.5 h-1.5 rounded-full shrink-0"
+          :class="marginDotClass"
+          aria-hidden="true"
+        ></span>
+        Margen {{ marginInfo.roundedPct }}%
+      </span>
     </div>
   </div>
 </template>
 
 <script setup>
-import { defineProps, defineEmits, computed } from "vue";
+import { computed } from "vue";
 import { useRouter, useRoute } from "vue-router";
+import {
+  Box,
+  NavArrowRight,
+  Package,
+  ShoppingBag,
+  Suitcase,
+} from "@iconoir/vue";
 import { useBusinessStore } from "@/stores/businessStore";
+import { evaluateMargin } from "@/utils/presentationMath";
 
 // Props
 const props = defineProps({
@@ -231,8 +127,32 @@ const router = useRouter();
 const route = useRoute();
 const businessStore = useBusinessStore();
 
+// Tipo de producto
+const productType = computed(() => props.product.type || "MERCH");
+
+const productTypeLabel = computed(() => {
+  const labels = {
+    MERCH: "Mercadería",
+    PRODUCT: "Producto",
+    RAW_MATERIAL: "Insumo",
+    SERVICE: "Servicio",
+  };
+  return labels[productType.value] || "Mercadería";
+});
+
+const productTypeIcon = computed(() => {
+  const icons = {
+    MERCH: ShoppingBag,
+    PRODUCT: Box,
+    RAW_MATERIAL: Package,
+    SERVICE: Suitcase,
+  };
+  return icons[productType.value] || ShoppingBag;
+});
+
+// Costeo y Margen
 const needsCosting = computed(() => {
-  if ((props.product.type || "MERCH") === "RAW_MATERIAL") return false;
+  if (productType.value === "RAW_MATERIAL") return false;
   if (Number(props.product.cost || 0) > 0) return false;
   const cs = props.product.costStructure;
   if (
@@ -248,6 +168,64 @@ const needsCosting = computed(() => {
   return true;
 });
 
+const effectiveCost = computed(() => {
+  const directCost = Number(props.product.cost || 0);
+  if (directCost > 0) return directCost;
+  const cs = props.product.costStructure;
+  if (!cs) return 0;
+  if (Number(cs.total || 0) > 0) return Number(cs.total);
+  const sum =
+    Number(cs.materials || 0) +
+    Number(cs.mod || 0) +
+    Number(cs.labor || 0) +
+    Number(cs.cif || 0) +
+    Number(cs.overhead || 0);
+  return sum > 0 ? sum : 0;
+});
+
+const minMarginPct = computed(() => {
+  const cfg = businessStore.business?.settings?.config?.pricing?.minMarginPct;
+  return cfg !== null && cfg !== undefined && !isNaN(Number(cfg))
+    ? Number(cfg)
+    : 20;
+});
+
+const marginInfo = computed(() => {
+  if (productType.value === "RAW_MATERIAL") return null;
+  if (needsCosting.value) return null;
+  const price = Number(props.product.price || 0);
+  const cost = effectiveCost.value;
+  if (cost <= 0 || price <= 0) return null;
+
+  const evalResult = evaluateMargin({
+    netPrice: price,
+    baseCost: cost,
+    factor: 1,
+    minMarginPct: minMarginPct.value,
+  });
+
+  return {
+    ...evalResult,
+    roundedPct: Math.round(evalResult.marginPct),
+  };
+});
+
+const marginDotClass = computed(() => {
+  if (!marginInfo.value) return "";
+  const pct = marginInfo.value.roundedPct;
+  if (pct <= 0) return "bg-wala-out";
+  if (pct < 20) return "bg-wala-primary";
+  return "bg-wala-in";
+});
+
+const marginTextClass = computed(() => {
+  if (!marginInfo.value) return "";
+  const pct = marginInfo.value.roundedPct;
+  if (pct <= 0) return "text-wala-out font-semibold";
+  if (pct < 20) return "text-wala-ink-secondary font-medium";
+  return "text-wala-in font-medium";
+});
+
 function goToEconomicInfo() {
   const businessId = route.params.businessId || businessStore.business?.id;
   if (!businessId || !props.product.uuid) return;
@@ -257,202 +235,66 @@ function goToEconomicInfo() {
   });
 }
 
-// Computed: Tipo de producto
-const productType = computed(() => {
-  return props.product.type || "MERCH";
-});
-
-const productTypeLabel = computed(() => {
-  const labels = {
-    MERCH: "Mercadería",
-    PRODUCT: "Producto",
-    RAW_MATERIAL: "Insumo",
-    SERVICE: "Servicio",
-  };
-  return labels[productType.value] || "Mercadería";
-});
-
-const productTypeBadgeClass = computed(() => {
-  const classes = {
-    MERCH: "bg-emerald-100 text-emerald-700 border border-emerald-200",
-    PRODUCT: "bg-purple-100 text-purple-700 border border-purple-200",
-    RAW_MATERIAL: "bg-amber-100 text-amber-700 border border-amber-200",
-    SERVICE: "bg-blue-100 text-blue-700 border border-blue-200",
-  };
-  return classes[productType.value] || classes.MERCH;
-});
-
-const productTypeIcon = computed(() => {
-  const icons = {
-    MERCH: "M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z", // Shopping bag
-    PRODUCT:
-      "M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z", // Flask
-    RAW_MATERIAL:
-      "M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4", // Cube (material/ingredient)
-    SERVICE:
-      "M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z", // Briefcase
-  };
-  return icons[productType.value] || icons.MERCH;
-});
-
-// Computed: TrackStock badge
-const trackStockLabelShort = computed(() => {
-  return props.product.trackStock ? "Stock Activo" : "Sin Stock";
-});
-
-const trackStockBadgeClass = computed(() => {
-  return props.product.trackStock
-    ? "bg-teal-50 text-teal-700 border border-teal-200"
-    : "bg-gray-50 text-gray-600 border border-gray-200";
-});
-
-const trackStockIcon = computed(() => {
-  return props.product.trackStock
-    ? "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" // Clipboard check
-    : "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"; // Clipboard list
-});
-
-// Computed: Unit label
+// Unidad y Stock
 const unitLabelShort = computed(() => {
   const unit = props.product.unit || "uni";
   const units = {
     uni: "uni",
     kg: "Kg",
     g: "g",
+    lt: "L",
     l: "L",
     ml: "ml",
     m: "m",
     cm: "cm",
+    porcion: "Porc.",
     caja: "Caja",
     paquete: "Paq",
   };
   return units[unit] || unit;
 });
 
-const totalVariants = computed(() => {
-  const combosLength = Array.isArray(props.product.variantCombos)
-    ? props.product.variantCombos.length
-    : 0;
-  const summaryTotal = Number(props.product?.stockSummary?.totalVariants || 0);
+const showStockBadge = computed(
+  () => Boolean(props.product.trackStock) && productType.value !== "SERVICE"
+);
 
-  return combosLength || summaryTotal;
+const effectiveStock = computed(() => {
+  const raw =
+    props.product.hasVariants && props.product.stockSummary
+      ? Number(props.product.stockSummary.totalStock ?? props.product.stock ?? 0)
+      : Number(props.product.stock || 0);
+  return Number.isFinite(raw) ? raw : 0;
 });
 
-const hasVariantsConfigured = computed(() => {
-  const combosLength = Array.isArray(props.product.variantCombos)
-    ? props.product.variantCombos.length
-    : 0;
-  const summaryTotal = Number(props.product?.stockSummary?.totalVariants || 0);
-
-  return (
-    Boolean(props.product.hasVariants) || combosLength > 0 || summaryTotal > 0
-  );
+const stockStatus = computed(() => {
+  const stock = effectiveStock.value;
+  if (stock <= 0) return "out";
+  const threshold = props.product.safetyStock ?? props.product.minStock;
+  if (
+    threshold !== null &&
+    threshold !== undefined &&
+    threshold !== "" &&
+    stock <= Number(threshold)
+  ) {
+    return "low";
+  }
+  return "normal";
 });
 
-const variantsBadgeLabel = computed(() => {
-  const total = totalVariants.value;
-  const isCombined = Boolean(props.product?.variantSchema?.combineAttributes);
-  return `${total} variante${total === 1 ? "" : "s"}`;
-});
-
-// Computed: Vencimiento
-const parseLocalDate = (dateString) => {
-  if (!dateString || typeof dateString !== "string") return null;
-  const [year, month, day] = dateString.split("-").map(Number);
-  if (!year || !month || !day) return null;
-  return new Date(year, month - 1, day);
-};
-
-const expirationInfo = computed(() => {
-  if (!props.product.isPerishable) {
-    return {
-      status: "none",
-      label: "No perecible",
-    };
-  }
-
-  if (!props.product.expirationDate) {
-    return {
-      status: "missing",
-      label: "Perecible sin fecha",
-    };
-  }
-
-  const expiration = parseLocalDate(props.product.expirationDate);
-  if (!expiration || Number.isNaN(expiration.getTime())) {
-    return {
-      status: "invalid",
-      label: "Fecha inválida",
-    };
-  }
-
-  const today = new Date();
-  const startOfToday = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate(),
-  );
-
-  const diffMs = expiration.getTime() - startOfToday.getTime();
-  const daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-
-  if (daysRemaining < 0) {
-    return {
-      status: "expired",
-      label: `Vencido hace ${Math.abs(daysRemaining)} día(s)`,
-    };
-  }
-
-  if (daysRemaining === 0) {
-    return {
-      status: "today",
-      label: "Vence hoy",
-    };
-  }
-
-  if (daysRemaining <= 7) {
-    return {
-      status: "soon",
-      label: `F.V. en ${daysRemaining} día(s)`,
-    };
-  }
-
-  return {
-    status: "ok",
-    label: `F.V. en ${daysRemaining} día(s)`,
-  };
-});
-
-const expirationBadgeLabel = computed(() => expirationInfo.value.label);
-
-const expirationBadgeClass = computed(() => {
+const stockBadgeClass = computed(() => {
   const classes = {
-    missing: "bg-gray-50 text-gray-600 border border-gray-200",
-    invalid: "bg-gray-50 text-gray-600 border border-gray-200",
-    expired: "bg-red-50 text-red-700 border border-red-200",
-    today: "bg-orange-50 text-orange-700 border border-orange-200",
-    soon: "bg-amber-50 text-amber-700 border border-amber-200",
-    ok: "bg-rose-50 text-rose-700 border border-rose-200",
+    out: "bg-wala-out-soft text-wala-out",
+    low: "bg-wala-highlight text-wala-ink",
+    normal: "bg-wala-system-soft text-wala-system",
   };
-
-  return classes[expirationInfo.value.status] || classes.missing;
+  return classes[stockStatus.value];
 });
 
-const expirationBadgeIcon = computed(() => {
-  const icons = {
-    missing:
-      "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z",
-    invalid:
-      "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z",
-    expired:
-      "M12 8v4m0 4h.01M8 3h8a2 2 0 012 2v14a2 2 0 01-2 2H8a2 2 0 01-2-2V5a2 2 0 012-2z",
-    today:
-      "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z",
-    soon: "M12 8v4l2.5 2.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
-    ok: "M5 13l4 4L19 7",
-  };
-
-  return icons[expirationInfo.value.status] || icons.missing;
+const stockBadgeLabel = computed(() => {
+  if (stockStatus.value === "out") {
+    return `Sin stock · 0 ${unitLabelShort.value}`;
+  }
+  return `${effectiveStock.value} ${unitLabelShort.value}`;
 });
 
 // Methods
@@ -465,41 +307,3 @@ function formatPrice(price) {
   return Number(price).toFixed(2);
 }
 </script>
-
-<style scoped>
-.product-card {
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.product-card:active {
-  transform: scale(0.98);
-}
-
-.product-arrow {
-  color: #9ca3af;
-  transition: all 0.2s ease;
-  flex-shrink: 0;
-}
-
-.product-card:hover .product-arrow {
-  color: #3b82f6;
-  transform: translateX(4px);
-}
-
-/* Line clamp utility */
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.4;
-}
-
-/* Tabular nums para precios */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-</style>

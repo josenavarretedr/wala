@@ -1,42 +1,33 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-6 wala-slide">
     <!-- Título del paso -->
-    <div class="text-center">
-      <h2 class="text-2xl font-bold text-gray-800">Canal de Venta</h2>
-      <p class="text-sm text-gray-500 mt-1">
+    <div class="text-center space-y-1">
+      <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink">
+        Canal de Venta
+      </h2>
+      <p class="text-sm text-wala-ink-secondary">
         ¿Cómo se entrega esta venta?
       </p>
     </div>
 
-    <!-- Selector de canal -->
+    <!-- Selector de canal (wala-system unificado) -->
     <div class="grid grid-cols-3 gap-3">
       <!-- En Local -->
       <button
         type="button"
         @click="selectChannel('LOCAL')"
         :class="[
-          'relative flex flex-col items-center gap-2 p-4 rounded-2xl border-2 transition-all duration-200',
+          'p-4 rounded-xl flex flex-col items-center gap-2 transition-colors wala-focus',
           salesChannel === 'LOCAL'
-            ? 'border-blue-500 bg-blue-50 shadow-md scale-[1.02]'
-            : 'border-gray-200 bg-white hover:border-blue-200 hover:bg-blue-50/30',
+            ? 'border-2 border-wala-system bg-wala-system-soft text-wala-system'
+            : 'border border-wala-divider bg-wala-surface hover:border-wala-system text-wala-ink-muted',
         ]"
       >
-        <Shop
-          class="w-8 h-8"
-          :class="salesChannel === 'LOCAL' ? 'text-blue-600' : 'text-gray-400'"
-        />
+        <Shop class="w-7 h-7" />
         <span
-          class="text-sm font-semibold"
-          :class="salesChannel === 'LOCAL' ? 'text-blue-700' : 'text-gray-700'"
+          class="text-xs sm:text-sm"
+          :class="salesChannel === 'LOCAL' ? 'font-bold text-wala-ink' : 'font-medium text-wala-ink'"
         >En Local</span>
-        <div
-          v-if="salesChannel === 'LOCAL'"
-          class="absolute top-2 right-2 w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center"
-        >
-          <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-          </svg>
-        </div>
       </button>
 
       <!-- Para Llevar -->
@@ -44,28 +35,17 @@
         type="button"
         @click="selectChannel('TAKEAWAY')"
         :class="[
-          'relative flex flex-col items-center gap-2 p-4 rounded-2xl border-2 transition-all duration-200',
+          'p-4 rounded-xl flex flex-col items-center gap-2 transition-colors wala-focus',
           salesChannel === 'TAKEAWAY'
-            ? 'border-amber-500 bg-amber-50 shadow-md scale-[1.02]'
-            : 'border-gray-200 bg-white hover:border-amber-200 hover:bg-amber-50/30',
+            ? 'border-2 border-wala-system bg-wala-system-soft text-wala-system'
+            : 'border border-wala-divider bg-wala-surface hover:border-wala-system text-wala-ink-muted',
         ]"
       >
-        <ShoppingBag
-          class="w-8 h-8"
-          :class="salesChannel === 'TAKEAWAY' ? 'text-amber-600' : 'text-gray-400'"
-        />
+        <ShoppingBag class="w-7 h-7" />
         <span
-          class="text-sm font-semibold"
-          :class="salesChannel === 'TAKEAWAY' ? 'text-amber-700' : 'text-gray-700'"
+          class="text-xs sm:text-sm"
+          :class="salesChannel === 'TAKEAWAY' ? 'font-bold text-wala-ink' : 'font-medium text-wala-ink'"
         >Para Llevar</span>
-        <div
-          v-if="salesChannel === 'TAKEAWAY'"
-          class="absolute top-2 right-2 w-5 h-5 bg-amber-500 rounded-full flex items-center justify-center"
-        >
-          <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-          </svg>
-        </div>
       </button>
 
       <!-- Delivery -->
@@ -73,91 +53,82 @@
         type="button"
         @click="selectChannel('DELIVERY')"
         :class="[
-          'relative flex flex-col items-center gap-2 p-4 rounded-2xl border-2 transition-all duration-200',
+          'p-4 rounded-xl flex flex-col items-center gap-2 transition-colors wala-focus',
           salesChannel === 'DELIVERY'
-            ? 'border-orange-500 bg-orange-50 shadow-md scale-[1.02]'
-            : 'border-gray-200 bg-white hover:border-orange-200 hover:bg-orange-50/30',
+            ? 'border-2 border-wala-system bg-wala-system-soft text-wala-system'
+            : 'border border-wala-divider bg-wala-surface hover:border-wala-system text-wala-ink-muted',
         ]"
       >
-        <Motorcycle
-          class="w-8 h-8"
-          :class="salesChannel === 'DELIVERY' ? 'text-orange-600' : 'text-gray-400'"
-        />
+        <Motorcycle class="w-7 h-7" />
         <span
-          class="text-sm font-semibold"
-          :class="salesChannel === 'DELIVERY' ? 'text-orange-700' : 'text-gray-700'"
+          class="text-xs sm:text-sm"
+          :class="salesChannel === 'DELIVERY' ? 'font-bold text-wala-ink' : 'font-medium text-wala-ink'"
         >Delivery</span>
-        <div
-          v-if="salesChannel === 'DELIVERY'"
-          class="absolute top-2 right-2 w-5 h-5 bg-orange-500 rounded-full flex items-center justify-center"
-        >
-          <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-          </svg>
-        </div>
       </button>
     </div>
 
     <!-- Selector de plataforma (solo DELIVERY) -->
-    <Transition name="slide-fade">
-      <div
-        v-if="salesChannel === 'DELIVERY'"
-        class="bg-white rounded-2xl border-2 border-orange-200 p-5 space-y-4"
-      >
-        <h3 class="text-lg font-semibold text-gray-800">
+    <div
+      v-if="salesChannel === 'DELIVERY'"
+      class="bg-wala-surface rounded-xl border border-wala-divider p-4 sm:p-5 space-y-4 wala-slide"
+    >
+      <div>
+        <h3 class="font-display text-base font-bold text-wala-ink">
           Plataforma de Delivery
         </h3>
-        <p class="text-xs text-gray-500">
+        <p class="text-xs text-wala-ink-muted">
           Selecciona la plataforma por la que se gestionó este pedido
         </p>
+      </div>
 
-        <!-- Plataformas disponibles -->
-        <div class="flex flex-wrap gap-2">
-          <button
-            v-for="platform in enabledPlatforms"
-            :key="platform.id"
-            type="button"
-            @click="selectPlatform(platform)"
-            :class="[
-              'px-4 py-2 rounded-xl border-2 text-sm font-medium transition-all duration-200',
-              selectedPlatform === platform.id
-                ? 'border-orange-500 bg-orange-50 text-orange-700 shadow-sm'
-                : 'border-gray-200 bg-white text-gray-700 hover:border-orange-200 hover:bg-orange-50/30',
-            ]"
-          >
-            {{ platform.name }}
-          </button>
+      <!-- Plataformas disponibles -->
+      <div class="flex flex-wrap gap-2">
+        <button
+          v-for="platform in enabledPlatforms"
+          :key="platform.id"
+          type="button"
+          @click="selectPlatform(platform)"
+          :class="[
+            'px-3.5 py-2 rounded-lg border text-sm font-medium transition-colors wala-focus',
+            selectedPlatform === platform.id
+              ? 'border-wala-system bg-wala-system-soft text-wala-system font-semibold'
+              : 'border-wala-divider bg-wala-paper text-wala-ink hover:border-wala-system',
+          ]"
+        >
+          {{ platform.name }}
+        </button>
 
-          <!-- Plataforma custom -->
-          <button
-            type="button"
-            @click="selectPlatform({ id: 'custom', name: '', defaultCommission: 0 })"
-            :class="[
-              'px-4 py-2 rounded-xl border-2 text-sm font-medium transition-all duration-200',
-              selectedPlatform === 'custom'
-                ? 'border-orange-500 bg-orange-50 text-orange-700 shadow-sm'
-                : 'border-gray-200 bg-white text-gray-700 hover:border-orange-200 hover:bg-orange-50/30',
-            ]"
-          >
-            + Otra
-          </button>
-        </div>
+        <!-- Plataforma custom -->
+        <button
+          type="button"
+          @click="selectPlatform({ id: 'custom', name: '', defaultCommission: 0 })"
+          :class="[
+            'px-3.5 py-2 rounded-lg border text-sm font-medium transition-colors wala-focus',
+            selectedPlatform === 'custom'
+              ? 'border-wala-system bg-wala-system-soft text-wala-system font-semibold'
+              : 'border-wala-divider bg-wala-paper text-wala-ink hover:border-wala-system',
+          ]"
+        >
+          + Otra
+        </button>
+      </div>
 
-        <!-- Input nombre custom -->
-        <div v-if="selectedPlatform === 'custom'" class="space-y-2">
-          <label class="text-sm font-medium text-gray-700">Nombre de la plataforma</label>
-          <input
-            v-model="customPlatformName"
-            type="text"
-            placeholder="Ej: Mi app propia"
-            class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
-            @input="updateCustomPlatform"
-          />
-        </div>
+      <!-- Input nombre custom -->
+      <div v-if="selectedPlatform === 'custom'" class="space-y-1.5">
+        <label class="block text-sm font-medium text-wala-ink">Nombre de la plataforma</label>
+        <input
+          v-model="customPlatformName"
+          type="text"
+          data-preserve-case="true"
+          placeholder="Ej: Mi app propia"
+          class="w-full px-3.5 py-2.5 border border-wala-divider bg-wala-paper rounded-xl text-base sm:text-sm text-wala-ink focus:border-wala-primary wala-focus transition-colors"
+          @input="updateCustomPlatform"
+        />
+      </div>
 
         <!-- Input Costo de Envío (solo WhatsApp Directo) -->
         <div v-if="selectedPlatform === 'whatsapp'" class="space-y-2">
-          <label class="text-sm font-medium text-gray-700">
+          <label class="text-sm font-medium text-wala-ink">
             Costo de Envío / Delivery (S/)
           </label>
           <div class="relative">
@@ -167,33 +138,33 @@
               min="0"
               step="0.5"
               placeholder="0.00"
-              class="w-full px-4 py-3 pr-12 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all text-lg font-semibold"
+              class="w-full px-4 py-3 pr-12 border border-wala-divider bg-wala-paper rounded-xl text-base sm:text-lg font-semibold text-wala-ink tabular-nums focus:border-wala-primary wala-focus transition-colors"
               @input="updateDeliveryCost"
             />
-            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 font-semibold">S/</span>
+            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-wala-ink-muted font-semibold">S/</span>
           </div>
-          <p class="text-xs text-gray-500">
+          <p class="text-xs text-wala-ink-muted">
             Este monto se sumará al total cobrado al cliente. Se registrará automáticamente una salida de dinero en la misma cuenta por el mismo valor para pagar el delivery.
           </p>
         </div>
 
         <!-- Delivery Gratis (solo WhatsApp Directo) -->
-        <div v-if="selectedPlatform === 'whatsapp'" class="flex items-center justify-between p-3 bg-orange-50/50 rounded-xl border border-orange-100 mt-2">
+        <div v-if="selectedPlatform === 'whatsapp'" class="flex items-center justify-between gap-3 p-3.5 bg-wala-quote rounded-xl border border-wala-divider mt-2">
           <div class="space-y-0.5">
-            <span class="text-sm font-semibold text-orange-950">¿Delivery Gratis?</span>
-            <p class="text-xs text-orange-700/80">No cobrar el costo de envío al cliente (el negocio lo absorbe)</p>
+            <span class="text-sm font-semibold text-wala-ink">¿Delivery Gratis?</span>
+            <p class="text-xs text-wala-ink-secondary">No cobrar el costo de envío al cliente (el negocio lo absorbe)</p>
           </div>
           <button
             type="button"
             @click="toggleDeliveryFree"
             :class="[
-              'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2',
-              isDeliveryFree ? 'bg-orange-500' : 'bg-gray-200'
+              'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors wala-focus',
+              isDeliveryFree ? 'bg-wala-primary' : 'bg-wala-divider'
             ]"
           >
             <span
               :class="[
-                'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
+                'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-wala-surface shadow-sm ring-0 transition-transform duration-200',
                 isDeliveryFree ? 'translate-x-5' : 'translate-x-0'
               ]"
             />
@@ -202,7 +173,7 @@
 
         <!-- Input comisión (otras plataformas) -->
         <div v-if="selectedPlatform && selectedPlatform !== 'whatsapp'" class="space-y-2">
-          <label class="text-sm font-medium text-gray-700">
+          <label class="text-sm font-medium text-wala-ink">
             Comisión de la plataforma (%)
           </label>
           <div class="relative">
@@ -213,50 +184,49 @@
               max="100"
               step="0.5"
               placeholder="0"
-              class="w-full px-4 py-3 pr-12 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all text-lg font-semibold"
+              class="w-full px-4 py-3 pr-12 border border-wala-divider bg-wala-paper rounded-xl text-base sm:text-lg font-semibold text-wala-ink tabular-nums focus:border-wala-primary wala-focus transition-colors"
               @input="updateCommission"
             />
-            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 font-semibold">%</span>
+            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-wala-ink-muted font-semibold">%</span>
           </div>
-          <p class="text-xs text-gray-500">
+          <p class="text-xs text-wala-ink-muted">
             Se calcula sobre el total del pedido como referencia
           </p>
         </div>
       </div>
-    </Transition>
 
     <!-- Envases necesarios (DELIVERY o TAKEAWAY) -->
-    <Transition name="slide-fade">
+    <Transition name="wala-slide">
       <div
         v-if="(salesChannel === 'DELIVERY' || salesChannel === 'TAKEAWAY') && packagingItems.length > 0"
-        class="bg-white rounded-2xl border-2 border-amber-200 p-5 space-y-3"
+        class="bg-wala-surface sm:bg-wala-paper rounded-xl border border-wala-divider p-4 sm:p-5 space-y-3"
       >
         <div class="flex items-center gap-2">
-          <Package class="w-6 h-6 text-amber-600" />
-          <h3 class="text-lg font-semibold text-gray-800">Envases Necesarios</h3>
+          <Package class="w-5 h-5 text-wala-system" />
+          <h3 class="text-base font-semibold text-wala-ink">Envases Necesarios</h3>
         </div>
 
-        <div class="space-y-2">
+        <div class="divide-y divide-wala-divider border-t border-wala-divider">
           <div
             v-for="pkg in packagingItems"
             :key="pkg.productId"
-            class="flex items-center justify-between py-2 px-3 bg-amber-50 rounded-lg"
+            class="flex items-center justify-between py-2.5"
           >
             <div class="flex items-center gap-2">
-              <span class="text-sm font-medium text-gray-800">
+              <span class="text-sm font-medium text-wala-ink">
                 {{ pkg.quantity }}× {{ pkg.description }}
               </span>
-              <span class="text-xs text-gray-500">({{ pkg.unit }})</span>
+              <span class="text-xs text-wala-ink-muted">({{ pkg.unit }})</span>
             </div>
-            <span class="text-sm font-semibold text-amber-700">
+            <span class="text-sm font-semibold text-wala-ink tabular-nums">
               S/ {{ (pkg.subtotal || 0).toFixed(2) }}
             </span>
           </div>
         </div>
 
-        <div class="flex justify-between items-center pt-2 border-t border-amber-200">
-          <span class="text-sm font-medium text-gray-700">Total envases:</span>
-          <span class="text-lg font-bold text-amber-700">
+        <div class="flex justify-between items-center pt-2 border-t border-wala-divider">
+          <span class="text-sm font-medium text-wala-ink-secondary">Total envases:</span>
+          <span class="text-base font-bold text-wala-ink tabular-nums">
             S/ {{ packagingCostTotal.toFixed(2) }}
           </span>
         </div>
@@ -266,13 +236,13 @@
     <!-- Mensaje cuando no hay envases configurados -->
     <div
       v-if="(salesChannel === 'DELIVERY' || salesChannel === 'TAKEAWAY') && packagingItems.length === 0 && !loadingPackaging"
-      class="bg-gray-50 rounded-2xl border border-gray-200 p-4 text-center"
+      class="bg-wala-muted/50 rounded-xl border border-wala-divider p-4 text-center"
     >
-      <p class="text-sm text-gray-500 flex items-center justify-center gap-2">
-        <Package class="w-5 h-5 text-gray-400 shrink-0" />
+      <p class="text-sm text-wala-ink-secondary flex items-center justify-center gap-2">
+        <Package class="w-5 h-5 text-wala-ink-muted shrink-0" />
         Ningún producto de esta venta tiene envases de delivery configurados.
       </p>
-      <p class="text-xs text-gray-400 mt-1">
+      <p class="text-xs text-wala-ink-muted mt-1">
         Puedes configurar envases desde la sección de costos de cada producto.
       </p>
     </div>
@@ -283,41 +253,41 @@
       class="flex items-center justify-center py-6"
     >
       <div class="text-center">
-        <div class="animate-spin w-5 h-5 border-2 border-amber-500 border-t-transparent rounded-full mx-auto mb-2"></div>
-        <p class="text-gray-500 text-sm">Calculando envases...</p>
+        <div class="wala-spin w-5 h-5 border-2 border-wala-system border-t-transparent rounded-full mx-auto mb-2"></div>
+        <p class="text-wala-ink-secondary text-sm">Calculando envases...</p>
       </div>
     </div>
 
     <!-- Resumen de impacto financiero -->
-    <Transition name="slide-fade">
+    <Transition name="wala-slide">
       <div
         v-if="hasFinancialImpact"
-        class="bg-gradient-to-br from-gray-50 to-blue-50 rounded-2xl border border-gray-200 p-5 space-y-3"
+        class="bg-wala-surface sm:bg-wala-paper rounded-xl border border-wala-divider p-4 sm:p-5 space-y-3"
       >
-        <h3 class="text-sm font-semibold text-gray-600 uppercase tracking-wide flex items-center gap-2">
-          <Reports class="w-5 h-5 text-gray-500" />
+        <h3 class="text-xs font-semibold text-wala-ink-muted uppercase tracking-wide flex items-center gap-2">
+          <Reports class="w-4 h-4 text-wala-system" />
           Desglose de la venta
         </h3>
 
-        <div class="space-y-2">
+        <div class="space-y-2 tabular-nums">
           <div class="flex justify-between text-sm">
-            <span class="text-gray-600">Venta bruta (Productos):</span>
-            <span class="font-semibold text-gray-800">S/ {{ saleTotal.toFixed(2) }}</span>
+            <span class="text-wala-ink-secondary">Venta bruta (Productos):</span>
+            <span class="font-semibold text-wala-ink">S/ {{ saleTotal.toFixed(2) }}</span>
           </div>
 
           <div
             v-if="selectedPlatform === 'whatsapp' && deliveryCost > 0"
             class="flex justify-between text-sm"
           >
-            <span class="text-gray-600">Envío / Delivery (WhatsApp):</span>
-            <span :class="['font-semibold', isDeliveryFree ? 'text-gray-400 line-through' : 'text-blue-600']">
+            <span class="text-wala-ink-secondary">Envío / Delivery (WhatsApp):</span>
+            <span :class="['font-semibold', isDeliveryFree ? 'text-wala-ink-muted line-through' : 'text-wala-system']">
               + S/ {{ deliveryCost.toFixed(2) }}
             </span>
           </div>
 
           <div
             v-if="selectedPlatform === 'whatsapp' && deliveryCost > 0 && isDeliveryFree"
-            class="flex justify-between text-sm text-orange-600 font-medium"
+            class="flex justify-between text-sm text-wala-primary font-medium"
           >
             <span>Descuento Delivery Gratis:</span>
             <span>- S/ {{ deliveryCost.toFixed(2) }}</span>
@@ -327,29 +297,29 @@
             v-if="commissionAmount > 0"
             class="flex justify-between text-sm"
           >
-            <span class="text-gray-600">
+            <span class="text-wala-ink-secondary">
               Comisión {{ platformDisplayName }} ({{ commissionPct }}%):
             </span>
-            <span class="font-semibold text-orange-600">- S/ {{ commissionAmount.toFixed(2) }}</span>
+            <span class="font-semibold text-wala-out">- S/ {{ commissionAmount.toFixed(2) }}</span>
           </div>
 
           <div
             v-if="packagingCostTotal > 0"
             class="flex justify-between text-sm"
           >
-            <span class="text-gray-600">Envases:</span>
-            <span class="font-semibold text-amber-600">+ S/ {{ packagingCostTotal.toFixed(2) }}</span>
+            <span class="text-wala-ink-secondary">Envases:</span>
+            <span class="font-semibold text-wala-system">+ S/ {{ packagingCostTotal.toFixed(2) }}</span>
           </div>
 
-          <div class="flex justify-between items-center pt-3 border-t border-gray-200">
-            <span class="text-sm font-medium text-gray-700">Ingreso neto estimado:</span>
-            <span class="text-xl font-bold text-emerald-600">
+          <div class="flex justify-between items-center pt-3 border-t border-wala-divider">
+            <span class="text-sm font-medium text-wala-ink">Ingreso neto estimado:</span>
+            <span class="font-display text-xl font-extrabold text-wala-in">
               S/ {{ netIncome.toFixed(2) }}
             </span>
           </div>
         </div>
 
-        <p class="text-xs text-gray-400 mt-2">
+        <p class="text-xs text-wala-ink-muted mt-2">
           * {{ selectedPlatform === 'whatsapp' ? (isDeliveryFree ? 'El monto registrado será el total cobrado sin delivery (venta bruta + envases). Se generará automáticamente un egreso enlazado por el costo del delivery.' : 'El monto registrado será el total cobrado (venta bruta + envases + envío). Se generará automáticamente un egreso enlazado por el costo del delivery.') : 'El monto registrado será el total cobrado (venta bruta + envases). La comisión es un dato de referencia para análisis de rentabilidad.' }}
         </p>
       </div>

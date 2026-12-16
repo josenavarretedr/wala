@@ -15,8 +15,11 @@ import { ref, onMounted, watch } from "vue";
 
 import { useInventoryStore } from "@/stores/inventoryStore";
 import { useTransactionStore } from "@/stores/transaction/transactionStore";
+import { useBusinessStore } from "@/stores/businessStore";
+import { getBusinessCapabilities } from "@/utils/businessCapabilities";
 const inventoryStore = useInventoryStore();
 const transactionStore = useTransactionStore();
+const businessStore = useBusinessStore();
 
 // ===== PREINDEXAR INVENTARIO =====
 const index = ref([]);
@@ -164,15 +167,26 @@ onMounted(() => {
                 .replace("Registrar nuevo material/insumo: ", "")
                 .trim();
 
+              const capabilities = getBusinessCapabilities(businessStore.business?.businessType);
+              const defaultProductType = capabilities.enableRawMaterials ? "RAW_MATERIAL" : "MERCH";
+
               transactionStore.modifyItemToAddInExpenseMaterial({
                 description,
                 quantity: null,
                 cost: null, // Para gastos usamos 'cost' en lugar de 'price'
                 oldOrNewProduct: "new",
                 selectedProductUuid: null,
+                productType: defaultProductType,
                 unit: "uni",
                 stock: 0,
                 trackStock: true, // Por defecto los materiales tienen seguimiento
+                hasPresentations: false,
+                presentations: [],
+                presentationId: "pres_base",
+                presentationName: "UNI",
+                conversionFactor: 1,
+                isNewPresentationOnTheFly: false,
+                presentationUsage: defaultProductType === "RAW_MATERIAL" ? ["buy"] : ["buy", "sell"],
                 hasVariants: false,
                 variantId: null,
                 variantLabel: null,
@@ -194,6 +208,7 @@ onMounted(() => {
                 cost: selected.cost || null, // Usar el costo de compra, no el precio de venta
                 oldOrNewProduct: "old",
                 selectedProductUuid: selected.uuid,
+                productType: selected.type || "MERCH",
                 unit: selected.unit || "uni",
                 stock: item.variantId
                   ? Number(item.variantStock || 0)
@@ -201,6 +216,8 @@ onMounted(() => {
                 trackStock: selected.trackStock ?? false,
                 hasPresentations: Boolean(selected.hasPresentations),
                 presentations: selected.presentations || [],
+                isNewPresentationOnTheFly: false,
+                presentationUsage: (selected.type || "MERCH") === "RAW_MATERIAL" ? ["buy"] : ["buy", "sell"],
                 hasVariants: Boolean(selected.hasVariants),
                 variantId: item.variantId || null,
                 variantLabel: item.variantLabel || null,
@@ -277,13 +294,13 @@ onMounted(() => {
                           ${item.productCost !== null &&
                           item.productCost !== undefined
                             ? html`<span
-                                class="text-base font-semibold text-orange-700"
+                                class="text-base font-semibold text-wala-out tabular-nums"
                               >
                                 Costo: S/
                                 ${item.productCost?.toFixed(2) || "0.00"}
                               </span>`
                             : ""}
-                          <span class="text-xs text-gray-500">
+                          <span class="text-xs text-wala-ink-muted tabular-nums">
                             Venta: S/ ${item.productPrice?.toFixed(2) || "0.00"}
                           </span>
                         </div>
@@ -307,26 +324,29 @@ onMounted(() => {
 <style scoped>
 /* Estilos personalizados para el autocomplete de materiales */
 :deep(.aa-Form) {
-  border: 2px solid #e5e7eb;
+  background: #ffffff;
+  border: 1px solid #d6cfc4;
   border-radius: 0.75rem;
-  transition: all 0.2s;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 :deep(.aa-Form:focus-within) {
-  border-color: #f97316; /* Orange-500 para materials */
-  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.1);
+  border-color: #e35336;
+  box-shadow: 0 0 0 2px rgba(227, 83, 54, 0.25);
 }
 
 :deep(.aa-Input) {
   font-size: 16px !important;
   padding: 0.75rem 1rem;
+  color: #111827;
 }
 
 :deep(.aa-Panel) {
+  background: #ffffff;
   border-radius: 0.75rem;
   margin-top: 0.5rem;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-  border: 1px solid #e5e7eb;
+  box-shadow: 0 6px 16px -4px rgba(17, 24, 39, 0.08);
+  border: 1px solid #d6cfc4;
   max-height: 320px;
   overflow-y: auto;
 }
@@ -338,7 +358,7 @@ onMounted(() => {
 }
 
 :deep(.aa-Item[aria-selected="true"]) {
-  background-color: #fef3c7 !important; /* Amber-100 */
+  background-color: #faf8f5 !important;
 }
 
 /* Responsive */

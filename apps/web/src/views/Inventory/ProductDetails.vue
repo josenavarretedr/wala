@@ -1,47 +1,42 @@
 <template>
   <div
-    class="product-details-wrapper space-y-4 max-w-2xl lg:max-w-6xl mx-auto bg-white/80 shadow-2xl shadow-gray-300/50 rounded-3xl border border-gray-100 p-4 sm:p-6 mb-20"
+    class="max-w-2xl lg:max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6 pb-32 sm:pb-24 space-y-5"
   >
     <!-- Loading State -->
-    <div v-if="loading" class="loading-container">
+    <div
+      v-if="loading"
+      class="flex flex-col items-center justify-center min-h-[360px] bg-wala-surface rounded-xl border border-wala-divider p-8 my-6"
+    >
       <div
-        class="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full mx-auto mb-3 animate-spin"
+        class="w-8 h-8 border-2 border-wala-system border-t-transparent rounded-full mx-auto mb-3 wala-spin"
       ></div>
-      <p class="text-sm text-gray-500">Cargando producto...</p>
+      <p class="text-sm text-wala-ink-secondary">Cargando producto...</p>
     </div>
 
     <!-- Error State -->
-    <div v-else-if="error" class="error-container">
-      <div class="text-gray-300 mb-4">
-        <svg
-          class="w-12 h-12 mx-auto"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-          ></path>
-        </svg>
+    <div
+      v-else-if="error"
+      class="flex flex-col items-center justify-center min-h-[360px] bg-wala-surface rounded-xl border border-wala-divider p-8 my-6 text-center"
+    >
+      <div class="text-wala-out mb-4">
+        <WarningTriangle class="w-12 h-12 mx-auto" />
       </div>
-      <h3 class="text-base font-medium text-gray-800 mb-2">
+      <h3 class="font-display text-base font-bold text-wala-ink mb-2">
         {{ error }}
       </h3>
       <button
+        type="button"
         @click="goBack"
-        class="mt-4 px-4 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg border border-gray-200 transition-colors"
+        class="mt-4 px-4 py-2.5 text-sm font-medium text-wala-ink hover:bg-wala-paper rounded-xl border border-wala-divider transition-colors wala-focus"
       >
         Volver al inventario
       </button>
     </div>
 
     <!-- Product Details -->
-    <div v-else-if="product" class="product-content pb-32 sm:pb-24">
+    <div v-else-if="product" class="space-y-5 wala-slide">
       <!-- HEADER -->
-      <div class="flex items-center gap-3 mb-6">
+      <div class="flex items-center gap-3 pb-3 border-b border-wala-divider">
         <BackBtn
           :route-name="'InventoryDashboard'"
           :route-params="{ businessId: route.params.businessId }"
@@ -53,7 +48,7 @@
       <!-- Layout de dos columnas en pantallas grandes (lg) -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         <!-- Columna Izquierda: Información General, Composición y Alertas -->
-        <div class="space-y-6">
+        <div class="space-y-5">
           <ProductHeader
             :key="`header-${product.uuid}-${product.stock}-${
               product.stockLog?.length || 0
@@ -82,6 +77,7 @@
             :combine-variant-attributes="
               Boolean(product?.variantSchema?.combineAttributes)
             "
+            :product-data="product"
           />
 
           <ProductComposition
@@ -96,11 +92,13 @@
             :cost="product.cost"
             :unit="product.unit"
             :product-type="product.type"
+            :product-id="product.uuid"
+            :product-data="product"
           />
         </div>
 
         <!-- Columna Derecha: Resumen de Movimientos e Historial -->
-        <div class="space-y-6">
+        <div class="space-y-5">
           <!-- Stock Alert Card (Destacado) -->
           <ProductStockAlert
             v-if="product.trackStock"
@@ -130,8 +128,9 @@
         </div>
       </div>
     </div>
+
     <div
-      class="fixed bottom-0 left-0 right-0 z-50 p-3 bg-white/95 backdrop-blur-sm rounded-t-2xl shadow-xl border-t border-gray-100"
+      class="fixed bottom-0 left-0 right-0 z-40 px-4 py-3 bg-wala-paper/95 backdrop-blur-sm border-t border-wala-divider"
     >
       <NavigationBtnProductDetails
         :track-stock="product?.trackStock ?? false"
@@ -144,6 +143,7 @@
 <script setup>
 import { ref, onMounted, watch, onActivated, nextTick, onBeforeUnmount } from "vue";
 import { useRoute, useRouter, onBeforeRouteUpdate } from "vue-router";
+import { WarningTriangle } from "@iconoir/vue";
 import { useInventory } from "@/composables/useInventory";
 import ProductHeader from "@/components/Inventory/ProductDetails/ProductHeader.vue";
 import ProductComposition from "@/components/Inventory/ProductDetails/ProductComposition.vue";
@@ -275,59 +275,3 @@ onActivated(() => {
   }
 });
 </script>
-
-<style scoped>
-/* Container */
-.product-details-wrapper {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 1.5rem;
-  min-height: 100vh;
-}
-
-/* Loading and Error States */
-.loading-container,
-.error-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 400px;
-  background: white;
-  border-radius: 0.75rem;
-  padding: 2rem;
-  margin: 2rem 0;
-  border: 1px solid #e5e7eb;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-}
-
-/* Page Title */
-.page-title {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #111827;
-  margin: 0;
-}
-
-/* Animations */
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.animate-spin {
-  animation: spin 1s linear infinite;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-  .product-details-wrapper {
-    padding: 1rem;
-  }
-
-  .page-title {
-    font-size: 1.25rem;
-  }
-}
-</style>

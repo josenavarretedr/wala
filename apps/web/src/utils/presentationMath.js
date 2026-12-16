@@ -3,8 +3,19 @@
  * conversión de unidades, costo promedio ponderado y evaluación de márgenes.
  */
 
-import { round2, roundStock } from './mathUtils.js';
+import { round2, roundStock, roundToDecimals } from './mathUtils.js';
 import { FRACTIONAL_UNITS } from '../constants/presentations.js';
+
+/**
+ * Normaliza un factor de conversión permitiendo decimales positivos (hasta 3 decimales, ej: 0.25, 0.5, 3.785)
+ * @param {number} factor
+ * @returns {number}
+ */
+export const normalizePresentationFactor = (factor = 1) => {
+  const n = Number(factor);
+  if (!Number.isFinite(n) || n <= 0) return 1;
+  return roundToDecimals(n, 3) || 1;
+};
 
 /**
  * Determina si una unidad base admite fracciones / decimales
@@ -73,14 +84,14 @@ export const validateQuantity = ({ qty, presentation, unit }) => {
     return { valid: false, error: 'La cantidad debe ser mayor a 0' };
   }
 
-  const factor = Number(presentation?.factor || 1);
+  const factor = normalizePresentationFactor(presentation?.factor || 1);
   const isFractional = isFractionalUnit(unit);
 
-  // Presentaciones con factor > 1 siempre deben ser enteros
-  if (factor > 1 && !Number.isInteger(num)) {
+  // Presentaciones distintas a la base (factor !== 1) representan empaques cerrados y se gestionan en cantidades enteras
+  if (factor !== 1 && !Number.isInteger(num)) {
     return {
       valid: false,
-      error: `La presentación "${presentation?.name || 'múltiple'}" solo se puede gestionar en cantidades enteras`,
+      error: `La presentación "${presentation?.name || 'empaque'}" se gestiona en cantidades enteras`,
     };
   }
 
@@ -103,8 +114,8 @@ export const validateQuantity = ({ qty, presentation, unit }) => {
  */
 export const toBaseQuantity = (presentationQty, factor = 1) => {
   const qty = Number(presentationQty) || 0;
-  const f = Math.max(1, Number(factor) || 1);
-  return roundStock(qty * f);
+  const f = normalizePresentationFactor(factor);
+  return roundToDecimals(qty * f, 3);
 };
 
 /**
@@ -115,7 +126,7 @@ export const toBaseQuantity = (presentationQty, factor = 1) => {
  */
 export const fromBaseQuantity = (baseQty, factor = 1) => {
   const b = Number(baseQty) || 0;
-  const f = Math.max(1, Number(factor) || 1);
+  const f = normalizePresentationFactor(factor);
   return roundStock(b / f);
 };
 
@@ -127,7 +138,7 @@ export const fromBaseQuantity = (baseQty, factor = 1) => {
  */
 export const toBaseUnitCost = (presentationCost, factor = 1) => {
   const c = Number(presentationCost) || 0;
-  const f = Math.max(1, Number(factor) || 1);
+  const f = normalizePresentationFactor(factor);
   return round2(c / f);
 };
 
@@ -232,7 +243,7 @@ export const resolveMinMargin = (presentation, policy = {}) => {
  * @returns {number}
  */
 export const computeFloorPrice = ({ baseCost, factor = 1, minMarginPct = 20 }) => {
-  const f = Math.max(1, Number(factor) || 1);
+  const f = normalizePresentationFactor(factor);
   const presentationCost = (Number(baseCost) || 0) * f;
   const margin = Math.min(Math.max(Number(minMarginPct) || 0, 0), 99);
 
@@ -289,7 +300,7 @@ export const evaluateMargin = ({
   minMarginPct = 20,
   allowBelowCost = false,
 }) => {
-  const f = Math.max(1, Number(factor) || 1);
+  const f = normalizePresentationFactor(factor);
   const presentationCost = round2((Number(baseCost) || 0) * f);
   const price = round2(Number(netPrice) || 0);
   const floorPrice = computeFloorPrice({ baseCost, factor: f, minMarginPct });

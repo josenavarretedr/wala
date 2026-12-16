@@ -1,29 +1,48 @@
 <template>
   <div class="space-y-4">
-    <div class="flex items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
         <h4 class="text-sm font-semibold text-gray-800 flex items-center gap-2">
-          <span>Presentaciones de Venta y Compra</span>
+          <span>{{ isRawMaterial ? 'Empaques de Compra' : 'Presentaciones de Venta y Compra' }}</span>
           <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-normal">
             Multi-empaque
           </span>
         </h4>
         <p class="text-xs text-gray-500 mt-0.5">
-          Define cómo compras o vendes este producto (unidades, six-packs, cajas, sacos). La unidad base es
+          {{
+            isRawMaterial
+              ? 'Define los empaques en los que compras este insumo (bolsas, sacos, cajas).'
+              : 'Define cómo compras o vendes este producto (unidades, docenas, cajas, sacos).'
+          }}
+          La unidad mínima en almacén es
           <span class="font-semibold text-gray-700">"{{ baseUnit || 'uni' }}"</span>.
         </p>
       </div>
 
       <button
         type="button"
-        @click="addPresentation"
+        @click="addPresentation()"
         :disabled="disabled"
         class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors border border-blue-200"
       >
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
-        Agregar Presentación
+        Agregar Empaque
+      </button>
+    </div>
+
+    <!-- Presets rápidos ("La Casera") -->
+    <div v-if="!disabled && quickPresets.length > 0" class="flex flex-wrap items-center gap-1.5">
+      <span class="text-[11px] font-medium text-gray-500 mr-1">Agregar rápido:</span>
+      <button
+        v-for="preset in quickPresets"
+        :key="preset.id"
+        type="button"
+        @click="addFromPreset(preset)"
+        class="px-2.5 py-1 text-[11px] font-semibold bg-gray-100 hover:bg-indigo-100 hover:text-indigo-700 text-gray-700 rounded-lg transition-colors"
+      >
+        + {{ preset.label }}
       </button>
     </div>
 
@@ -40,12 +59,12 @@
         ]"
       >
         <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
             <span
               v-if="pres.isBase"
               class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-blue-600 text-white rounded-md"
             >
-              Base (x1)
+              Mínima (x1)
             </span>
             <span
               v-else
@@ -54,15 +73,18 @@
               x{{ pres.factor }} {{ baseUnit }}
             </span>
 
-            <span class="text-xs font-medium text-gray-500">
-              ID: {{ pres.id }}
+            <span
+              v-if="isRawMaterial"
+              class="px-2 py-0.5 text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 rounded-md"
+            >
+              Solo compra
             </span>
           </div>
 
           <div class="flex items-center gap-2">
-            <!-- Semáforo de Margen -->
+            <!-- Semáforo de Margen (solo si incluye venta) -->
             <span
-              v-if="getMarginStatus(pres)"
+              v-if="!isRawMaterial && canSellPresentation(pres) && getMarginStatus(pres)"
               :class="getMarginBadgeClasses(pres)"
               class="px-2.5 py-0.5 text-xs font-medium rounded-full flex items-center gap-1 border"
             >
@@ -88,94 +110,144 @@
         <!-- Campos de la presentación -->
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
           <!-- Nombre -->
-          <div class="sm:col-span-4">
+          <div :class="isRawMaterial ? 'sm:col-span-5' : 'sm:col-span-3'">
             <label class="block text-xs font-medium text-gray-600 mb-1">Nombre *</label>
             <input
               v-model="pres.name"
               @input="emitUpdate"
               type="text"
-              placeholder="Ej: Caja x 24, Saco"
+              placeholder="Ej: Paquete, Caja x 24, Saco"
               class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none"
             />
           </div>
 
           <!-- Factor multiplicador -->
-          <div class="sm:col-span-2">
+          <div :class="isRawMaterial ? 'sm:col-span-3' : 'sm:col-span-2'">
             <label class="block text-xs font-medium text-gray-600 mb-1">
               Contenido ({{ baseUnit }})
             </label>
             <input
               v-model.number="pres.factor"
-              @input="onFactorChange(pres)"
+              @change="onFactorChange(pres)"
               type="number"
-              min="1"
-              step="1"
+              min="0.001"
+              step="any"
               :disabled="pres.isBase"
               class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none text-center font-semibold"
               :class="{ 'bg-gray-100 text-gray-500 cursor-not-allowed': pres.isBase }"
             />
           </div>
 
-          <!-- Precio de Venta -->
-          <div class="sm:col-span-3">
+          <!-- Para RAW_MATERIAL: Costo ref. del empaque -->
+          <div v-if="isRawMaterial" class="sm:col-span-4">
             <label class="block text-xs font-medium text-gray-600 mb-1">
-              Precio Venta (S/)
+              Costo ref. del empaque
             </label>
-            <input
-              v-model.number="pres.price"
-              @input="onPriceChange(pres)"
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="0.00"
-              class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none font-bold text-gray-800"
-            />
+            <div class="w-full px-3 py-2 text-sm border border-gray-200 bg-gray-50 rounded-xl font-bold text-orange-700 tabular-nums">
+              {{ baseCost > 0 ? `S/ ${getPackageCost(pres)}` : 'Sin costo aún' }}
+            </div>
           </div>
 
-          <!-- Margen Mínimo Específico (Opcional) -->
-          <div class="sm:col-span-3">
-            <label class="block text-xs font-medium text-gray-600 mb-1">
-              Margen Mín. % <span class="text-gray-400 font-normal">(Opc.)</span>
-            </label>
-            <input
-              v-model.number="pres.minMarginPct"
-              @input="emitUpdate"
-              type="number"
-              step="1"
-              min="0"
-              max="99"
-              placeholder="Heredar"
-              class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none text-center"
-            />
-          </div>
+          <!-- Para MERCH / PRODUCT -->
+          <template v-else>
+            <!-- Uso (compra / venta / ambos) para empaques adicionales -->
+            <div v-if="!pres.isBase" class="sm:col-span-2">
+              <label class="block text-xs font-medium text-gray-600 mb-1">Uso</label>
+              <select
+                :value="getUsageValue(pres)"
+                @change="setUsageValue(pres, $event.target.value)"
+                class="w-full px-2.5 py-2 text-xs font-medium border border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              >
+                <option value="buy_sell">Compra y venta</option>
+                <option value="buy">Solo compra</option>
+                <option value="sell">Solo venta</option>
+              </select>
+            </div>
+            <div v-else class="sm:col-span-2">
+              <label class="block text-xs font-medium text-gray-600 mb-1">Uso</label>
+              <div class="w-full px-2.5 py-2 text-xs font-medium border border-gray-200 bg-gray-50 rounded-xl text-gray-500">
+                Compra y venta
+              </div>
+            </div>
+
+            <!-- Precio de Venta (solo si incluye 'sell') -->
+            <div v-if="canSellPresentation(pres)" class="sm:col-span-3">
+              <label class="block text-xs font-medium text-gray-600 mb-1">
+                Precio Venta (S/)
+              </label>
+              <input
+                v-model.number="pres.price"
+                @input="onPriceChange(pres)"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+                class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none font-bold text-gray-800"
+              />
+            </div>
+
+            <!-- Costo ref. si es solo compra -->
+            <div v-else class="sm:col-span-5">
+              <label class="block text-xs font-medium text-gray-600 mb-1">
+                Costo ref. del empaque
+              </label>
+              <div class="w-full px-3 py-2 text-sm border border-gray-200 bg-gray-50 rounded-xl font-bold text-orange-700 tabular-nums">
+                {{ baseCost > 0 ? `S/ ${getPackageCost(pres)}` : 'Sin costo aún' }}
+              </div>
+            </div>
+
+            <!-- Margen Mínimo Específico (Opcional, solo si incluye 'sell') -->
+            <div v-if="canSellPresentation(pres)" class="sm:col-span-2">
+              <label class="block text-xs font-medium text-gray-600 mb-1">
+                Margen Mín. %
+              </label>
+              <input
+                v-model.number="pres.minMarginPct"
+                @input="emitUpdate"
+                type="number"
+                step="1"
+                min="0"
+                max="99"
+                placeholder="Heredar"
+                class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none text-center"
+              />
+            </div>
+          </template>
         </div>
 
         <!-- Barra inferior informativa y asistente de descuento -->
         <div class="mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <!-- Desglose de precio unitario equivalente -->
-          <div class="text-gray-600 flex items-center gap-3">
-            <span>
-              Equivale a:
+          <div class="text-gray-600 flex flex-wrap items-center gap-3 tabular-nums">
+            <span v-if="!isRawMaterial && canSellPresentation(pres)">
+              PVP equiv.:
               <strong class="text-gray-800">
                 S/ {{ getUnitEquivalentPrice(pres) }}
               </strong>
               / {{ baseUnit }}
             </span>
 
+            <span v-if="baseCost > 0">
+              Costo empaque:
+              <strong class="text-orange-700">
+                S/ {{ getPackageCost(pres) }}
+              </strong>
+              (S/ {{ Number(baseCost).toFixed(2) }}/{{ baseUnit }})
+            </span>
+
             <span
-              v-if="!pres.isBase && getVolumeDiscountPct(pres) !== null"
+              v-if="!isRawMaterial && canSellPresentation(pres) && !pres.isBase && getVolumeDiscountPct(pres) !== null"
               class="font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md"
             >
               {{ getVolumeDiscountPct(pres) }}% vs unidad
             </span>
 
-            <span v-if="pres.isBase && isFractional" class="text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">
+            <span v-if="!isRawMaterial && pres.isBase && isFractional" class="text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">
               Venta a granel habilitada
             </span>
           </div>
 
-          <!-- Asistente de sugerencia de precio con descuento (para presentaciones no-base) -->
-          <div v-if="!pres.isBase && basePrice > 0" class="flex items-center gap-1">
+          <!-- Asistente de sugerencia de precio con descuento (para presentaciones vendibles no-base) -->
+          <div v-if="!isRawMaterial && canSellPresentation(pres) && !pres.isBase && basePrice > 0" class="flex items-center gap-1">
             <span class="text-gray-400 mr-1">Sugerir:</span>
             <button
               v-for="pct in [5, 10, 15, 20]"
@@ -196,13 +268,14 @@
 
 <script setup>
 import { ref, watch, computed } from 'vue';
-import { round2, roundStock } from '@/utils/mathUtils';
+import { round2 } from '@/utils/mathUtils';
 import {
   isFractionalUnit,
   evaluateMargin,
-  computeFloorPrice,
   applyDiscount,
+  normalizePresentationFactor,
 } from '@/utils/presentationMath';
+import { getPurchasePresetsForUnit } from '@/constants/presentations';
 
 const props = defineProps({
   modelValue: {
@@ -221,6 +294,10 @@ const props = defineProps({
     type: Number,
     default: 0,
   },
+  productType: {
+    type: String,
+    default: 'MERCH',
+  },
   disabled: {
     type: Boolean,
     default: false,
@@ -232,21 +309,44 @@ const emit = defineEmits(['update:modelValue', 'update:basePrice']);
 const localPresentations = ref([]);
 
 const isFractional = computed(() => isFractionalUnit(props.baseUnit));
+const isRawMaterial = computed(() => props.productType === 'RAW_MATERIAL');
+const quickPresets = computed(() =>
+  getPurchasePresetsForUnit(props.baseUnit || 'uni').filter((p) => p.factor !== null)
+);
 
-// Inicialización y sincronización
+const defaultUsageForType = () => (isRawMaterial.value ? ['buy'] : ['buy', 'sell']);
+
+const canSellPresentation = (pres) => {
+  if (isRawMaterial.value) return false;
+  return !Array.isArray(pres.usage) || pres.usage.includes('sell');
+};
+
+const getUsageValue = (pres) => {
+  const usage = Array.isArray(pres.usage) ? pres.usage : ['buy', 'sell'];
+  if (usage.includes('buy') && usage.includes('sell')) return 'buy_sell';
+  if (usage.includes('buy')) return 'buy';
+  return 'sell';
+};
+
+const setUsageValue = (pres, value) => {
+  if (value === 'buy') pres.usage = ['buy'];
+  else if (value === 'sell') pres.usage = ['sell'];
+  else pres.usage = ['buy', 'sell'];
+  emitUpdate();
+};
+
 const initializePresentations = () => {
   const incoming = Array.isArray(props.modelValue) ? props.modelValue : [];
 
   if (incoming.length === 0) {
-    // Crear presentación base por defecto
     localPresentations.value = [
       {
         id: 'pres_base',
         name: (props.baseUnit || 'Unidad').toUpperCase(),
         factor: 1,
-        price: Number(props.basePrice || 0),
+        price: isRawMaterial.value ? 0 : Number(props.basePrice || 0),
         minMarginPct: null,
-        usage: ['buy', 'sell'],
+        usage: defaultUsageForType(),
         isBase: true,
         isActive: true,
         allowSellByAmount: isFractional.value,
@@ -255,25 +355,26 @@ const initializePresentations = () => {
   } else {
     localPresentations.value = incoming.map((p) => ({
       ...p,
-      factor: Number(p.factor || 1),
-      price: Number(p.price || 0),
+      factor: normalizePresentationFactor(p.factor || 1),
+      price: isRawMaterial.value ? 0 : Number(p.price || 0),
       minMarginPct: p.minMarginPct !== null && p.minMarginPct !== undefined ? Number(p.minMarginPct) : null,
-      usage: Array.isArray(p.usage) ? p.usage : ['buy', 'sell'],
-      isBase: Boolean(p.isBase) || p.factor === 1,
+      usage: isRawMaterial.value
+        ? ['buy']
+        : (Array.isArray(p.usage) && p.usage.length > 0 ? p.usage : ['buy', 'sell']),
+      isBase: Boolean(p.isBase) || Number(p.factor) === 1,
       isActive: p.isActive !== false,
-      allowSellByAmount: Boolean(p.allowSellByAmount),
+      allowSellByAmount: Number(p.factor) === 1 ? isFractional.value : Boolean(p.allowSellByAmount),
     }));
 
-    // Asegurar que exista base
-    const hasBase = localPresentations.value.some((p) => p.isBase || p.factor === 1);
+    const hasBase = localPresentations.value.some((p) => p.isBase || Number(p.factor) === 1);
     if (!hasBase) {
       localPresentations.value.unshift({
         id: 'pres_base',
         name: (props.baseUnit || 'Unidad').toUpperCase(),
         factor: 1,
-        price: Number(props.basePrice || 0),
+        price: isRawMaterial.value ? 0 : Number(props.basePrice || 0),
         minMarginPct: null,
-        usage: ['buy', 'sell'],
+        usage: defaultUsageForType(),
         isBase: true,
         isActive: true,
         allowSellByAmount: isFractional.value,
@@ -297,18 +398,16 @@ watch(
   { immediate: true, deep: true }
 );
 
-// Sincronizar precio base cuando cambia externamente
 watch(
   () => props.basePrice,
   (newPrice) => {
     const base = localPresentations.value.find((p) => p.isBase);
-    if (base && base.price !== newPrice) {
+    if (base && !isRawMaterial.value && base.price !== newPrice) {
       base.price = Number(newPrice || 0);
     }
   }
 );
 
-// Sincronizar nombre de base cuando cambia baseUnit
 watch(
   () => props.baseUnit,
   (newUnit) => {
@@ -332,19 +431,19 @@ const onPriceChange = (pres) => {
 };
 
 const onFactorChange = (pres) => {
-  pres.factor = Math.max(1, Math.round(Number(pres.factor) || 1));
+  pres.factor = normalizePresentationFactor(pres.factor || 1);
   emitUpdate();
 };
 
-const addPresentation = () => {
+const addPresentation = (overrides = {}) => {
   const nextNumber = localPresentations.value.length + 1;
   localPresentations.value.push({
-    id: `pres_${Date.now().toString(36)}`,
-    name: `Presentación ${nextNumber}`,
-    factor: 6,
+    id: `pres_${Date.now().toString(36)}_${nextNumber}`,
+    name: overrides.name || `Empaque ${nextNumber}`,
+    factor: overrides.factor ?? 6,
     price: 0,
     minMarginPct: null,
-    usage: ['buy', 'sell'],
+    usage: defaultUsageForType(),
     isBase: false,
     isActive: true,
     sku: null,
@@ -353,13 +452,30 @@ const addPresentation = () => {
   emitUpdate();
 };
 
+const addFromPreset = (preset) => {
+  if (!preset) return;
+  const exists = localPresentations.value.some(
+    (p) => String(p.name || '').trim().toLowerCase() === String(preset.name || '').trim().toLowerCase()
+  );
+  if (exists) return;
+  addPresentation({
+    name: preset.name,
+    factor: preset.factor,
+  });
+};
+
 const removePresentation = (index) => {
   localPresentations.value.splice(index, 1);
   emitUpdate();
 };
 
+const getPackageCost = (pres) => {
+  const factor = normalizePresentationFactor(pres.factor || 1);
+  return round2((Number(props.baseCost) || 0) * factor).toFixed(2);
+};
+
 const getUnitEquivalentPrice = (pres) => {
-  const factor = Number(pres.factor) || 1;
+  const factor = normalizePresentationFactor(pres.factor || 1);
   const price = Number(pres.price) || 0;
   return round2(price / factor).toFixed(2);
 };
@@ -368,7 +484,7 @@ const getVolumeDiscountPct = (pres) => {
   const baseP = Number(props.basePrice) || 0;
   if (baseP <= 0) return null;
 
-  const unitEquivalent = Number(pres.price || 0) / (Number(pres.factor) || 1);
+  const unitEquivalent = Number(pres.price || 0) / normalizePresentationFactor(pres.factor || 1);
   const diff = baseP - unitEquivalent;
   if (diff <= 0) return null;
 
@@ -377,7 +493,7 @@ const getVolumeDiscountPct = (pres) => {
 
 const suggestPrice = (pres, discountPercent) => {
   const baseP = Number(props.basePrice) || 0;
-  const factor = Number(pres.factor) || 1;
+  const factor = normalizePresentationFactor(pres.factor || 1);
   const nominal = baseP * factor;
   const discounted = applyDiscount({ listPrice: nominal, type: 'percent', value: discountPercent });
   pres.price = discounted.netPrice;

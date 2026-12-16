@@ -3,52 +3,64 @@
     :is-premium="isPremium"
     :is-locked="isLocked"
     @locked-click="$emit('locked-click')"
+    class="rounded-xl"
   >
     <template #content="{ contentClasses }">
       <div
-        class="w-full bg-white rounded-lg border border-gray-200 p-4 transition-all duration-200 hover:border-gray-300 hover:shadow-sm"
+        class="w-full bg-wala-surface border border-wala-divider rounded-xl p-5"
       >
-        <!-- Header compacto (sin blur) -->
-        <div class="flex items-center justify-between mb-3">
-          <div class="flex items-center gap-2">
-            <div
-              class="w-7 h-7 rounded-lg bg-gray-50 flex items-center justify-center"
-            >
-              <GraphUp class="w-4 h-4 text-gray-600" />
+        <!-- Header unificado (sin blur en título) -->
+        <div
+          class="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-wala-divider shrink-0"
+        >
+          <div class="flex items-start gap-2.5 min-w-0">
+            <GraphUp
+              class="w-4 h-4 text-wala-out mt-0.5 shrink-0"
+              stroke-width="1.8"
+            />
+            <div class="min-w-0">
+              <p
+                class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted"
+              >
+                Evolución
+              </p>
+              <h2
+                class="font-display text-base font-bold text-wala-ink leading-snug"
+              >
+                Tendencia de gastos
+              </h2>
             </div>
-            <span
-              class="text-[10px] text-gray-500 uppercase tracking-wider font-medium"
-            >
-              Tendencia
-            </span>
           </div>
 
           <span
             v-if="maxExpense > 0"
-            class="text-xs text-gray-500 tabular-nums"
+            class="font-mono text-xs text-wala-ink-muted tabular-nums shrink-0 text-right"
+            :class="contentClasses"
           >
             Máx: {{ formatCurrency(maxExpense) }}
           </span>
         </div>
 
-        <!-- Gráfico compacto (con blur cuando locked) -->
-        <div class="relative h-32" :class="contentClasses">
+        <!-- Gráfico (con blur cuando locked) -->
+        <div class="relative h-44 sm:h-52" :class="contentClasses">
           <canvas ref="chartCanvas"></canvas>
 
           <!-- Loading State -->
           <div
             v-if="isLoading"
-            class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-90"
+            class="absolute inset-0 flex items-center justify-center bg-wala-surface/90"
+            role="status"
+            aria-label="Cargando tendencia de gastos"
           >
-            <SpinnerIcon size="md" class="text-red-500" />
+            <SpinnerIcon size="md" class="text-wala-out" />
           </div>
 
           <!-- Estado vacío -->
           <div
             v-else-if="!hasData"
-            class="absolute inset-0 flex items-center justify-center text-xs text-gray-400"
+            class="absolute inset-0 flex items-center justify-center text-sm text-wala-ink-muted text-center px-4"
           >
-            Sin datos en el periodo
+            Sin datos en el período
           </div>
         </div>
       </div>
@@ -58,8 +70,6 @@
 
 <script setup>
 import {
-  defineProps,
-  defineEmits,
   ref,
   onMounted,
   onBeforeUnmount,
@@ -102,25 +112,21 @@ let chartInstance = null;
 const isLoading = ref(true);
 
 // ----- Utils -----
-const formatCurrency = (value) => {
-  return new Intl.NumberFormat("es-PE", {
+const formatCurrency = (value) =>
+  new Intl.NumberFormat("es-PE", {
     style: "currency",
     currency: "PEN",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(Number(value) || 0);
-};
 
 // Firestore Timestamp | Date | string -> ms
 const toMs = (v) => {
   try {
     if (!v) return null;
-    // Firestore Timestamp
     if (typeof v?.toDate === "function") return v.toDate().getTime();
-    // JS Date
     if (v instanceof Date) return v.getTime();
-    // number (ms)
     if (typeof v === "number") return v;
-    // string
     const d = new Date(v);
     return isNaN(d.getTime()) ? null : d.getTime();
   } catch {
@@ -161,10 +167,10 @@ const buildSeries = (txs) => {
   for (const { ms, amount } of normalized) {
     const d = new Date(ms);
     const key = sameDay
-      ? `${d.getHours().toString().padStart(2, "0")}:00` // HH:00
+      ? `${d.getHours().toString().padStart(2, "0")}:00`
       : `${d.getFullYear()}-${(d.getMonth() + 1)
           .toString()
-          .padStart(2, "0")}-${d.getDate().toString().padStart(2, "0")}`; // YYYY-MM-DD
+          .padStart(2, "0")}-${d.getDate().toString().padStart(2, "0")}`;
 
     bucketMap.set(key, (bucketMap.get(key) || 0) + amount);
   }
@@ -177,8 +183,9 @@ const buildSeries = (txs) => {
 
 // ----- Estado derivado -----
 const hasData = computed(
-  () => Array.isArray(props.transactions) && props.transactions.length > 0
+  () => Array.isArray(props.transactions) && props.transactions.length > 0,
 );
+
 const maxExpense = computed(() => {
   const { data } = buildSeries(props.transactions || []);
   return data.length ? Math.max(...data) : 0;
@@ -197,7 +204,6 @@ const renderChart = async () => {
   const currentData = buildSeries(props.transactions || []);
   const previousData = buildSeries(props.previousTransactions || []);
 
-  // destruir si existe
   if (chartInstance) {
     chartInstance.destroy();
     chartInstance = null;
@@ -205,21 +211,16 @@ const renderChart = async () => {
 
   const ctx = el.getContext("2d");
 
-  // Gradiente suave (rojo para gastos)
-  const gradient = ctx.createLinearGradient(0, 0, 0, el.height);
-  gradient.addColorStop(0, "rgba(239, 68, 68, 0.25)"); // red 500 con alpha
-  gradient.addColorStop(1, "rgba(239, 68, 68, 0.02)");
-
-  // Configurar datasets
   const datasets = [
     {
       label: "Período actual",
       data: currentData.data,
-      borderColor: "rgba(239, 68, 68, 1)", // red 500
-      backgroundColor: gradient,
+      borderColor: "#DC2626",
+      backgroundColor: "rgba(220, 38, 38, 0.08)",
       borderWidth: 2,
       tension: 0.35,
       pointRadius: 0,
+      pointHoverRadius: 4,
       fill: true,
     },
   ];
@@ -229,12 +230,13 @@ const renderChart = async () => {
     datasets.push({
       label: "Período anterior",
       data: previousData.data,
-      borderColor: "rgba(156, 163, 175, 0.8)", // gray-400
+      borderColor: "#D6CFC4",
       backgroundColor: "transparent",
       borderWidth: 1.5,
       borderDash: [5, 5],
       tension: 0.35,
       pointRadius: 0,
+      pointHoverRadius: 3,
       fill: false,
     });
   }
@@ -255,7 +257,8 @@ const renderChart = async () => {
           position: "top",
           align: "end",
           labels: {
-            font: { size: 9 },
+            color: "#6B7280",
+            font: { size: 12 },
             usePointStyle: true,
             pointStyle: "line",
             boxWidth: 20,
@@ -278,19 +281,18 @@ const renderChart = async () => {
           grid: { display: false },
           ticks: {
             maxTicksLimit: 6,
-            color: "#6b7280", // gris-500
-            font: { size: 10 },
+            color: "#6B7280",
+            font: { size: 12 },
           },
         },
         y: {
           beginAtZero: true,
-          grid: { color: "rgba(107,114,128,0.1)" }, // gris-500 con alpha
+          grid: { color: "rgba(214, 207, 196, 0.45)" },
           ticks: {
             maxTicksLimit: 4,
-            color: "#6b7280",
-            font: { size: 10 },
+            color: "#6B7280",
+            font: { size: 12 },
             callback: (v) => {
-              // etiquetas compactas
               const n = Number(v);
               if (n >= 1000) return `S/ ${(n / 1000).toFixed(1)}k`;
               return `S/ ${n}`;
@@ -316,12 +318,11 @@ onBeforeUnmount(() => {
   }
 });
 
-// Redibujar cuando cambien las transacciones
 watch(
   () => [props.transactions, props.previousTransactions],
   () => {
     renderChart();
   },
-  { deep: true }
+  { deep: true },
 );
 </script>

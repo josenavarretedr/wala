@@ -1,74 +1,38 @@
 <template>
-  <!-- Product Economic Information - Mobile First -->
+  <!-- Product Economic Information - Utilidad Editorial -->
   <div
-    class="w-full bg-white rounded-xl shadow-sm border border-gray-100 p-4 space-y-3"
+    class="w-full bg-wala-surface rounded-xl border border-wala-divider p-4 sm:p-5 space-y-4"
   >
     <!-- Header del bloque -->
-    <div class="flex justify-between gap-2 relative mb-2">
+    <div class="flex items-center justify-between gap-2 pb-3 border-b border-wala-divider">
       <div class="flex items-center gap-2">
-        <svg
-          class="w-5 h-5 text-purple-600"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
-          />
-        </svg>
-        <span class="text-lg font-medium text-gray-600"
+        <Calculator class="w-4 h-4 text-wala-system" />
+        <span class="font-display text-base font-bold text-wala-ink"
           >Información Económica</span
         >
       </div>
 
-      <!-- Botón de edición flotante (esquina superior derecha) -->
+      <!-- Botón de edición -->
       <router-link
         :to="editEconomicInfoRoute"
-        class="p-2 bg-white hover:bg-green-50 rounded-lg shadow-sm border border-gray-200 transition-all duration-200 hover:shadow-md hover:scale-105 group"
+        class="p-2 bg-wala-paper hover:bg-wala-in-soft rounded-lg border border-wala-divider text-wala-ink-secondary hover:text-wala-in transition-colors wala-focus"
         title="Editar precios y costos"
       >
-        <svg
-          class="w-4 h-4 text-gray-600 group-hover:text-green-600"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-          ></path>
-        </svg>
+        <EditPencil class="w-4 h-4" />
       </router-link>
     </div>
 
-    <!-- Badge de Margen justo debajo -->
+    <!-- Badge de Margen -->
     <div
       v-if="hasCostData && productType !== 'RAW_MATERIAL'"
-      class="flex flex-wrap gap-2 pb-2"
+      class="flex flex-wrap gap-2"
     >
       <div
-        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-all duration-200"
+        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border"
         :class="saleMarginStatus.bgClass"
         :title="saleMarginStatus.description"
       >
-        <svg
-          class="w-3.5 h-3.5"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-          ></path>
-        </svg>
+        <Coins class="w-3.5 h-3.5" />
         <span>{{ saleMarginPercentage }}% Margen</span>
         <span class="opacity-60">•</span>
         <span>{{ saleMarginStatus.label }}</span>
@@ -78,165 +42,91 @@
     <!-- Presentaciones Configuradas -->
     <div
       v-if="productData?.hasPresentations && productData?.presentations?.length > 0"
-      class="mt-3 pt-3 border-t border-gray-100 space-y-2"
+      class="pt-3 border-t border-wala-divider space-y-2"
     >
-      <div class="flex items-center justify-between text-xs font-semibold text-gray-700">
-        <span>Presentaciones ({{ productData.presentations.length }})</span>
-        <span class="text-[11px] text-gray-400 font-normal">PVP por empaque</span>
+      <div class="flex items-center justify-between text-xs font-semibold text-wala-ink">
+        <span>Empaques / Presentaciones ({{ productData.presentations.length }})</span>
+        <span class="text-xs text-wala-ink-muted font-normal">
+          {{ productType === 'RAW_MATERIAL' ? 'Costo ref. por empaque' : 'PVP / Uso por empaque' }}
+        </span>
       </div>
-      <div class="space-y-1.5">
+      <div class="divide-y divide-wala-divider border border-wala-divider rounded-xl bg-wala-paper">
         <div
           v-for="pres in productData.presentations"
           :key="pres.id"
-          class="flex items-center justify-between p-2 rounded-lg bg-gray-50 text-xs border border-gray-100"
+          class="flex items-center justify-between p-2.5 text-xs tabular-nums"
         >
-          <div class="flex items-center gap-2">
-            <span class="font-medium text-gray-800">{{ pres.name }}</span>
-            <span class="text-[10px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded font-semibold">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-semibold text-wala-ink">{{ pres.name }}</span>
+            <span class="text-xs bg-wala-system-soft text-wala-system px-2 py-0.5 rounded-full font-semibold">
               x{{ pres.factor }} {{ productData.unit || 'uni' }}
+            </span>
+            <span
+              v-if="productType !== 'RAW_MATERIAL' && Array.isArray(pres.usage) && pres.usage.length === 1"
+              class="text-[11px] bg-wala-quote text-wala-ink-secondary px-2 py-0.5 rounded-full border border-wala-divider"
+            >
+              {{ pres.usage[0] === 'buy' ? 'Solo compra' : 'Solo venta' }}
             </span>
           </div>
           <div class="text-right">
-            <span class="font-bold text-gray-900">S/ {{ Number(pres.price || 0).toFixed(2) }}</span>
-            <span class="text-[10px] text-gray-400 block">
-              S/ {{ (Number(pres.price || 0) / Number(pres.factor || 1)).toFixed(2) }}/{{ productData.unit || 'uni' }}
-            </span>
+            <template v-if="productType === 'RAW_MATERIAL' || (Array.isArray(pres.usage) && !pres.usage.includes('sell'))">
+              <span class="font-bold text-wala-out">
+                S/ {{ ((Number(cost) || 0) * Number(pres.factor || 1)).toFixed(2) }}
+              </span>
+              <span class="text-xs text-wala-ink-muted block">
+                Costo: S/ {{ Number(cost || 0).toFixed(2) }}/{{ productData.unit || 'uni' }}
+              </span>
+            </template>
+            <template v-else>
+              <span class="font-bold text-wala-ink">S/ {{ Number(pres.price || 0).toFixed(2) }}</span>
+              <span class="text-xs text-wala-ink-muted block">
+                S/ {{ (Number(pres.price || 0) / Number(pres.factor || 1)).toFixed(2) }}/{{ productData.unit || 'uni' }}
+              </span>
+            </template>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Grid de Información Financiera - Mobile First -->
-    <div class="space-y-2">
+    <!-- Grid de Información Financiera con divisor -->
+    <div
+      :class="[
+        'grid grid-cols-1 divide-y divide-wala-divider border border-wala-divider rounded-xl bg-wala-paper',
+      ]"
+    >
       <!-- Precio de Venta (NO mostrar para RAW_MATERIAL) -->
       <div
         v-if="productType !== 'RAW_MATERIAL'"
-        class="bg-green-50 rounded-lg p-3 border border-green-100"
+        class="p-3.5 flex items-center justify-between gap-3 tabular-nums"
       >
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <svg
-              class="w-4 h-4 text-green-600"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
-              ></path>
-            </svg>
-            <span class="text-xs font-medium text-green-700"
-              >Precio actual de venta</span
-            >
-          </div>
-          <p class="text-lg font-bold text-green-800 tabular-nums">
-            S/ {{ formatPrice(price) }}
-          </p>
+        <div class="flex items-center gap-2">
+          <GraphUp class="w-4 h-4 text-wala-in shrink-0" />
+          <span class="text-xs font-semibold text-wala-in"
+            >Precio actual de venta</span
+          >
         </div>
+        <p class="font-display text-lg font-extrabold text-wala-ink">
+          S/ {{ formatPrice(price) }}
+        </p>
       </div>
 
       <!-- Costo -->
-      <div class="bg-orange-50 rounded-lg p-3 border border-orange-100">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <svg
-              class="w-4 h-4 text-orange-600"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"
-              ></path>
-            </svg>
-            <span class="text-xs font-medium text-orange-700">
-              {{
-                productType === "RAW_MATERIAL"
-                  ? "Costo de compra"
-                  : `Costo por ${unitLabelShort}`
-              }}
-            </span>
-          </div>
-          <p v-if="cost" class="text-lg font-bold text-orange-800 tabular-nums">
-            S/ {{ formatPrice(cost) }}
-          </p>
-          <p v-else class="text-sm font-medium text-gray-400">No registrado</p>
+      <div class="p-3.5 flex items-center justify-between gap-3 tabular-nums">
+        <div class="flex items-center gap-2">
+          <Coins class="w-4 h-4 text-wala-out shrink-0" />
+          <span class="text-xs font-semibold text-wala-out">
+            {{
+              productType === "RAW_MATERIAL"
+                ? "Costo de compra"
+                : `Costo por ${unitLabelShort}`
+            }}
+          </span>
         </div>
+        <p v-if="cost" class="font-display text-lg font-extrabold text-wala-ink">
+          S/ {{ formatPrice(cost) }}
+        </p>
+        <p v-else class="text-xs font-medium text-wala-ink-muted">No registrado</p>
       </div>
-
-      <!-- Markup / Margen sobre Costo (NO mostrar para RAW_MATERIAL) -->
-      <!-- <div
-        v-if="hasCostData && productType !== 'RAW_MATERIAL'"
-        class="bg-gradient-to-br from-purple-50 to-indigo-50 rounded-lg p-3 border border-purple-100"
-      >
-        <p
-          class="text-xs font-semibold text-purple-400 uppercase tracking-wide mb-2"
-        >
-          Markup · Margen sobre Costo
-        </p>
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <svg
-              class="w-4 h-4 text-purple-600"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-              ></path>
-            </svg>
-            <span class="text-xs font-medium text-purple-700">{{
-              profitabilityStatus.label
-            }}</span>
-          </div>
-          <div class="text-right">
-            <p class="text-lg font-bold text-purple-800 tabular-nums">
-              {{ marginPercentage }}%
-            </p>
-          </div>
-        </div>
-        <p class="text-xs text-purple-500 mt-1.5">
-          Estás ganando un {{ marginPercentage }}% por encima de lo que te costó
-        </p>
-      </div> -->
-
-
-
-      <!-- Mensaje cuando no hay costo -->
-      <!-- <div
-        v-else
-        class="bg-gray-50 rounded-lg p-3 border border-gray-200 text-center"
-      >
-        <svg
-          class="w-8 h-8 text-gray-400 mx-auto mb-2"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-          />
-        </svg>
-        <p class="text-sm text-gray-600 font-medium mb-1">
-          Rentabilidad no disponible
-        </p>
-        <p class="text-xs text-gray-500">
-          Registra el costo del producto para ver el análisis de rentabilidad
-        </p>
-      </div> -->
     </div>
   </div>
 </template>
@@ -245,7 +135,8 @@
 import { computed } from "vue";
 import { useProductMetricsStore } from "@/stores/Inventory/productMetricsStore";
 import { useRoute } from "vue-router";
-import { EditPencil } from "@iconoir/vue";
+import { EditPencil, Calculator, Coins, GraphUp } from "@iconoir/vue";
+import { getUnitShortLabel } from "@/constants/presentations";
 
 const route = useRoute();
 
@@ -269,6 +160,14 @@ const props = defineProps({
     validator: (value) =>
       ["MERCH", "PRODUCT", "RAW_MATERIAL", "SERVICE"].includes(value),
   },
+  productId: {
+    type: String,
+    default: "",
+  },
+  productData: {
+    type: Object,
+    default: null,
+  },
 });
 
 const metricsStore = useProductMetricsStore();
@@ -285,7 +184,7 @@ const editEconomicInfoRoute = computed(() => {
     name: "InventoryEditProductEconomicInfo",
     params: {
       businessId: route.params.businessId,
-      productId: props.productId,
+      productId: props.productId || route.params.productId,
     },
   };
 });
@@ -344,39 +243,6 @@ const formatPrice = (price) => {
 };
 
 const unitLabelShort = computed(() => {
-  const units = {
-    uni: "Unidad",
-    kg: "Kg",
-    g: "Gramos",
-    l: "Litros",
-    ml: "Mililitro",
-    m: "Metros",
-    cm: "Centímetro",
-    caja: "Caja",
-    paquete: "Paquete",
-  };
-  return units[props.unit] || props.unit;
+  return getUnitShortLabel(props.unit);
 });
 </script>
-
-<style scoped>
-/* Números tabulares para mejor alineación */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-}
-
-/* Transiciones suaves */
-.transition-all {
-  transition-property: all;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 200ms;
-}
-
-/* Responsive adjustments */
-@media (max-width: 640px) {
-  .space-y-2 > :not([hidden]) ~ :not([hidden]) {
-    margin-top: 0.5rem;
-  }
-}
-</style>

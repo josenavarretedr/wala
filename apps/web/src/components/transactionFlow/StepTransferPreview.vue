@@ -1,91 +1,107 @@
 <template>
-  <div class="space-y-6">
-    <!-- Título mejorado -->
+  <div class="space-y-6 wala-slide">
+    <!-- Título editorial con doodle -->
     <div class="text-center space-y-2">
-      <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">
+      <div class="doodle-multiply flex justify-center" aria-hidden="true">
+        <svg width="72" height="62" viewBox="0 0 220 190" fill="none">
+          <rect width="220" height="190" fill="#FFFFFF" />
+          <path
+            d="M 42 74 L 166 74 M 142 52 L 168 74 L 142 96"
+            stroke="#2F6F73"
+            stroke-width="7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M 178 122 L 54 122 M 78 100 L 52 122 L 78 144"
+            stroke="#059669"
+            stroke-width="7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+      <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink">
         Resumen de la Transferencia
       </h1>
-      <p class="text-sm text-gray-500">
+      <p class="font-mono text-xs text-wala-ink-muted">
         {{ formatDate(new Date()) }}
       </p>
     </div>
 
     <!-- Preview de la transferencia -->
     <div
-      class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden"
+      class="bg-wala-surface sm:bg-wala-paper rounded-xl border border-wala-divider overflow-hidden divide-y divide-wala-divider"
     >
       <!-- Total destacado -->
       <div
         v-if="isTransferValid"
-        class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white p-6 text-center"
+        class="p-5 sm:p-6 text-center space-y-1.5"
       >
-        <div class="text-3xl font-bold mb-1">
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-wala-system-soft text-wala-system">
+          Transferencia entre cuentas
+        </span>
+        <div class="font-display text-3xl sm:text-4xl font-extrabold text-wala-ink tabular-nums">
           S/ {{ formatAmount(transactionStore.transactionToAdd.value.amount) }}
         </div>
-        <div class="text-blue-100 text-sm">Monto a transferir</div>
+        <div class="text-xs text-wala-ink-muted">Monto a transferir</div>
       </div>
 
       <!-- Información de tipo y cuentas -->
-      <div v-if="isTransferValid" class="p-4 border-b border-gray-100">
-        <div class="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-3 sm:gap-3">
-          <!-- Cuenta origen -->
-          <div class="bg-green-50 rounded-xl p-4 text-center">
-            <div
-              class="w-12 h-12 sm:w-8 sm:h-8 bg-green-500 rounded-full mx-auto mb-3 sm:mb-2 flex items-center justify-center"
-            >
-              <component
-                :is="getFromAccountIcon"
-                class="w-6 h-6 sm:w-4 sm:h-4 text-white"
-              />
-            </div>
-            <div class="text-base sm:text-sm font-medium text-green-700">
-              {{ getFromAccountLabel }}
-            </div>
-            <div class="text-xs text-green-600 mt-1">Cuenta origen</div>
-          </div>
+      <div v-if="isTransferValid" class="divide-y divide-wala-divider">
+        <div class="flex items-center justify-between px-4 sm:px-5 py-3.5 text-sm">
+          <span class="text-wala-ink-secondary">Cuenta origen</span>
+          <span class="inline-flex items-center gap-2 font-semibold text-wala-ink">
+            <component
+              :is="getFromAccountIcon"
+              :class="[
+                'w-4 h-4',
+                transactionStore.transactionToAdd.value.fromAccount === 'cash'
+                  ? 'text-wala-in'
+                  : 'text-wala-system',
+              ]"
+            />
+            {{ getFromAccountLabel }}
+          </span>
+        </div>
 
-          <!-- Tipo de transacción -->
-          <div class="bg-blue-50 rounded-xl p-4 text-center">
-            <div
-              class="w-12 h-12 sm:w-8 sm:h-8 bg-blue-500 rounded-full mx-auto mb-3 sm:mb-2 flex items-center justify-center"
-            >
-              <Repeat class="w-6 h-6 sm:w-4 sm:h-4 text-white" />
-            </div>
-            <div class="text-base sm:text-sm font-medium text-blue-700">
-              Transferencia
-            </div>
-          </div>
+        <div class="flex items-center justify-between px-4 sm:px-5 py-3.5 text-sm">
+          <span class="text-wala-ink-secondary">Operación</span>
+          <span class="inline-flex items-center gap-2 font-semibold text-wala-system">
+            <Repeat class="w-4 h-4" />
+            Transferencia
+          </span>
+        </div>
 
-          <!-- Cuenta destino -->
-          <div class="bg-purple-50 rounded-xl p-4 text-center">
-            <div
-              class="w-12 h-12 sm:w-8 sm:h-8 bg-purple-500 rounded-full mx-auto mb-3 sm:mb-2 flex items-center justify-center"
-            >
-              <component
-                :is="getToAccountIcon"
-                class="w-6 h-6 sm:w-4 sm:h-4 text-white"
-              />
-            </div>
-            <div class="text-base sm:text-sm font-medium text-purple-700">
-              {{ getToAccountLabel }}
-            </div>
-            <div class="text-xs text-purple-600 mt-1">Cuenta destino</div>
-          </div>
+        <div class="flex items-center justify-between px-4 sm:px-5 py-3.5 text-sm">
+          <span class="text-wala-ink-secondary">Cuenta destino</span>
+          <span class="inline-flex items-center gap-2 font-semibold text-wala-ink">
+            <component
+              :is="getToAccountIcon"
+              :class="[
+                'w-4 h-4',
+                transactionStore.transactionToAdd.value.toAccount === 'cash'
+                  ? 'text-wala-in'
+                  : 'text-wala-system',
+              ]"
+            />
+            {{ getToAccountLabel }}
+          </span>
         </div>
       </div>
 
       <!-- Estado de error si faltan datos -->
       <div v-if="!isTransferValid" class="p-6 text-center">
-        <div class="text-red-500 mb-4">
-          <ShieldAlert class="w-12 h-12 mx-auto" />
+        <div class="text-wala-out mb-3">
+          <ShieldAlert class="w-10 h-10 mx-auto" />
         </div>
-        <h3 class="text-lg font-semibold text-gray-800 mb-2">
+        <h3 class="font-display text-lg font-bold text-wala-ink mb-1">
           Información Incompleta
         </h3>
-        <p class="text-gray-600 mb-4">
+        <p class="text-sm text-wala-ink-secondary mb-3">
           Faltan algunos datos para completar la transferencia
         </p>
-        <div class="text-sm text-gray-500">
+        <div class="text-xs text-wala-ink-muted">
           Vuelve al paso anterior para completar la configuración
         </div>
       </div>
@@ -94,10 +110,10 @@
     <!-- Nota importante -->
     <div
       v-if="isTransferValid"
-      class="bg-amber-50 border border-amber-200 rounded-xl p-4"
+      class="bg-wala-quote border border-wala-divider rounded-xl p-4"
     >
       <div class="flex items-start gap-3">
-        <InfoCircle class="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+        <InfoCircle class="w-5 h-5 text-wala-system shrink-0 mt-0.5" />
         <div>
           <h4 class="font-medium text-amber-800 mb-1">
             Información Importante

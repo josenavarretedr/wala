@@ -275,6 +275,8 @@ onMounted(() => {
                 price: null,
                 oldOrNewProduct: "new",
                 selectedProductUuid: null,
+                type: "MERCH",
+                trackStock: true,
                 unit: "uni",
                 hasVariants: false,
                 variantId: null,

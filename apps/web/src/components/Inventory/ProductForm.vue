@@ -637,6 +637,7 @@
           :baseUnit="localFormData.unit || 'uni'"
           :basePrice="localFormData.price || 0"
           :baseCost="localFormData.cost || 0"
+          :productType="localFormData.type || 'MERCH'"
           @update:basePrice="localFormData.price = $event"
         />
       </div>
@@ -753,6 +754,7 @@
 import { ref, computed, watch } from "vue";
 import { useBusinessStore } from "@/stores/businessStore";
 import { getBusinessCapabilities } from "@/utils/businessCapabilities";
+import { getAvailableUnitsForProductType } from "@/constants/presentations";
 import PresentationsEditor from "@/components/Inventory/Presentations/PresentationsEditor.vue";
 
 // Props
@@ -803,17 +805,10 @@ watch(
 
 // Computed: Opciones de unidad disponibles según el tipo de producto
 const availableUnitOptions = computed(() => {
-  if (localFormData.value.type === "SERVICE") {
-    return [{ value: "service", label: "Servicio" }];
-  }
-
-  return [
-    { value: "uni", label: "Unidad (uni)" },
-    { value: "porcion", label: "Porción" },
-    { value: "kg", label: "Kilogramo" },
-    { value: "lt", label: "Litro" },
-    { value: "m", label: "Metro" },
-  ];
+  return getAvailableUnitsForProductType(
+    localFormData.value.type,
+    localFormData.value.unit,
+  );
 });
 
 // Computed: Cálculos de margen
@@ -909,7 +904,12 @@ const previousStep = () => {
 const handleSubmit = () => {
   if (isFormValid.value) {
     const payload = { ...localFormData.value };
-    payload.hasPresentations = Boolean(payload.presentations && payload.presentations.length > 0);
+    const currentPres = Array.isArray(payload.presentations) ? payload.presentations : [];
+    const hasNonBasePresentations = currentPres.some(
+      (p) => !p.isBase && Number(p.factor) !== 1,
+    );
+    payload.hasPresentations = hasNonBasePresentations;
+    payload.presentations = hasNonBasePresentations ? currentPres : [];
     emit("submit", payload);
   }
 };

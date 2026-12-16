@@ -1,165 +1,268 @@
 <template>
-  <div class="list-all-clients-container">
-    <!-- Header -->
-    <div class="header-section">
-      <div class="flex items-center justify-between mb-4">
-        <div>
-          <h1 class="text-2xl font-bold text-gray-900">Clientes</h1>
-          <p class="text-sm text-gray-600 mt-1">
-            Gestiona tus clientes y consulta su historial
-          </p>
-        </div>
-      </div>
-
-      <ClientsStats :clientsStats="clientsStats" />
-
-      <!-- Rentabilidad por Canal de Origen y Promociones (Área 2 - Marketing) -->
-      <div class="mt-4 bg-white border border-gray-200 rounded-xl p-4 shadow-2xs space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold text-gray-900">Rentabilidad por Canal de Origen</h2>
-            <p class="text-xs text-gray-500">
-              Ventas acumuladas según cómo llegaron tus clientes y tus campañas activas.
-            </p>
-          </div>
-          <button
-            type="button"
-            @click="openPromoModal"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-600 text-indigo-600 bg-white hover:bg-indigo-600 hover:text-white text-xs font-semibold transition-all self-start sm:self-auto"
-          >
-            <span>+ Registrar Promoción</span>
-          </button>
-        </div>
-
-        <div v-if="originChannelBreakdown.length > 0" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-          <div
-            v-for="row in originChannelBreakdown"
-            :key="row.channel"
-            class="bg-gray-50 border border-gray-200 rounded-xl p-2.5"
-          >
-            <p class="text-[11px] font-bold text-indigo-700 truncate">{{ row.label }}</p>
-            <p class="text-sm font-black text-gray-900 tabular-nums mt-0.5">S/ {{ row.totalSales.toFixed(2) }}</p>
-            <p class="text-[10px] text-gray-500">{{ row.count }} cliente(s)</p>
-          </div>
-        </div>
-        <p v-else class="text-xs text-gray-400 italic">
-          Asigna el canal de origen al crear o editar clientes para medir qué canal trae mejores ventas.
-        </p>
-
-        <div v-if="promoMilestones.length > 0" class="pt-2 border-t border-gray-100">
-          <p class="text-[11px] font-bold text-gray-500 uppercase mb-1.5">Últimas Promociones / Campañas</p>
-          <div class="flex flex-wrap gap-2">
-            <div
-              v-for="promo in promoMilestones.slice(0, 5)"
-              :key="promo.id"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-xs text-indigo-800"
-            >
-              <span class="font-semibold">{{ promo.title }}</span>
-              <span class="text-[10px] text-indigo-600">({{ formatOriginChannel(promo.channel) }} · {{ Number(promo.cost || 0) > 0 ? `S/ ${Number(promo.cost).toFixed(2)}` : 'Orgánica S/ 0' }})</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Buscador -->
-    <div class="search-section">
-      <div class="search-wrapper">
-        <svg
-          class="search-icon"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
+  <div class="max-w-7xl mx-auto space-y-5 pb-12">
+    <!-- Cabecera Editorial -->
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div>
+        <router-link
+          :to="{ name: 'BusinessDashboard', params: { businessId: route.params.businessId } }"
+          class="inline-flex items-center gap-1.5 text-sm font-medium text-wala-ink-secondary hover:text-wala-ink min-h-[44px] px-2 -ml-2 rounded-lg transition-colors wala-focus"
         >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-          />
-        </svg>
+          <NavArrowLeft class="w-4 h-4" />
+          <span>Inicio</span>
+        </router-link>
+        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink tracking-[-0.02em]">
+          Clientes
+        </h1>
+        <p class="text-xs sm:text-sm text-wala-ink-muted mt-1">
+          Gestiona tus clientes, saldos pendientes y canales de origen
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          @click="openPromoModal"
+          class="min-h-[44px] sm:min-h-[48px] px-4 rounded-xl border border-wala-divider bg-wala-surface hover:bg-wala-muted text-wala-ink text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors wala-focus"
+        >
+          <Megaphone class="w-4 h-4 text-wala-system shrink-0" />
+          <span>Registrar promoción</span>
+        </button>
+
+        <button
+          type="button"
+          @click="openCreateModal"
+          class="min-h-[48px] px-5 rounded-xl bg-wala-primary hover:bg-wala-primary-hover text-white font-display font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors wala-focus"
+        >
+          <Plus class="w-4 h-4 shrink-0" />
+          <span>Nuevo cliente</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Banda KPI Unificada (3 columnas) -->
+    <ClientsStats
+      :clients-stats="clientsStats"
+      :active-filter="debtFilter"
+      @select-filter="setDebtFilter"
+    />
+
+    <!-- Buscador + Pills rápidos (arriba del pliegue) -->
+    <section
+      aria-label="Filtros y búsqueda de clientes"
+      class="flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+    >
+      <!-- Pills rápidos -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
+        <button
+          v-for="pill in quickPills"
+          :key="pill.value"
+          type="button"
+          @click="debtFilter = pill.value"
+          :class="[
+            'inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-[44px] sm:min-h-[38px] text-xs shrink-0 transition-colors wala-focus',
+            debtFilter === pill.value
+              ? 'bg-wala-ink text-white font-semibold'
+              : 'bg-wala-surface border border-wala-divider text-wala-ink-secondary hover:bg-wala-muted font-medium'
+          ]"
+        >
+          <span>{{ pill.label }}</span>
+          <span
+            :class="[
+              'px-1.5 py-0.5 rounded-full font-mono text-xs tabular-nums',
+              debtFilter === pill.value
+                ? 'bg-white/20 text-white'
+                : 'bg-wala-muted text-wala-ink-muted'
+            ]"
+          >
+            {{ pill.count }}
+          </span>
+        </button>
+      </div>
+
+      <!-- Buscador por nombre o teléfono -->
+      <div class="relative w-full lg:w-80">
+        <Search
+          class="w-4 h-4 text-wala-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+        />
         <input
           ref="inputRef"
           v-model="searchQuery"
           type="text"
+          data-preserve-case="true"
           placeholder="Buscar cliente por nombre o teléfono..."
-          class="search-input"
           inputmode="search"
           autocomplete="off"
-          @input="handleSearch"
+          class="w-full rounded-xl border border-wala-divider bg-wala-surface pl-9 pr-10 min-h-[44px] text-base sm:text-sm text-wala-ink placeholder:text-wala-ink-muted focus:border-wala-primary focus:outline-none wala-focus"
         />
-        <button v-if="searchQuery" @click="clearSearch" class="clear-button">
-          <svg
-            class="w-5 h-5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
+        <button
+          v-if="searchQuery"
+          type="button"
+          @click="clearSearch"
+          aria-label="Limpiar búsqueda"
+          class="absolute right-1 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] rounded-lg text-wala-ink-muted hover:text-wala-ink inline-flex items-center justify-center wala-focus"
+        >
+          <Xmark class="w-4 h-4" />
         </button>
       </div>
-    </div>
+    </section>
 
-    <!-- Lista de clientes -->
-    <div class="clients-list-section">
-      <div v-if="loading" class="text-center py-8">
-        <div class="text-center">
-          <SpinnerIcon size="xl" class="text-blue-600 mx-auto mb-4" />
-          <p class="text-sm text-gray-500">Cargando clientes...</p>
+    <!-- Panel Plegable: Rentabilidad por Canal de Origen -->
+    <section
+      aria-label="Rentabilidad por canal de origen"
+      class="bg-wala-surface border border-wala-divider rounded-xl overflow-hidden"
+    >
+      <button
+        type="button"
+        @click="channelsExpanded = !channelsExpanded"
+        :aria-expanded="channelsExpanded"
+        class="w-full px-4 sm:px-5 py-3.5 min-h-[44px] flex items-center justify-between gap-3 text-left hover:bg-wala-paper/60 transition-colors wala-focus"
+      >
+        <div class="min-w-0">
+          <h2 class="font-display text-sm sm:text-base font-bold text-wala-ink">
+            Rentabilidad por Canal de Origen
+          </h2>
+          <p class="text-xs text-wala-ink-muted mt-0.5">
+            Ventas acumuladas por canal y campañas registradas
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span
+            v-if="originChannelBreakdown.length > 0"
+            class="hidden sm:inline-flex px-2.5 py-0.5 rounded-full text-xs font-mono tabular-nums bg-wala-paper border border-wala-divider text-wala-ink-secondary"
+          >
+            {{ originChannelBreakdown.length }} canales
+          </span>
+          <NavArrowDown
+            :class="[
+              'w-4 h-4 text-wala-ink-muted transition-transform duration-150',
+              channelsExpanded ? 'rotate-180' : ''
+            ]"
+          />
+        </div>
+      </button>
+
+      <div
+        v-if="channelsExpanded"
+        class="border-t border-wala-divider p-4 sm:p-5 space-y-4 wala-slide"
+      >
+        <div
+          v-if="originChannelBreakdown.length > 0"
+          class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"
+        >
+          <div
+            v-for="row in originChannelBreakdown"
+            :key="row.channel"
+            class="bg-wala-paper border border-wala-divider rounded-xl p-3"
+          >
+            <p class="text-xs font-bold text-wala-system truncate">{{ row.label }}</p>
+            <p class="font-display text-sm sm:text-base font-extrabold text-wala-ink tabular-nums mt-0.5">
+              S/ {{ formatAmount(row.totalSales) }}
+            </p>
+            <p class="text-xs text-wala-ink-muted tabular-nums">
+              {{ row.count }} {{ row.count === 1 ? "cliente" : "clientes" }}
+            </p>
+          </div>
+        </div>
+        <p v-else class="text-xs sm:text-sm text-wala-ink-muted">
+          Asigna el canal de origen al crear o editar clientes para medir qué canal trae mejores ventas.
+        </p>
+
+        <div v-if="promoMilestones.length > 0" class="pt-3 border-t border-wala-divider space-y-2">
+          <p class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted">
+            Últimas Promociones / Campañas
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <div
+              v-for="promo in promoMilestones.slice(0, 5)"
+              :key="promo.id"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-wala-paper border border-wala-divider text-xs text-wala-ink"
+            >
+              <span class="font-semibold">{{ promo.title }}</span>
+              <span class="text-wala-ink-muted font-mono tabular-nums">
+                ({{ formatOriginChannel(promo.channel) }} · {{ Number(promo.cost || 0) > 0 ? `S/ ${formatAmount(promo.cost)}` : "Orgánica S/ 0" }})
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lista de Clientes -->
+    <section aria-label="Directorio de clientes">
+      <!-- Estado de carga -->
+      <div v-if="loading" class="space-y-4">
+        <div class="bg-wala-surface border border-wala-divider rounded-xl p-4 sm:p-5">
+          <AppSkeleton variant="rows" :rows="4" />
         </div>
       </div>
 
-      <div v-else-if="filteredClients.length === 0" class="empty-state">
-        <div class="empty-icon">
-          <svg
-            class="w-16 h-16 mx-auto text-gray-400"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-            />
-          </svg>
-        </div>
-        <h3 class="empty-title">
-          {{
-            searchQuery
-              ? "No se encontraron clientes"
-              : "No hay clientes registrados"
-          }}
+      <!-- Estado vacío -->
+      <div
+        v-else-if="displayedClients.length === 0"
+        class="bg-wala-surface border border-wala-divider rounded-xl p-8 sm:p-10 text-center max-w-md mx-auto"
+      >
+        <svg
+          class="w-16 h-16 mx-auto text-wala-ink-muted mb-4"
+          style="mix-blend-mode: multiply;"
+          viewBox="0 0 64 64"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="26" cy="24" r="8" />
+          <path d="M12 48c0-7.7 6.3-14 14-14s14 6.3 14 14" />
+          <circle cx="44" cy="26" r="6" />
+          <path d="M40 36c5.8.7 10 5.6 10 12" />
+        </svg>
+
+        <h3 class="font-display font-bold text-wala-ink text-lg">
+          {{ hasActiveFilters ? "No se encontraron clientes" : "No hay clientes registrados" }}
         </h3>
-        <p class="empty-description">
+        <p class="text-sm text-wala-ink-secondary mt-1.5">
           {{
-            searchQuery
-              ? "Intenta con otro término de búsqueda"
-              : "Los clientes aparecerán aquí cuando realices ventas"
+            hasActiveFilters
+              ? "Intenta ajustar el buscador o cambiar el filtro activo."
+              : "Los clientes aparecerán aquí cuando los registres o realices ventas."
           }}
         </p>
+
+        <div v-if="hasActiveFilters" class="mt-5 flex justify-center">
+          <button
+            type="button"
+            @click="clearAllFilters"
+            class="min-h-[44px] px-4 rounded-xl border border-wala-divider bg-wala-surface hover:bg-wala-muted text-wala-ink text-sm font-semibold transition-colors wala-focus"
+          >
+            Limpiar filtros
+          </button>
+        </div>
       </div>
 
-      <div v-else class="clients-grid">
+      <!-- Grid de tarjetas con items-start -->
+      <div
+        v-else
+        class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 items-start"
+      >
         <ClientCard
-          v-for="client in filteredClients"
+          v-for="client in displayedClients"
           :key="client.uuid"
           :client="client"
           @click="goToClientDetails(client)"
         />
       </div>
-    </div>
+    </section>
 
     <!-- Modales -->
+    <CreateClientModal
+      :is-open="showCreateModal"
+      @close="showCreateModal = false"
+      @created="handleClientCreated"
+    />
 
     <EditClientModal
+      v-if="selectedClient"
       :is-open="showEditModal"
       :client="selectedClient"
       @close="showEditModal = false"
@@ -170,34 +273,57 @@
     <Teleport to="body">
       <div
         v-if="showPromoModal"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-wala-ink/40"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="promo-modal-title"
         @click.self="showPromoModal = false"
       >
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-          <div class="flex items-start justify-between">
+        <div
+          class="bg-wala-surface border border-wala-divider rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 wala-sheet sm:wala-slide"
+        >
+          <div class="flex items-start justify-between gap-3">
             <div>
-              <h3 class="text-lg font-bold text-gray-900">Registrar Promoción</h3>
-              <p class="text-xs text-gray-500">Guarda tus campañas orgánicas (S/ 0) o registra su gasto en caja.</p>
+              <h3 id="promo-modal-title" class="font-display text-lg font-bold text-wala-ink">
+                Registrar Promoción
+              </h3>
+              <p class="text-xs text-wala-ink-muted mt-0.5">
+                Guarda campañas orgánicas (S/ 0) o registra su gasto en caja.
+              </p>
             </div>
-            <button type="button" @click="showPromoModal = false" class="text-gray-400 hover:text-gray-600 px-2 py-1">✕</button>
+            <button
+              type="button"
+              @click="showPromoModal = false"
+              aria-label="Cerrar modal"
+              class="min-h-[44px] min-w-[44px] -mr-2 -mt-2 rounded-xl text-wala-ink-muted hover:text-wala-ink hover:bg-wala-muted inline-flex items-center justify-center transition-colors wala-focus"
+            >
+              <Xmark class="w-5 h-5" />
+            </button>
           </div>
 
-          <div class="space-y-3">
+          <div class="space-y-3.5">
             <div>
-              <label class="block text-xs font-semibold text-gray-700 mb-1">Nombre de la campaña / promoción *</label>
+              <label for="promo-title-input" class="block text-sm font-medium text-wala-ink mb-1.5">
+                Nombre de la campaña / promoción <span class="text-wala-out">*</span>
+              </label>
               <input
+                id="promo-title-input"
                 v-model="promoForm.title"
                 type="text"
+                data-preserve-case="true"
                 placeholder="Ej: Promo 2x1 Fin de Semana"
-                class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-indigo-500"
+                class="w-full rounded-xl border border-wala-divider bg-wala-paper px-3.5 min-h-[44px] text-base sm:text-sm text-wala-ink placeholder:text-wala-ink-muted focus:border-wala-primary focus:outline-none wala-focus"
               />
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-gray-700 mb-1">Canal</label>
+              <label for="promo-channel-select" class="block text-sm font-medium text-wala-ink mb-1.5">
+                Canal
+              </label>
               <select
+                id="promo-channel-select"
                 v-model="promoForm.channel"
-                class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-indigo-500"
+                class="w-full rounded-xl border border-wala-divider bg-wala-paper px-3 min-h-[44px] text-base sm:text-sm text-wala-ink focus:border-wala-primary focus:outline-none wala-focus"
               >
                 <option value="whatsapp">WhatsApp</option>
                 <option value="instagram">Instagram</option>
@@ -209,14 +335,18 @@
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-gray-700 mb-1.5">Tipo de campaña</label>
-              <div class="grid grid-cols-2 gap-2">
+              <label class="block text-sm font-medium text-wala-ink mb-1.5">
+                Tipo de campaña
+              </label>
+              <div class="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   @click="promoForm.isPaid = false"
                   :class="[
-                    'px-3 py-2 rounded-xl border text-xs font-semibold transition-all',
-                    !promoForm.isPaid ? 'bg-indigo-50 border-indigo-500 text-indigo-700' : 'bg-white border-gray-200 text-gray-600',
+                    'min-h-[44px] px-3 rounded-xl text-xs font-semibold transition-colors wala-focus',
+                    !promoForm.isPaid
+                      ? 'border-2 border-wala-system bg-wala-system-soft/60 text-wala-ink'
+                      : 'border border-wala-divider bg-wala-surface text-wala-ink-secondary hover:bg-wala-paper'
                   ]"
                 >
                   Orgánica (S/ 0)
@@ -225,8 +355,10 @@
                   type="button"
                   @click="promoForm.isPaid = true"
                   :class="[
-                    'px-3 py-2 rounded-xl border text-xs font-semibold transition-all',
-                    promoForm.isPaid ? 'bg-amber-50 border-amber-500 text-amber-700' : 'bg-white border-gray-200 text-gray-600',
+                    'min-h-[44px] px-3 rounded-xl text-xs font-semibold transition-colors wala-focus',
+                    promoForm.isPaid
+                      ? 'border-2 border-wala-ink bg-wala-highlight text-wala-ink'
+                      : 'border border-wala-divider bg-wala-surface text-wala-ink-secondary hover:bg-wala-paper'
                   ]"
                 >
                   Con inversión en dinero
@@ -234,27 +366,31 @@
               </div>
             </div>
 
-            <div v-if="promoForm.isPaid">
-              <label class="block text-xs font-semibold text-gray-700 mb-1">Presupuesto / Gasto estimado (S/)</label>
+            <div v-if="promoForm.isPaid" class="space-y-1.5 wala-slide">
+              <label for="promo-cost-input" class="block text-sm font-medium text-wala-ink">
+                Presupuesto / Gasto estimado (S/)
+              </label>
               <input
+                id="promo-cost-input"
                 v-model.number="promoForm.cost"
                 type="number"
                 step="0.01"
                 min="0"
+                inputmode="decimal"
                 placeholder="0.00"
-                class="w-full px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-amber-500"
+                class="w-full rounded-xl border border-wala-divider bg-wala-paper px-3.5 min-h-[44px] text-base sm:text-sm text-wala-ink tabular-nums placeholder:text-wala-ink-muted focus:border-wala-primary focus:outline-none wala-focus"
               />
-              <p class="text-[11px] text-amber-700 mt-1">
+              <p class="text-xs text-wala-ink-secondary bg-wala-highlight border border-wala-divider rounded-xl px-3 py-2">
                 Se abrirá el Libro Contable pre-llenado para descontarlo de Caja o Banco.
               </p>
             </div>
           </div>
 
-          <div class="flex justify-end gap-2 pt-2">
+          <div class="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
               @click="showPromoModal = false"
-              class="px-4 py-2 text-xs font-semibold text-gray-700 border border-gray-200 rounded-xl hover:bg-gray-50"
+              class="min-h-[44px] px-4 rounded-xl border border-wala-divider bg-wala-surface hover:bg-wala-muted text-wala-ink text-sm font-semibold transition-colors wala-focus"
             >
               Cancelar
             </button>
@@ -262,9 +398,15 @@
               type="button"
               :disabled="!promoForm.title.trim() || savingPromo"
               @click="submitPromo"
-              class="px-4 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl disabled:opacity-50"
+              class="min-h-[44px] px-4 rounded-xl bg-wala-primary hover:bg-wala-primary-hover text-white text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors wala-focus"
             >
-              {{ promoForm.isPaid ? 'Ir a registrar gasto →' : (savingPromo ? 'Guardando...' : 'Guardar campaña') }}
+              {{
+                promoForm.isPaid
+                  ? "Ir a registrar gasto"
+                  : savingPromo
+                    ? "Guardando..."
+                    : "Guardar campaña"
+              }}
             </button>
           </div>
         </div>
@@ -276,15 +418,29 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import { collection, addDoc, getDocs, query, orderBy, serverTimestamp } from "firebase/firestore";
+import {
+  collection,
+  addDoc,
+  getDocs,
+  query,
+  orderBy,
+  serverTimestamp,
+} from "firebase/firestore";
 import { db } from "@/firebaseInit";
+import {
+  Megaphone,
+  NavArrowDown,
+  NavArrowLeft,
+  Plus,
+  Search,
+  Xmark,
+} from "@iconoir/vue";
 import { useClients } from "@/composables/useClients";
 import { useBusinessStore } from "@/stores/businessStore";
 import { useAccountsBalanceStore } from "@/stores/AccountsBalanceApp/accountsBalanceStore";
 import { useToast } from "@/composables/useToast";
-import { UserPlus as IconoirUserPlus } from "@iconoir/vue";
+import AppSkeleton from "@/components/ui/AppSkeleton.vue";
 import ClientsStats from "@/components/Clients/ClientsStats.vue";
-import SpinnerIcon from "@/components/ui/SpinnerIcon.vue";
 import ClientCard from "@/components/Clients/ClientCard.vue";
 import CreateClientModal from "@/components/Clients/CreateClientModal.vue";
 import EditClientModal from "@/components/Clients/EditClientModal.vue";
@@ -301,7 +457,6 @@ const {
   filteredClients,
   clientsStats,
   fetchAllClients,
-  deleteClient,
 } = useClients();
 
 const inputRef = ref(null);
@@ -312,6 +467,10 @@ const showPromoModal = ref(false);
 const savingPromo = ref(false);
 const promoMilestones = ref([]);
 const promoForm = ref({ title: "", channel: "whatsapp", isPaid: false, cost: null });
+const debtFilter = ref("all"); // 'all' | 'with_debt' | 'up_to_date'
+const channelsExpanded = ref(
+  typeof window !== "undefined" ? window.innerWidth >= 768 : true
+);
 
 const CHANNEL_LABELS = {
   whatsapp: "WhatsApp",
@@ -325,6 +484,51 @@ const CHANNEL_LABELS = {
 
 function formatOriginChannel(channel) {
   return CHANNEL_LABELS[channel] || channel || "Sin asignar";
+}
+
+function formatAmount(value) {
+  return Number(value || 0).toLocaleString("es-PE", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+const quickPills = computed(() => {
+  const all = clients.value || [];
+  const withDebt = all.filter((c) => (c.pendingBalance || 0) > 0).length;
+  const upToDate = all.length - withDebt;
+  return [
+    { label: "Todos", value: "all", count: all.length },
+    { label: "Con deuda", value: "with_debt", count: withDebt },
+    { label: "Al día", value: "up_to_date", count: upToDate },
+  ];
+});
+
+const displayedClients = computed(() => {
+  if (debtFilter.value === "with_debt") {
+    return filteredClients.value.filter((c) => (c.pendingBalance || 0) > 0);
+  }
+  if (debtFilter.value === "up_to_date") {
+    return filteredClients.value.filter((c) => (c.pendingBalance || 0) <= 0);
+  }
+  return filteredClients.value;
+});
+
+const hasActiveFilters = computed(
+  () => debtFilter.value !== "all" || searchQuery.value.trim().length > 0
+);
+
+function setDebtFilter(filterValue) {
+  debtFilter.value = filterValue;
+}
+
+function clearSearch() {
+  searchQuery.value = "";
+}
+
+function clearAllFilters() {
+  debtFilter.value = "all";
+  searchQuery.value = "";
 }
 
 const originChannelBreakdown = computed(() => {
@@ -408,53 +612,22 @@ async function submitPromo() {
   }
 }
 
-// Cargar clientes al montar
 onMounted(async () => {
   await Promise.all([fetchAllClients(), fetchPromoMilestones()]);
 });
-
-// Handlers
-function handleSearch() {
-  // La búsqueda es reactiva a través del computed filteredClients
-}
-
-function clearSearch() {
-  searchQuery.value = "";
-}
 
 function openCreateModal() {
   showCreateModal.value = true;
 }
 
-function openEditModal(client) {
-  selectedClient.value = client;
-  showEditModal.value = true;
+async function handleClientCreated() {
+  success("Cliente creado correctamente");
+  await fetchAllClients();
 }
 
-async function confirmDelete(client) {
-  const confirmed = confirm(
-    `¿Estás seguro de eliminar a ${client.name}?\n\nEsta acción marcará al cliente como inactivo.`
-  );
-
-  if (confirmed) {
-    try {
-      await deleteClient(client.uuid);
-      console.log("✅ Cliente eliminado exitosamente");
-    } catch (error) {
-      console.error("❌ Error al eliminar cliente:", error);
-      alert("Error al eliminar el cliente: " + error.message);
-    }
-  }
-}
-
-function handleClientCreated(clientId) {
-  console.log("Cliente creado:", clientId);
-  // fetchAllClients ya se llamó desde el composable con invalidación de caché
-}
-
-function handleClientUpdated(clientId) {
-  console.log("Cliente actualizado:", clientId);
-  // fetchAllClients ya se llamó desde el composable con invalidación de caché
+async function handleClientUpdated() {
+  success("Cliente actualizado correctamente");
+  await fetchAllClients();
 }
 
 function goToClientDetails(client) {
@@ -464,168 +637,3 @@ function goToClientDetails(client) {
   });
 }
 </script>
-
-<style scoped>
-.list-all-clients-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 1rem;
-}
-
-.header-section {
-  margin-bottom: 2rem;
-}
-
-/* Estadísticas */
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 1rem;
-}
-
-.stat-card {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.25rem;
-  background: white;
-  border: 1px solid;
-  border-radius: 12px;
-  transition: all 0.2s;
-}
-
-.stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-.stat-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  flex-shrink: 0;
-}
-
-.stat-label {
-  font-size: 0.875rem;
-  color: #6b7280;
-  margin-bottom: 0.25rem;
-}
-
-.stat-value {
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-/* Buscador */
-.search-section {
-  margin-bottom: 2rem;
-}
-
-.search-wrapper {
-  position: relative;
-  max-width: 600px;
-}
-
-.search-icon {
-  position: absolute;
-  left: 1rem;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 20px;
-  height: 20px;
-  color: #9ca3af;
-  pointer-events: none;
-}
-
-.search-input {
-  width: 100%;
-  padding: 0.875rem 3rem 0.875rem 3rem;
-  font-size: 1rem;
-  border: 2px solid #e5e7eb;
-  border-radius: 12px;
-  background: white;
-  transition: all 0.2s;
-}
-
-.search-input:focus {
-  outline: none;
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-}
-
-.clear-button {
-  position: absolute;
-  right: 0.75rem;
-  top: 50%;
-  transform: translateY(-50%);
-  padding: 0.5rem;
-  color: #9ca3af;
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.clear-button:hover {
-  color: #ef4444;
-  background: #fee2e2;
-}
-
-/* Lista de clientes */
-.clients-list-section {
-  min-height: 300px;
-}
-
-.clients-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 1rem;
-}
-
-/* Empty state */
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 4rem 2rem;
-  text-align: center;
-}
-
-.empty-icon {
-  margin-bottom: 1.5rem;
-}
-
-.empty-title {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: #1f2937;
-  margin-bottom: 0.5rem;
-}
-
-.empty-description {
-  font-size: 0.875rem;
-  color: #6b7280;
-}
-
-/* Responsive */
-@media (max-width: 640px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .stat-value {
-    font-size: 1.25rem;
-  }
-
-  .clients-grid {
-    grid-template-columns: 1fr;
-  }
-}
-</style>

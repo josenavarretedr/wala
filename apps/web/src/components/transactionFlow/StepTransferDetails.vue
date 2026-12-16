@@ -1,190 +1,146 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-6 wala-slide">
     <!-- Título simplificado -->
-    <div class="text-center space-y-2">
-      <h3 class="text-lg font-semibold text-gray-800">
+    <div class="text-center space-y-1.5">
+      <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink">
         Detalles de la Transferencia
-      </h3>
-      <p class="text-sm text-gray-500">Configura el origen, destino y monto</p>
+      </h1>
+      <p class="text-sm text-wala-ink-secondary">Configura el origen, destino y monto</p>
     </div>
 
     <!-- Formulario de transferencia -->
-    <div class="max-w-lg mx-auto space-y-6">
+    <div class="max-w-lg mx-auto space-y-5">
       <!-- SELECCIÓN DE CUENTAS EN GRID -->
-      <div class="space-y-3">
-        <label class="text-sm font-medium text-gray-700 block">
+      <div class="space-y-2.5">
+        <label class="text-sm font-semibold text-wala-ink block">
           Cuenta Origen
         </label>
         <div class="grid grid-cols-2 gap-3">
           <!-- Efectivo -->
           <button
+            type="button"
             @click="fromAccount = 'cash'"
             :class="[
-              'p-4 rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] flex flex-col items-center gap-2 shadow-sm border',
+              'p-4 rounded-xl transition-colors flex flex-col items-center gap-2 wala-focus',
               fromAccount === 'cash'
-                ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-green-500/25 border-green-500'
-                : 'bg-white text-gray-600 hover:bg-green-50 hover:text-green-600 border-gray-200 hover:border-green-200',
+                ? 'border-2 border-wala-in bg-wala-in-soft/60 text-wala-ink'
+                : 'bg-wala-surface text-wala-ink-secondary hover:border-wala-in/50 hover:text-wala-ink border border-wala-divider',
             ]"
           >
-            <div
+            <Coins
               :class="[
-                'p-2 rounded-full transition-colors duration-200',
-                fromAccount === 'cash' ? 'bg-white/20' : 'bg-green-100',
+                'w-6 h-6',
+                fromAccount === 'cash' ? 'text-wala-in' : 'text-wala-in/80',
               ]"
-            >
-              <Coins
-                :class="[
-                  'w-5 h-5',
-                  fromAccount === 'cash' ? 'text-white' : 'text-green-500',
-                ]"
-              />
-            </div>
-            <span class="text-sm font-semibold">Efectivo</span>
-            <span class="text-xs opacity-80">Dinero físico</span>
+            />
+            <span class="font-display text-sm font-bold text-wala-ink">Efectivo</span>
+            <span class="text-xs text-wala-ink-muted">Dinero físico</span>
           </button>
 
           <!-- Yape/Plin -->
           <button
+            type="button"
             @click="fromAccount = 'bank'"
             :class="[
-              'p-4 rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] flex flex-col items-center gap-2 shadow-sm border',
+              'p-4 rounded-xl transition-colors flex flex-col items-center gap-2 wala-focus',
               fromAccount === 'bank'
-                ? 'bg-gradient-to-r from-purple-500 to-purple-600 text-white shadow-purple-500/25 border-purple-500'
-                : 'bg-white text-gray-600 hover:bg-purple-50 hover:text-purple-600 border-gray-200 hover:border-purple-200',
+                ? 'border-2 border-wala-system bg-wala-system-soft/60 text-wala-ink'
+                : 'bg-wala-surface text-wala-ink-secondary hover:border-wala-system/50 hover:text-wala-ink border border-wala-divider',
             ]"
           >
-            <div
+            <SmartphoneDevice
               :class="[
-                'p-2 rounded-full transition-colors duration-200',
-                fromAccount === 'bank' ? 'bg-white/20' : 'bg-purple-100',
+                'w-6 h-6',
+                fromAccount === 'bank' ? 'text-wala-system' : 'text-wala-system/80',
               ]"
-            >
-              <SmartphoneDevice
-                :class="[
-                  'w-5 h-5',
-                  fromAccount === 'bank' ? 'text-white' : 'text-purple-500',
-                ]"
-              />
-            </div>
-            <span class="text-sm font-semibold">Yape/Plin</span>
-            <span class="text-xs opacity-80">Pago digital</span>
+            />
+            <span class="font-display text-sm font-bold text-wala-ink">Yape / Plin</span>
+            <span class="text-xs text-wala-ink-muted">Pago digital</span>
           </button>
         </div>
 
         <!-- Saldo disponible origen -->
         <div
           v-if="fromAccount"
-          class="text-xs text-gray-600 text-center bg-gray-50 rounded-lg py-2 px-3"
+          class="text-xs text-wala-ink-secondary text-center bg-wala-muted/60 rounded-lg py-2 px-3 tabular-nums"
         >
           Saldo disponible:
-          <span class="font-semibold">S/ {{ maxAmount.toFixed(2) }}</span>
+          <span class="font-semibold text-wala-ink">S/ {{ maxAmount.toFixed(2) }}</span>
         </div>
       </div>
 
       <!-- BOTÓN DE INTERCAMBIO -->
       <div class="flex justify-center">
         <button
+          type="button"
           @click="swapAccounts"
           :disabled="!fromAccount || !toAccount"
           :class="[
-            'p-3 rounded-full transition-all duration-200',
+            'p-2.5 rounded-full border transition-colors wala-focus',
             fromAccount && toAccount
-              ? 'bg-blue-100 text-blue-600 hover:bg-blue-200 hover:scale-110 active:scale-95'
-              : 'bg-gray-100 text-gray-400 cursor-not-allowed',
+              ? 'bg-wala-surface border-wala-divider text-wala-system hover:bg-wala-system-soft'
+              : 'bg-wala-muted border-wala-divider text-wala-ink-muted cursor-not-allowed',
           ]"
           title="Intercambiar cuentas"
         >
-          <RefreshDouble
-            :class="[
-              'w-5 h-5 transition-transform duration-300',
-              fromAccount && toAccount ? 'hover:rotate-180' : '',
-            ]"
-          />
+          <RefreshDouble class="w-5 h-5" />
         </button>
       </div>
 
       <!-- CUENTA DESTINO -->
-      <div class="space-y-3">
-        <label class="text-sm font-medium text-gray-700 block">
+      <div class="space-y-2.5">
+        <label class="text-sm font-semibold text-wala-ink block">
           Cuenta Destino
         </label>
         <div class="grid grid-cols-2 gap-3">
           <!-- Efectivo -->
           <button
+            type="button"
             @click="toAccount = 'cash'"
             :disabled="!fromAccount || fromAccount === 'cash'"
             :class="[
-              'p-4 rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] flex flex-col items-center gap-2 shadow-sm border',
+              'p-4 rounded-xl transition-colors flex flex-col items-center gap-2 wala-focus',
               toAccount === 'cash'
-                ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-green-500/25 border-green-500'
+                ? 'border-2 border-wala-in bg-wala-in-soft/60 text-wala-ink'
                 : fromAccount === 'cash'
-                ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-                : 'bg-white text-gray-600 hover:bg-green-50 hover:text-green-600 border-gray-200 hover:border-green-200',
+                ? 'bg-wala-muted/60 text-wala-ink-muted border border-wala-divider cursor-not-allowed opacity-60'
+                : 'bg-wala-surface text-wala-ink-secondary hover:border-wala-in/50 hover:text-wala-ink border border-wala-divider',
             ]"
           >
-            <div
+            <Coins
               :class="[
-                'p-2 rounded-full transition-colors duration-200',
-                toAccount === 'cash'
-                  ? 'bg-white/20'
-                  : fromAccount === 'cash'
-                  ? 'bg-gray-200'
-                  : 'bg-green-100',
+                'w-6 h-6',
+                fromAccount === 'cash' ? 'text-wala-ink-muted' : 'text-wala-in',
               ]"
-            >
-              <Coins
-                :class="[
-                  'w-5 h-5',
-                  toAccount === 'cash'
-                    ? 'text-white'
-                    : fromAccount === 'cash'
-                    ? 'text-gray-400'
-                    : 'text-green-500',
-                ]"
-              />
-            </div>
-            <span class="text-sm font-semibold">Efectivo</span>
-            <span class="text-xs opacity-80">
+            />
+            <span class="font-display text-sm font-bold text-wala-ink">Efectivo</span>
+            <span class="text-xs text-wala-ink-muted">
               {{ fromAccount === "cash" ? "No disponible" : "Dinero físico" }}
             </span>
           </button>
 
           <!-- Yape/Plin -->
           <button
+            type="button"
             @click="toAccount = 'bank'"
             :disabled="!fromAccount || fromAccount === 'bank'"
             :class="[
-              'p-4 rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] flex flex-col items-center gap-2 shadow-sm border',
+              'p-4 rounded-xl transition-colors flex flex-col items-center gap-2 wala-focus',
               toAccount === 'bank'
-                ? 'bg-gradient-to-r from-purple-500 to-purple-600 text-white shadow-purple-500/25 border-purple-500'
+                ? 'border-2 border-wala-system bg-wala-system-soft/60 text-wala-ink'
                 : fromAccount === 'bank'
-                ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-                : 'bg-white text-gray-600 hover:bg-purple-50 hover:text-purple-600 border-gray-200 hover:border-purple-200',
+                ? 'bg-wala-muted/60 text-wala-ink-muted border border-wala-divider cursor-not-allowed opacity-60'
+                : 'bg-wala-surface text-wala-ink-secondary hover:border-wala-system/50 hover:text-wala-ink border border-wala-divider',
             ]"
           >
-            <div
+            <SmartphoneDevice
               :class="[
-                'p-2 rounded-full transition-colors duration-200',
-                toAccount === 'bank'
-                  ? 'bg-white/20'
-                  : fromAccount === 'bank'
-                  ? 'bg-gray-200'
-                  : 'bg-purple-100',
+                'w-6 h-6',
+                fromAccount === 'bank' ? 'text-wala-ink-muted' : 'text-wala-system',
               ]"
-            >
-              <SmartphoneDevice
-                :class="[
-                  'w-5 h-5',
-                  toAccount === 'bank'
-                    ? 'text-white'
-                    : fromAccount === 'bank'
-                    ? 'text-gray-400'
-                    : 'text-purple-500',
-                ]"
-              />
-            </div>
-            <span class="text-sm font-semibold">Yape/Plin</span>
-            <span class="text-xs opacity-80">
+            />
+            <span class="font-display text-sm font-bold text-wala-ink">Yape / Plin</span>
+            <span class="text-xs text-wala-ink-muted">
               {{ fromAccount === "bank" ? "No disponible" : "Pago digital" }}
             </span>
           </button>
@@ -192,8 +148,8 @@
       </div>
 
       <!-- MONTO -->
-      <div class="space-y-3">
-        <label class="text-sm font-medium text-gray-700 block">
+      <div class="space-y-2.5">
+        <label class="text-sm font-semibold text-wala-ink block">
           Monto a Transferir
         </label>
         <div class="relative">
@@ -205,10 +161,10 @@
             :max="maxAmount"
             placeholder="0.00"
             :disabled="!fromAccount || !toAccount"
-            class="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-xl text-lg font-semibold text-gray-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-50"
+            class="w-full pl-12 pr-4 py-3 border border-wala-divider bg-wala-surface rounded-xl text-base sm:text-lg font-semibold text-wala-ink tabular-nums focus:border-wala-primary wala-focus transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-wala-muted"
           />
           <div
-            class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-semibold"
+            class="absolute left-4 top-1/2 -translate-y-1/2 text-wala-ink-muted font-semibold"
           >
             S/
           </div>
@@ -217,32 +173,33 @@
         <!-- Alerta de saldo insuficiente -->
         <div
           v-if="fromAccount && maxAmount === 0"
-          class="text-xs text-amber-600 bg-amber-50 rounded-lg py-2 px-3 border border-amber-200"
+          class="text-xs text-wala-ink bg-wala-highlight/70 rounded-xl py-2.5 px-3 border border-wala-divider flex items-center gap-2"
         >
-          ⚠️ No hay saldo suficiente en {{ fromAccountLabel }}
+          <WarningTriangle class="w-4 h-4 text-wala-primary shrink-0" />
+          <span>No hay saldo suficiente en {{ fromAccountLabel }}</span>
         </div>
       </div>
 
       <!-- RESUMEN VISUAL -->
       <div
         v-if="fromAccount && toAccount && amount && amount > 0"
-        class="bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl p-4 border border-blue-100"
+        class="bg-wala-quote rounded-xl p-4 border border-wala-divider"
       >
         <div class="flex items-center justify-between text-sm">
           <div class="flex items-center gap-2">
-            <div class="w-2 h-2 bg-green-500 rounded-full"></div>
-            <span class="text-gray-600">{{
+            <div :class="['w-2 h-2 rounded-full', fromAccount === 'cash' ? 'bg-wala-in' : 'bg-wala-system']"></div>
+            <span class="text-wala-ink-secondary font-medium">{{
               getAccountLabel(fromAccount)
             }}</span>
           </div>
-          <ArrowRight class="w-4 h-4 text-gray-400" />
+          <ArrowRight class="w-4 h-4 text-wala-ink-muted" />
           <div class="flex items-center gap-2">
-            <span class="text-gray-600">{{ getAccountLabel(toAccount) }}</span>
-            <div class="w-2 h-2 bg-purple-500 rounded-full"></div>
+            <span class="text-wala-ink-secondary font-medium">{{ getAccountLabel(toAccount) }}</span>
+            <div :class="['w-2 h-2 rounded-full', toAccount === 'cash' ? 'bg-wala-in' : 'bg-wala-system']"></div>
           </div>
         </div>
         <div class="mt-3 text-center">
-          <span class="text-2xl font-bold text-gray-800">
+          <span class="font-display text-2xl font-extrabold text-wala-ink tabular-nums">
             S/ {{ formatAmount(amount) }}
           </span>
         </div>
@@ -263,6 +220,7 @@ import {
   Calculator,
   Check,
   RefreshDouble,
+  WarningTriangle,
 } from "@iconoir/vue";
 
 const transactionStore = useTransactionStore();

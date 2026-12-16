@@ -232,11 +232,11 @@ onMounted(async () => {
                 // Plantilla para nuevo gasto
                 return html`
                   <div
-                    class="py-3 px-4 flex items-center border-b border-gray-100 hover:bg-blue-50 transition-all duration-150 cursor-pointer active:bg-blue-100"
+                    class="py-3 px-4 flex items-center border-b border-wala-divider hover:bg-wala-paper transition-colors cursor-pointer active:bg-wala-muted"
                   >
                     <div class="flex flex-col">
                       <span
-                        class="font-medium text-gray-900 text-base leading-tight"
+                        class="font-medium text-wala-ink text-base leading-tight"
                       >
                         ${item.expenseDescription}
                       </span>
@@ -249,23 +249,23 @@ onMounted(async () => {
 
                 return html`
                   <div
-                    class="py-3 px-4 flex items-center justify-between border-b border-gray-100 hover:bg-gray-50 transition-all duration-150 cursor-pointer active:bg-gray-100"
+                    class="py-3 px-4 flex items-center justify-between border-b border-wala-divider hover:bg-wala-paper transition-colors cursor-pointer active:bg-wala-muted"
                   >
                     <div class="flex flex-col gap-1 min-w-0 flex-1">
                       <div class="flex items-center gap-2">
                         <span
-                          class="font-medium text-gray-900 text-base leading-tight truncate"
+                          class="font-medium text-wala-ink text-base leading-tight truncate"
                         >
                           ${item.expenseDescription}
                         </span>
                         ${item.expenseCategory &&
                         html`<span
-                          class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800"
+                          class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-wala-muted text-wala-ink-secondary"
                         >
                           ${item.expenseCategory}
                         </span>`}
                       </div>
-                      <span class="text-xs text-gray-500">
+                      <span class="text-xs text-wala-ink-muted">
                         ${relativeTime} • ${item.occurrences}
                         ${item.occurrences === 1 ? "vez" : "veces"}
                       </span>
@@ -304,18 +304,15 @@ onMounted(async () => {
 }
 
 :deep(.aa-Form) {
-  background: white;
-  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  border: 1px solid #d6cfc4;
   border-radius: 12px;
-  box-shadow:
-    0 1px 3px 0 rgba(0, 0, 0, 0.1),
-    0 1px 2px 0 rgba(0, 0, 0, 0.06);
-  transition: all 0.2s ease;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 :deep(.aa-Form:focus-within) {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  border-color: #e35336;
+  box-shadow: 0 0 0 2px rgba(227, 83, 54, 0.25);
 }
 
 :deep(.aa-InputWrapper) {
@@ -339,12 +336,10 @@ onMounted(async () => {
 }
 
 :deep(.aa-Panel) {
-  background: white;
-  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  border: 1px solid #d6cfc4;
   border-radius: 12px;
-  box-shadow:
-    0 10px 15px -3px rgba(0, 0, 0, 0.1),
-    0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 6px 16px -4px rgba(17, 24, 39, 0.08);
   margin-top: 4px;
   overflow: hidden;
   max-height: 300px;

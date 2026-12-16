@@ -7,6 +7,7 @@ import { useInventory } from '@/composables/useInventory';
 import { useTraceability } from '@/composables/useTraceability';
 import { useExpenses } from '@/composables/useExpenses';
 import { round2, multiplyMoney, addMoney, parseMoneyFloat, roundStock } from '@/utils/mathUtils';
+import { normalizePresentationFactor } from '@/utils/presentationMath';
 import { serverTimestamp, Timestamp, getFirestore, doc, writeBatch, collection, query, where, getDocs } from 'firebase/firestore';
 import { calculatePaymentStatus, validateNewPayment } from '@/utils/paymentCalculator';
 import { ANONYMOUS_CLIENT_ID } from '@/types/client';
@@ -138,6 +139,7 @@ const itemToAddInExpenseMaterial = ref({
   cost: null, // Para gastos usamos 'cost' en lugar de 'price'
   oldOrNewProduct: null,
   selectedProductUuid: null,
+  productType: 'RAW_MATERIAL', // 'RAW_MATERIAL' | 'MERCH'
   unit: null,
   stock: null,
   trackStock: true, // Por defecto los materiales tienen seguimiento
@@ -151,6 +153,8 @@ const itemToAddInExpenseMaterial = ref({
   presentationId: null,
   presentationName: null,
   conversionFactor: 1,
+  isNewPresentationOnTheFly: false,
+  presentationUsage: ['buy'],
   baseQuantity: null,
   baseUnitCost: null,
   baseCost: null,
@@ -466,10 +470,18 @@ export function useTransactionStore() {
             }).catch(err => console.warn('⚠️ Traceability log failed:', err));
 
             // Agregar transactionId al item para registrarlo en el stockLog
-            const isPres = Boolean(item.conversionFactor && item.conversionFactor > 1);
-            const baseQty = Number(item.baseQuantity || (isPres ? item.quantity * item.conversionFactor : item.quantity));
-            const baseUnitCost = Number(item.baseUnitCost ?? (isPres ? item.cost / item.conversionFactor : item.cost) ?? 0);
-            const baseUnitPrice = (item.price || 0) / (item.conversionFactor || 1);
+            const factor = normalizePresentationFactor(item.conversionFactor || 1);
+            const isPres = factor !== 1;
+            const baseQty = Number(item.baseQuantity || (isPres ? item.quantity * factor : item.quantity));
+            const baseUnitCost = Number(item.baseUnitCost ?? (isPres ? item.cost / factor : item.cost) ?? 0);
+            const baseUnitPrice = (item.price || 0) / factor;
+            const resolvedType = item.type || 'MERCH';
+            const resolvedTrackStock =
+              resolvedType === 'SERVICE'
+                ? false
+                : resolvedType === 'MERCH'
+                  ? true
+                  : (item.trackStock !== undefined ? Boolean(item.trackStock) : false);
 
             const itemWithTransaction = {
               ...item,
@@ -481,13 +493,13 @@ export function useTransactionStore() {
               price: baseUnitPrice,
               presentationId: item.presentationId || null,
               presentationName: item.presentationName || null,
-              conversionFactor: item.conversionFactor || 1,
+              conversionFactor: factor,
               presentationQty: item.quantity,
               oldOrNewProduct: item.oldOrNewProduct,
               description: item.description,
-              unit: item.unit,
-              trackStock: item.trackStock !== undefined ? item.trackStock : true,
-              productType: 'MERCH'
+              unit: resolvedType === 'SERVICE' ? 'service' : item.unit,
+              trackStock: resolvedTrackStock,
+              productType: resolvedType
             };
 
             console.log('📦 Procesando item para stockLog:', {
@@ -1044,6 +1056,17 @@ export function useTransactionStore() {
         // Crear la transacción en Firestore (OPERACIÓN CRÍTICA)
         await createTransaction(cleanTransaction);
         console.log('✅ Transaction added successfully to Firestore');
+
+        // 🔄 Sincronizar metadata del proveedor/socio si el egreso está asociado a uno
+        if (cleanTransaction.type === 'expense' && cleanTransaction.supplierId) {
+          import('@/stores/supplierStore')
+            .then(({ useSupplierStore }) =>
+              useSupplierStore().updateSupplierMetadata(cleanTransaction.supplierId)
+            )
+            .catch(err =>
+              console.warn('⚠️ Error actualizando metadata del proveedor:', err)
+            );
+        }
         console.log('📊 Transaction data saved:', {
           uuid: cleanTransaction.uuid,
           type: cleanTransaction.type,
@@ -1455,11 +1478,15 @@ export function useTransactionStore() {
       // Cargar todas las transacciones de tipo income con balance pendiente
       const allTransactions = await getAllTransactions();
 
-      // Filtrar solo las que tienen balance pendiente
+      // Filtrar las que tienen balance pendiente o fueron castigadas como incobrables
       const pendingTransactions = allTransactions.filter(t =>
         t.type === 'income' &&
-        t.balance &&
-        t.balance > 0
+        (
+          (t.balance && t.balance > 0) ||
+          t.paymentStatus === 'written_off' ||
+          t.status === 'written_off' ||
+          t.writtenOff === true
+        )
       );
 
       transactionsInStore.value = pendingTransactions;
@@ -1850,6 +1877,7 @@ export function useTransactionStore() {
     itemToAddInExpenseMaterial.value.cost = material.cost;
     itemToAddInExpenseMaterial.value.oldOrNewProduct = material.oldOrNewProduct;
     itemToAddInExpenseMaterial.value.selectedProductUuid = material.selectedProductUuid;
+    itemToAddInExpenseMaterial.value.productType = material.productType || 'MERCH';
     itemToAddInExpenseMaterial.value.unit = material.unit;
     itemToAddInExpenseMaterial.value.stock = material.stock ?? null;
     itemToAddInExpenseMaterial.value.trackStock = material.trackStock ?? true;
@@ -1865,7 +1893,11 @@ export function useTransactionStore() {
     itemToAddInExpenseMaterial.value.presentations = material.presentations || [];
     itemToAddInExpenseMaterial.value.presentationId = material.presentationId ?? null;
     itemToAddInExpenseMaterial.value.presentationName = material.presentationName ?? null;
-    itemToAddInExpenseMaterial.value.conversionFactor = Number(material.conversionFactor || 1);
+    itemToAddInExpenseMaterial.value.conversionFactor = normalizePresentationFactor(material.conversionFactor || 1);
+    itemToAddInExpenseMaterial.value.isNewPresentationOnTheFly = Boolean(material.isNewPresentationOnTheFly);
+    itemToAddInExpenseMaterial.value.presentationUsage = Array.isArray(material.presentationUsage)
+      ? material.presentationUsage
+      : ['buy'];
     itemToAddInExpenseMaterial.value.baseQuantity = material.baseQuantity ?? null;
     itemToAddInExpenseMaterial.value.baseUnitCost = material.baseUnitCost ?? null;
     itemToAddInExpenseMaterial.value.baseCost = material.cost ?? null;
@@ -1913,6 +1945,7 @@ export function useTransactionStore() {
       cost: null,
       oldOrNewProduct: null,
       selectedProductUuid: null,
+      productType: 'RAW_MATERIAL',
       unit: null,
       stock: null,
       trackStock: true,
@@ -1926,6 +1959,8 @@ export function useTransactionStore() {
       presentationId: null,
       presentationName: null,
       conversionFactor: 1,
+      isNewPresentationOnTheFly: false,
+      presentationUsage: ['buy'],
       baseQuantity: null,
       baseUnitCost: null,
       baseCost: null,
@@ -2019,27 +2054,7 @@ export function useTransactionStore() {
     });
 
     // Resetear el item
-    itemToAddInTransaction.value = {
-      description: null,
-      quantity: null,
-      price: null,
-      cost: 0,
-      costStructure: null,
-      oldOrNewProduct: null,
-      selectedProductUuid: null,
-      unit: null,
-      stock: null,
-      trackStock: true, // ✅ true por defecto para productos MERCH
-      proceedAnyway: false,
-      composition: null,
-      compositionStockValidation: null,
-      type: null,
-      hasVariants: false,
-      variantId: null,
-      variantLabel: null,
-      variantSku: null,
-      variantStock: null,
-    };
+    resetItemToAddInTransaction();
   }
 
   const addMaterialItemToExpense = () => {
@@ -2053,11 +2068,11 @@ export function useTransactionStore() {
     }
 
     // Homogeneizar estructura con campos consistentes
-    const factor = Number(material.conversionFactor || 1);
+    const factor = normalizePresentationFactor(material.conversionFactor || 1);
     const qty = Number(material.quantity || 0);
     const unitCost = Number(material.cost || 0);
     const baseQty = material.baseQuantity ?? (qty * factor);
-    const baseUnitCost = material.baseUnitCost ?? (factor > 1 ? unitCost / factor : unitCost);
+    const baseUnitCost = material.baseUnitCost ?? (factor !== 1 ? round2(unitCost / factor) : unitCost);
 
     const materialItem = {
       uuid: itemUuid,
@@ -2066,14 +2081,19 @@ export function useTransactionStore() {
       quantity: material.quantity,
       unit: material.unit,
       cost: material.cost,
-      totalCost: qty * unitCost,
+      totalCost: round2(qty * unitCost),
       oldOrNewProduct: material.oldOrNewProduct,
+      productType: material.productType || 'MERCH',
       variantId: material.variantId || null,
       variantLabel: material.variantLabel || null,
       variantSku: material.variantSku || null,
       presentationId: material.presentationId || null,
       presentationName: material.presentationName || null,
       conversionFactor: factor,
+      isNewPresentationOnTheFly: Boolean(material.isNewPresentationOnTheFly),
+      presentationUsage: Array.isArray(material.presentationUsage)
+        ? material.presentationUsage
+        : (material.productType === 'RAW_MATERIAL' ? ['buy'] : ['buy', 'sell']),
       baseQuantity: baseQty,
       baseUnitCost: baseUnitCost,
       stockLogId: null, // Se asignará después de crear el stockLog

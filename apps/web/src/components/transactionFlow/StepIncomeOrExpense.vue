@@ -1,137 +1,82 @@
 <template>
-  <div class="space-y-6">
-    <!-- Título mejorado -->
-    <div class="text-center space-y-2">
-      <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">
+  <div class="space-y-6 wala-slide">
+    <!-- Título -->
+    <div class="text-center space-y-1.5">
+      <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink">
         ¿Qué tipo de movimiento deseas registrar?
       </h1>
-      <p class="text-sm text-gray-500 max-w-md mx-auto">
-        Selecciona el tipo de transacción que corresponda a tu operación
+      <p class="text-sm text-wala-ink-secondary max-w-md mx-auto">
+        Selecciona el tipo de transacción según tu operación.
       </p>
     </div>
 
-    <!-- Opciones de transacción -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
-      <!-- Opción Ingresó -->
-      <div class="relative group">
-        <button
-          @click="handleSelectedType('income')"
-          :class="[
-            'w-full p-4 sm:p-6 rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] flex flex-row sm:flex-col items-center gap-3 sm:gap-4 shadow-sm hover:shadow-md',
-            transactionStore.transactionToAdd.value.type === 'income'
-              ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-blue-500/25'
-              : 'bg-white text-gray-600 hover:bg-blue-50 hover:text-blue-600 border border-gray-200 hover:border-blue-200',
-          ]"
-        >
-          <div
-            class="p-2 sm:p-3 rounded-full bg-white/20 backdrop-blur-sm shrink-0"
-          >
-            <GraphUp
-              :class="[
-                'w-8 h-8 transition-colors duration-200',
-                transactionStore.transactionToAdd.value.type === 'income'
-                  ? 'text-white'
-                  : 'text-blue-500',
-              ]"
-            />
-          </div>
-          <div class="text-left sm:text-center flex-1 sm:flex-initial">
-            <span class="text-base sm:text-lg font-semibold block">Pedido</span>
-            <span class="text-xs opacity-80">Registrar un pedido</span>
-          </div>
-        </button>
-
-        <!-- Tooltip de ayuda -->
-        <div
-          class="absolute z-20 w-48 px-3 py-2 text-xs text-white bg-gray-800 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 -bottom-16 left-1/2 transform -translate-x-1/2 pointer-events-none"
-        >
-          <div class="text-center">
-            <strong>Ejemplos:</strong> Ventas, cobros, ingresos por servicios
-          </div>
+    <!-- Opciones de transacción (íconos directos sin cajitas internas) -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+      <!-- Pedido / Venta -->
+      <button
+        type="button"
+        @click="handleSelectedType('income')"
+        :class="[
+          'w-full p-4 sm:p-5 rounded-xl flex sm:flex-col items-center gap-3.5 text-left sm:text-center transition-colors wala-focus',
+          transactionStore.transactionToAdd.value.type === 'income'
+            ? 'border-2 border-wala-in bg-wala-in-soft/60'
+            : 'border border-wala-divider bg-wala-surface hover:border-wala-in',
+        ]"
+      >
+        <GraphUp class="w-7 h-7 text-wala-in shrink-0" />
+        <div class="flex-1 sm:flex-initial">
+          <span class="font-display text-base font-bold text-wala-ink block">
+            Pedido
+          </span>
+          <span class="text-xs text-wala-ink-secondary">
+            Registrar un pedido
+          </span>
         </div>
-      </div>
+      </button>
 
-      <!-- Opción Salió -->
-      <div class="relative group">
-        <button
-          @click="handleSelectedType('expense')"
-          :class="[
-            'w-full p-4 sm:p-6 rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] flex flex-row sm:flex-col items-center gap-3 sm:gap-4 shadow-sm hover:shadow-md',
-            transactionStore.transactionToAdd.value.type === 'expense'
-              ? 'bg-gradient-to-r from-red-500 to-red-600 text-white shadow-red-500/25'
-              : 'bg-white text-gray-600 hover:bg-red-50 hover:text-red-600 border border-gray-200 hover:border-red-200',
-          ]"
-        >
-          <div
-            class="p-2 sm:p-3 rounded-full bg-white/20 backdrop-blur-sm shrink-0"
-          >
-            <DatabaseExport
-              :class="[
-                'w-8 h-8 transition-colors duration-200',
-                transactionStore.transactionToAdd.value.type === 'expense'
-                  ? 'text-white'
-                  : 'text-red-500',
-              ]"
-            />
-          </div>
-          <div class="text-left sm:text-center flex-1 sm:flex-initial">
-            <span class="text-base sm:text-lg font-semibold block">Gastos</span>
-            <span class="text-xs opacity-80">Dinero que sale</span>
-          </div>
-        </button>
-
-        <!-- Tooltip de ayuda -->
-        <div
-          class="absolute z-20 w-48 px-3 py-2 text-xs text-white bg-gray-800 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 -bottom-16 left-1/2 transform -translate-x-1/2 pointer-events-none"
-        >
-          <div class="text-center">
-            <strong>Ejemplos:</strong> Compras, gastos, pagos a proveedores
-          </div>
+      <!-- Gastos -->
+      <button
+        type="button"
+        @click="handleSelectedType('expense')"
+        :class="[
+          'w-full p-4 sm:p-5 rounded-xl flex sm:flex-col items-center gap-3.5 text-left sm:text-center transition-colors wala-focus',
+          transactionStore.transactionToAdd.value.type === 'expense'
+            ? 'border-2 border-wala-out bg-wala-out-soft/60'
+            : 'border border-wala-divider bg-wala-surface hover:border-wala-out',
+        ]"
+      >
+        <DatabaseExport class="w-7 h-7 text-wala-out shrink-0" />
+        <div class="flex-1 sm:flex-initial">
+          <span class="font-display text-base font-bold text-wala-ink block">
+            Gastos
+          </span>
+          <span class="text-xs text-wala-ink-secondary">
+            Dinero que sale
+          </span>
         </div>
-      </div>
+      </button>
 
-      <!-- Opción Cambio -->
-      <div class="relative group">
-        <button
-          @click="handleSelectedType('transfer')"
-          :class="[
-            'w-full p-4 sm:p-6 rounded-xl transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98] flex flex-row sm:flex-col items-center gap-3 sm:gap-4 shadow-sm hover:shadow-md',
-            transactionStore.transactionToAdd.value.type === 'transfer'
-              ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-green-500/25'
-              : 'bg-white text-gray-600 hover:bg-green-50 hover:text-green-600 border border-gray-200 hover:border-green-200',
-          ]"
-        >
-          <div
-            class="p-2 sm:p-3 rounded-full bg-white/20 backdrop-blur-sm shrink-0"
-          >
-            <CoinsSwap
-              :class="[
-                'w-8 h-8 transition-colors duration-200',
-                transactionStore.transactionToAdd.value.type === 'transfer'
-                  ? 'text-white'
-                  : 'text-green-500',
-              ]"
-            />
-          </div>
-          <div class="text-left sm:text-center flex-1 sm:flex-initial">
-            <span class="text-base sm:text-lg font-semibold block"
-              >Transferencia</span
-            >
-            <span class="text-xs opacity-80">Entre cuentas</span>
-          </div>
-        </button>
-
-        <!-- Tooltip de ayuda -->
-        <div
-          class="absolute z-20 w-48 px-3 py-2 text-xs text-white bg-gray-800 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 -bottom-16 left-1/2 transform -translate-x-1/2 pointer-events-none"
-        >
-          <div class="text-center">
-            <strong>Ejemplos:</strong> Transferencias entre caja y banco
-          </div>
+      <!-- Transferencia -->
+      <button
+        type="button"
+        @click="handleSelectedType('transfer')"
+        :class="[
+          'w-full p-4 sm:p-5 rounded-xl flex sm:flex-col items-center gap-3.5 text-left sm:text-center transition-colors wala-focus',
+          transactionStore.transactionToAdd.value.type === 'transfer'
+            ? 'border-2 border-wala-system bg-wala-system-soft/60'
+            : 'border border-wala-divider bg-wala-surface hover:border-wala-system',
+        ]"
+      >
+        <CoinsSwap class="w-7 h-7 text-wala-system shrink-0" />
+        <div class="flex-1 sm:flex-initial">
+          <span class="font-display text-base font-bold text-wala-ink block">
+            Transferencia
+          </span>
+          <span class="text-xs text-wala-ink-secondary">
+            Entre cuentas
+          </span>
         </div>
-      </div>
-
-
+      </button>
     </div>
 
     <!-- Indicador de selección -->
@@ -140,11 +85,20 @@
       class="text-center"
     >
       <div
-        class="inline-flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-full text-sm text-gray-600"
+        class="inline-flex items-center gap-2 px-3.5 py-1.5 bg-wala-quote border border-wala-divider rounded-full text-xs sm:text-sm text-wala-ink-secondary"
       >
-        <div class="w-2 h-2 bg-green-500 rounded-full"></div>
-        Tipo seleccionado:
-        <span class="font-medium capitalize">
+        <span
+          :class="[
+            'w-2 h-2 rounded-full',
+            transactionStore.transactionToAdd.value.type === 'income'
+              ? 'bg-wala-in'
+              : transactionStore.transactionToAdd.value.type === 'expense'
+                ? 'bg-wala-out'
+                : 'bg-wala-system',
+          ]"
+        ></span>
+        <span>Tipo seleccionado:</span>
+        <span class="font-semibold text-wala-ink">
           {{ getTypeLabel(transactionStore.transactionToAdd.value.type) }}
         </span>
       </div>

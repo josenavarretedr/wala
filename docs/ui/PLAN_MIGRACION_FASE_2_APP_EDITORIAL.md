@@ -2,7 +2,7 @@
 
 > **Fuente de verdad visual:** `wala-app-v2-preview.html` (v2.1 aprobada)  
 > **Capa base:** `apps/web/tailwind.config.js` y `apps/web/src/style.css` (tokens `wala-*` de Capa 0)  
-> **Estado general:** En progreso — Bloque 2A completado (`2026-12-13`), siguiente: Bloque 2B
+> **Estado general:** ✅ Completada — Bloques 2A, 2B, 2C y 2D implementados y verificados (`2026-12-15`)
 
 ---
 
@@ -27,9 +27,9 @@
 | Bloque | Alcance | Estado | Verificación `npm run build` |
 | --- | --- | --- | --- |
 | **2A** | CSS global, `components/ui/`, `MainLayout`, `Header`, `Sidebar`, retiro FAB | ✅ Completado | ✅ `npm run build` OK (20.99s) |
-| **2B** | `DashboardRedirect` + `Dashboard/` + `HistorialRecords/` + `TrialActivationBanner` | 🔄 Siguiente | Pendiente |
-| **2C** | `BasicAccountingRecordsWrapper` + `transactionFlow/` + `basicAccountingRecordsBook/` | ⏳ Pendiente | Pendiente |
-| **2D** | `Inventory/ProductDetails/` | ⏳ Pendiente | Pendiente |
+| **2B** | `DashboardRedirect` + `Dashboard/` + `HistorialRecords/` + `TrialActivationBanner` | ✅ Completado | ✅ `npm run build` OK (1m 5s) |
+| **2C** | `BasicAccountingRecordsWrapper` + `transactionFlow/` + `basicAccountingRecordsBook/` | ✅ Completado | ✅ `npm run build` OK (1m 2s) |
+| **2D** | `Inventory/ProductDetails/` | ✅ Completado | ✅ `npm run build` OK (1m 10s) |
 
 ---
 
@@ -52,32 +52,32 @@
 
 ## Bloque 2B — Dashboard Puerta de Entrada (`DashboardRedirect.vue`)
 
-- [ ] `apps/web/src/views/dashboard/DashboardRedirect.vue`: retirar `bg-white/80` sin blur, CSS scoped `.card-hover`/`.aspect-square` y `@keyframes spin`; dock inferior plano `border-t border-wala-divider`.
-- [ ] `apps/web/src/components/subscription/TrialActivationBanner.vue`: mínimo `12px`, sin `animate-pulse`, paleta `wala-*` + `BrightCrown`.
-- [ ] `apps/web/src/components/Dashboard/StreakWidget.vue`: sobre `bg-wala-surface border border-wala-divider rounded-xl`, cifra `Outfit 800 tabular-nums` + acento `wala-primary`, sin `animate-ping-slow` ni `red-500`.
-- [ ] `apps/web/src/components/Dashboard/MicroApps.vue`: plantilla única responsiva `grid-cols-4 rounded-xl`, eliminar pastel `-300`/SVG inline/emojis y migrar bottom-sheet a `bg-wala-surface rounded-t-2xl` agrupado en **Operación diaria** y **Gestión y cuentas** con `@iconoir/vue`.
-- [ ] `apps/web/src/components/HistorialRecords/ResumenDay.vue`: mostrar `Saldo actual` + badge del resultado incluso colapsado; expandido plano con `divide-x divide-wala-divider`, cero cajas tintadas anidadas; limpiar CSS muerto `.expand-*` y selectores amplios.
-- [ ] `apps/web/src/components/HistorialRecords/ListRecordByDay.vue` + `CardStandard.vue`: libro abierto `divide-y divide-wala-divider`, icono `wala-ink`, `AppSkeleton` en carga, doodle `multiply` en estado vacío y semántica unificada para `Efectivo` y `Yape / Plin`.
-- [ ] `apps/web/src/components/Dashboard/MainBtns.vue` + `AccountBalanceBtn.vue` + `NewRecordBtn.vue`: dock plano `2:3` con exactamente 1 botón `bg-wala-primary` activo según estado del día (`APERTURAR` vs `REGISTRAR`), sin púrpura ni gradiente azul.
+- [x] `apps/web/src/views/dashboard/DashboardRedirect.vue`: retirar `bg-white/80` sin blur, CSS scoped `.card-hover`/`.aspect-square` y dock inferior plano `border-t border-wala-divider` (`z-40`).
+- [x] `apps/web/src/components/subscription/TrialActivationBanner.vue`: mínimo `12px`, sin `animate-pulse`, paleta `wala-*` (`wala-system`, `wala-in`, `wala-primary`, `wala-highlight`), `<NavArrowRight>` y `.wala-focus`.
+- [x] `apps/web/src/components/Dashboard/StreakWidget.vue`: sobre `bg-wala-surface border border-wala-divider rounded-xl`, cifra `Outfit 800 tabular-nums` + acento `wala-primary`, sin `animate-ping-slow`, sin emojis ni `red-500`.
+- [x] `apps/web/src/components/Dashboard/MicroApps.vue`: plantilla única responsiva `grid-cols-4 rounded-xl`, eliminar pastel `-300`/SVG inline/emojis y migrar bottom-sheet a `bg-wala-surface rounded-t-2xl` agrupado en **Operación diaria** y **Gestión y cuentas** con `@iconoir/vue`.
+- [x] `apps/web/src/components/HistorialRecords/ResumenDay.vue`: mostrar `Saldo actual` + badge del resultado incluso colapsado; expandido plano con `divide-x divide-wala-divider`, cero cajas tintadas anidadas; limpiar CSS muerto `.expand-*` y selectores amplios.
+- [x] `apps/web/src/components/HistorialRecords/ListRecordByDay.vue` + `CardStandard.vue`, `CardOpening.vue`, `CardClosure.vue`, `CardTransfer.vue`, `CardViewAllRecords.vue`: libro abierto `divide-y divide-wala-divider`, soporte `:flat="true"` en las tarjetas de fila, icono `wala-ink`, `AppSkeleton` en carga, doodle `multiply` en estado vacío y semántica unificada para `Efectivo` (`wala-in`) y `Yape / Plin` (`wala-system`).
+- [x] `apps/web/src/components/Dashboard/MainBtns.vue` + `AccountBalanceBtn.vue` + `NewRecordBtn.vue`: dock plano `2:3` con exactamente 1 botón `bg-wala-primary` activo según estado del día (`APERTURAR` vs `REGISTRAR`), `CERRAR` en outline limpio y `REGISTRAR` bloqueado con `<Lock>` en `bg-wala-muted` (sin púrpura ni gradiente azul).
 
 ---
 
 ## Bloque 2C — Flujo Transaccional (`basicAccountingRecords/` + `transactionFlow/` + `basicAccountingRecordsBook/`)
 
-- [ ] `apps/web/src/views/basicAccountingRecords/BasicAccountingRecordsWrapper.vue`: full-bleed sobre `bg-wala-paper` en `< sm`; hoja `max-w-2xl bg-wala-surface sm:border sm:border-wala-divider sm:rounded-xl` en `sm:`+.
-- [ ] `apps/web/src/components/basicAccountingRecordsBook/NavigationBtnBARB.vue` + `AutocompleteLocal.vue`: `bg-wala-paper/95 border-t border-wala-divider`, `Atrás` ligero sin borde grueso, `Siguiente` en `wala-ink`, `Finalizar` en `wala-system`, errores visibles sin depender de `group-hover`, foco `.wala-focus` en `AutocompleteLocal`.
-- [ ] `apps/web/src/components/transactionFlow/StepIncomeOrExpense.vue`: iconos directos sin cajitas internas en los 3 roles (`wala-in`, `wala-out`, `wala-system`).
-- [ ] `apps/web/src/components/transactionFlow/StepCashOrBank.vue`, `StepPaymentMethod.vue`, `StepPaymentMethodExpense.vue`: semántica unificada (`Efectivo` en `wala-in`, `Yape / Plin` en `wala-system`, `Tarjeta` en `wala-ink`), saldo disponible visible y mínimo `12px`.
-- [ ] `apps/web/src/components/transactionFlow/StepAddExpenseDetails.vue`, `StepAddIncomeDetails.vue`, `StepAddDetails.vue`, `StepTransferDetails.vue`, `StepAttachClient.vue`, `StepAttachSupplier.vue`, `SearchExpenseAsync.vue`, `SearchProductForExpenseAsync.vue`, `MarginGuard.vue`: `.wala-focus`, flujo multi-ítem con subtotal en vivo, sin doble `+` en botón *Agregar a la venta*, en `sm:`+ usar `sm:bg-transparent sm:border-0 sm:p-0` con `border-t` para evitar doble caja, preservar `data-preserve-case="true"` cuando corresponda, `MarginGuard` sin emojis y eliminar CSS amplio/duplicado.
-- [ ] `apps/web/src/components/transactionFlow/StepSalesChannel.vue` y `StepExpenseType.vue`: alineado a `wala-system` / `wala-out`.
-- [ ] Cierres/Resúmenes (`StepAddIncomePreview.vue`, `StepTransferPreview.vue`, `StepOrderPreview.vue`, `StepAddQuotePreview.vue`, `StepSummary.vue` y cierre de gasto): doodle `multiply` + recibo editorial `divide-y` completo (ítems, cliente, medio de pago, canal y pill de estado dinámico según tipo).
+- [x] `apps/web/src/views/basicAccountingRecords/BasicAccountingRecordsWrapper.vue`: full-bleed sobre `bg-wala-paper` en `< sm`; hoja `max-w-2xl bg-wala-surface sm:border sm:border-wala-divider sm:rounded-xl` en `sm:`+.
+- [x] `apps/web/src/components/basicAccountingRecordsBook/NavigationBtnBARB.vue` + `AutocompleteLocal.vue`: `bg-wala-paper/95 border-t border-wala-divider`, `Atrás` ligero sin borde grueso, `Siguiente` en `wala-ink`, `Finalizar` en `wala-system`, errores visibles sin depender de `group-hover`, foco `.wala-focus` en `AutocompleteLocal`.
+- [x] `apps/web/src/components/transactionFlow/StepIncomeOrExpense.vue`: iconos directos sin cajitas internas en los 3 roles (`wala-in`, `wala-out`, `wala-system`).
+- [x] `apps/web/src/components/transactionFlow/StepCashOrBank.vue`, `StepPaymentMethod.vue`, `StepPaymentMethodExpense.vue`: semántica unificada (`Efectivo` en `wala-in`, `Yape / Plin` en `wala-system`), saldo disponible visible y mínimo `12px`.
+- [x] `apps/web/src/components/transactionFlow/StepAddExpenseDetails.vue`, `StepAddIncomeDetails.vue`, `StepTransferDetails.vue`, `StepAttachClient.vue`, `StepAttachSupplier.vue`, `SearchExpenseAsync.vue`, `SearchProductForExpenseAsync.vue`, `MarginGuard.vue`: `.wala-focus`, flujo multi-ítem con subtotal en vivo, en `sm:`+ usar `sm:bg-transparent sm:border-0 sm:p-0` con `border-t` para evitar doble caja, preservar `data-preserve-case="true"` en campos de texto libre/búsqueda/notas, `MarginGuard` sin emojis y eliminar CSS amplio/duplicado (`@keyframes spin`, `button:not(:disabled):hover`). *(Nota: `StepAddDetails.vue` es un placeholder de 5 líneas sin uso.)*
+- [x] `apps/web/src/components/transactionFlow/StepSalesChannel.vue` y `StepExpenseType.vue`: alineado a `wala-system` / `wala-out`.
+- [x] Cierres/Resúmenes (`StepAddIncomePreview.vue`, `StepAddExpensePreview.vue`, `StepTransferPreview.vue`, `StepOrderPreview.vue`, `StepAddQuotePreview.vue`) y Detalles históricos (`RecordsDetails.vue`, `IncomeDetails.vue`, `ExpenseDetails.vue`): doodle `.doodle-multiply` + recibo editorial `divide-y` completo en jerarquía de 5 niveles (Total + pills -> Metadata `Medio de pago` / `Cliente` / `Proveedor` -> Bloque prioritario de Ítems / Materiales / Gasto -> Pagos/cuotas al final cuando hay saldo parcial o múltiples pagos, sin gradientes ni `rounded-3xl shadow-2xl`). *(Nota: `StepSummary.vue` es un placeholder de 5 líneas sin uso.)*
 
 ---
 
 ## Bloque 2D — Detalle de Producto (`Inventory/ProductDetails/`)
 
-- [ ] `apps/web/src/views/Inventory/ProductDetails.vue`: `bg-wala-paper`, jerarquía plana 2 columnas, eliminar `@keyframes spin` local.
-- [ ] `apps/web/src/components/Inventory/ProductDetails/ProductHeader.vue`: sin gradientes ni patrón de puntos ni `text-[10px]`, 100% `@iconoir/vue`.
-- [ ] `ProductStockAlert.vue`, `ProductBalanceCard.vue`, `ProductMetricsCard.vue`: cero gradientes, `divide-x divide-wala-divider`, alerta media en `wala-highlight`, mínimo `12px`, cero SVG Heroicons inline.
-- [ ] `CardStandarMove.vue`, `ProductMoves.vue`, `ProductMovesGrouped.vue`, `CardInventoryCount.vue`, `ResumenMoves.vue`, `ProductoNoStock.vue`, `ProductComposition.vue`, `ProductDetailsBasic.vue`, `ProductEconomicInfo.vue`, `ProductInformation.vue`: filas `divide-y`, doodle `multiply` en `ProductoNoStock`, mínimo `12px`.
-- [ ] `NavigationBtnProductDetails.vue`: acciones en `wala-system` (`INVENTARIO`), `wala-in` (`+ INGRESO`), `wala-out` (`- SALIDA`), `rounded-xl`, `min-h-[44px]`, `.wala-focus`.
+- [x] `apps/web/src/views/Inventory/ProductDetails.vue`: sobre `bg-wala-paper` (sin `bg-white/80 shadow-2xl rounded-3xl`), jerarquía plana 2 columnas, dock inferior plano `bg-wala-paper/95 border-t border-wala-divider`, y eliminación de `@keyframes spin` local / CSS heredado.
+- [x] `apps/web/src/components/Inventory/ProductDetails/ProductHeader.vue`: sin gradientes ni patrón de puntos ni SVGs inline ni `text-[10px]`, 100% `@iconoir/vue`.
+- [x] `ProductStockAlert.vue`, `ProductBalanceCard.vue`, `ProductMetricsCard.vue`: cero gradientes ni emojis, `divide-x divide-wala-divider`, alerta media en `wala-highlight`, mínimo `12px`, cero SVG Heroicons inline.
+- [x] `CardStandarMove.vue`, `ProductMoves.vue`, `ProductMovesGrouped.vue`, `CardInventoryCount.vue`, `ResumenMoves.vue`, `ProductoNoStock.vue`, `ProductComposition.vue`, `ProductEconomicInfo.vue`: filas `divide-y` (soporte `:flat="true"` en `CardStandarMove` / `CardInventoryCount`), doodle `.doodle-multiply` en `ProductoNoStock`, mínimo `12px` y eliminación de `@keyframes`/CSS amplio heredado. *(Nota: `ProductDetailsBasic.vue` está vacío y `ProductInformation.vue` es solo un wrapper deprecated hacia `ProductEconomicInfo.vue`.)*
+- [x] `NavigationBtnProductDetails.vue`: acciones en `wala-system` (`INVENTARIO`), `wala-in` (`INGRESO`), `wala-out` (`SALIDA`), `rounded-xl`, `min-h-[44px]`, `.wala-focus`.

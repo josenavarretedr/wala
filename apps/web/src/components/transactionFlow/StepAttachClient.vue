@@ -1,11 +1,11 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-6 wala-slide">
     <!-- Título -->
-    <div class="text-center space-y-2">
-      <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">
+    <div class="text-center space-y-1.5">
+      <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink">
         {{ isClientRequired ? "Asignar Cliente" : "Cliente (Opcional)" }}
       </h1>
-      <p class="text-sm text-gray-500 max-w-md mx-auto">
+      <p class="text-sm text-wala-ink-secondary max-w-md mx-auto">
         {{
           isClientRequired
             ? (transactionStore.transactionToAdd.value.salesChannel === 'DELIVERY'
@@ -19,46 +19,35 @@
     <!-- Cliente Anónimo (solo si no es requerido) -->
     <div v-if="!isClientRequired" class="max-w-lg mx-auto">
       <button
+        type="button"
         @click="selectAnonymousClient"
         :class="[
-          'w-full p-4 rounded-lg border-2 transition-all flex items-center justify-between',
+          'w-full p-4 rounded-xl transition-colors flex items-center justify-between wala-focus',
           isAnonymousSelected
-            ? 'border-gray-400 bg-gray-50'
-            : 'border-gray-200 bg-white hover:border-gray-300',
+            ? 'border-2 border-wala-ink bg-wala-quote'
+            : 'border border-wala-divider bg-wala-surface hover:border-wala-ink/30',
         ]"
       >
         <div class="flex items-center gap-3">
           <div
             :class="[
-              'w-5 h-5 rounded-full border-2 flex items-center justify-center',
-              isAnonymousSelected ? 'border-gray-500' : 'border-gray-300',
+              'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0',
+              isAnonymousSelected ? 'border-wala-ink' : 'border-wala-divider',
             ]"
           >
             <div
               v-if="isAnonymousSelected"
-              class="w-3 h-3 rounded-full bg-gray-500"
+              class="w-2.5 h-2.5 rounded-full bg-wala-ink"
             ></div>
           </div>
           <div class="text-left">
-            <div class="font-medium text-gray-800">Cliente Anónimo</div>
-            <div class="text-xs text-gray-500">
+            <div class="font-semibold text-sm text-wala-ink">Cliente Anónimo</div>
+            <div class="text-xs text-wala-ink-muted">
               Venta sin cliente registrado
             </div>
           </div>
         </div>
-        <svg
-          class="w-6 h-6 text-gray-400"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-          />
-        </svg>
+        <User class="w-5 h-5 text-wala-ink-muted" />
       </button>
     </div>
 
@@ -69,27 +58,16 @@
     >
       <div class="relative">
         <div
-          class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"
+          class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none"
         >
-          <svg
-            class="w-5 h-5 text-gray-400"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-            />
-          </svg>
+          <Search class="w-4 h-4 text-wala-ink-muted" />
         </div>
         <input
           v-model="searchQuery"
           type="text"
+          data-preserve-case="true"
           placeholder="Buscar cliente por nombre, RUC/DNI o teléfono..."
-          class="w-full pl-10 pr-4 py-3 rounded-lg border-2 border-gray-200 focus:border-blue-500 focus:outline-none"
+          class="w-full pl-10 pr-10 py-3 rounded-xl border border-wala-divider bg-wala-surface text-base sm:text-sm text-wala-ink focus:border-wala-primary wala-focus transition-colors"
           @input="handleSearch"
         />
         <div
@@ -97,22 +75,11 @@
           class="absolute inset-y-0 right-0 pr-3 flex items-center"
         >
           <button
+            type="button"
             @click="clearSearch"
-            class="text-gray-400 hover:text-gray-600"
+            class="text-wala-ink-muted hover:text-wala-ink p-1 rounded-lg wala-focus"
           >
-            <svg
-              class="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
+            <Xmark class="w-4 h-4" />
           </button>
         </div>
       </div>
@@ -120,119 +87,85 @@
       <!-- Loading -->
       <div v-if="loading" class="text-center py-4">
         <div
-          class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"
+          class="inline-block wala-spin rounded-full h-7 w-7 border-2 border-wala-system border-t-transparent"
         ></div>
-        <p class="text-sm text-gray-500 mt-2">Buscando clientes...</p>
+        <p class="text-sm text-wala-ink-secondary mt-2">Buscando clientes...</p>
       </div>
 
       <!-- Resultados de búsqueda -->
       <div
         v-else-if="searchQuery && filteredClients.length > 0"
-        class="space-y-2 max-h-64 overflow-y-auto"
+        class="bg-wala-surface border border-wala-divider rounded-xl divide-y divide-wala-divider max-h-64 overflow-y-auto"
       >
         <button
+          type="button"
           v-for="client in filteredClients"
           :key="client.uuid"
           @click="selectClient(client)"
           :class="[
-            'w-full p-4 rounded-lg border-2 transition-all flex items-center justify-between',
+            'w-full p-3.5 transition-colors flex items-center justify-between wala-focus',
             selectedClient?.uuid === client.uuid
-              ? 'border-blue-500 bg-blue-50'
-              : 'border-gray-200 bg-white hover:border-blue-300 hover:bg-blue-50',
+              ? 'bg-wala-system-soft/60'
+              : 'hover:bg-wala-paper',
           ]"
         >
-          <div class="flex items-center gap-3">
+          <div class="flex items-center gap-3 min-w-0">
             <div
               :class="[
-                'w-5 h-5 rounded-full border-2 flex items-center justify-center',
+                'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0',
                 selectedClient?.uuid === client.uuid
-                  ? 'border-blue-500'
-                  : 'border-gray-300',
+                  ? 'border-wala-system'
+                  : 'border-wala-divider',
               ]"
             >
               <div
                 v-if="selectedClient?.uuid === client.uuid"
-                class="w-3 h-3 rounded-full bg-blue-500"
+                class="w-2.5 h-2.5 rounded-full bg-wala-system"
               ></div>
             </div>
-            <div class="text-left">
-              <div class="font-medium text-gray-800">{{ client.name }}</div>
-              <div class="flex items-center gap-2 text-xs text-gray-500 mt-0.5 flex-wrap">
-                <span v-if="client.rucOrDni" class="font-medium text-blue-700">📄 {{ client.rucOrDni }}</span>
-                <span v-if="client.phone">📞 {{ client.phone }}</span>
+            <div class="text-left min-w-0">
+              <div class="font-semibold text-sm text-wala-ink truncate">{{ client.name }}</div>
+              <div class="flex items-center gap-2 text-xs text-wala-ink-muted mt-0.5 flex-wrap tabular-nums">
+                <span v-if="client.rucOrDni" class="font-medium text-wala-system">DNI/RUC: {{ client.rucOrDni }}</span>
+                <span v-if="client.phone">Tel: {{ client.phone }}</span>
               </div>
               <div
                 v-if="client.pendingBalance > 0"
-                class="text-xs text-orange-600 font-medium mt-1"
+                class="text-xs text-wala-primary font-medium mt-0.5 tabular-nums"
               >
                 Deuda: S/ {{ client.pendingBalance.toFixed(2) }}
               </div>
             </div>
           </div>
-          <svg
-            class="w-5 h-5 text-gray-400"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M9 5l7 7-7 7"
-            />
-          </svg>
+          <NavArrowRight class="w-4 h-4 text-wala-ink-muted shrink-0" />
         </button>
       </div>
 
       <!-- Sin resultados -->
       <div
         v-else-if="searchQuery && filteredClients.length === 0 && !loading"
-        class="text-center py-8"
+        class="text-center py-6"
       >
-        <svg
-          class="w-16 h-16 mx-auto text-gray-300"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-          />
-        </svg>
-        <p class="text-gray-500 mt-4">No se encontraron clientes</p>
-        <p class="text-sm text-gray-400 mt-1">
+        <Group class="w-12 h-12 mx-auto text-wala-ink-muted/60" />
+        <p class="text-wala-ink-secondary font-medium mt-3">No se encontraron clientes</p>
+        <p class="text-xs text-wala-ink-muted mt-1">
           Intenta con otro término o crea uno nuevo
         </p>
       </div>
 
       <!-- Botón crear nuevo cliente -->
       <button
+        type="button"
         @click="openCreateClientModal"
-        class="w-full p-4 rounded-lg border-2 border-dashed border-gray-300 hover:border-blue-400 hover:bg-blue-50 transition-all flex items-center justify-center gap-2 text-gray-600 hover:text-blue-600"
+        class="w-full p-3.5 rounded-xl border border-dashed border-wala-divider bg-wala-surface hover:border-wala-system hover:bg-wala-system-soft/40 transition-colors flex items-center justify-center gap-2 text-wala-ink-secondary hover:text-wala-system wala-focus"
       >
-        <svg
-          class="w-5 h-5"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M12 4v16m8-8H4"
-          />
-        </svg>
-        <span class="font-medium">Crear Nuevo Cliente</span>
+        <Plus class="w-4 h-4" />
+        <span class="font-medium text-sm">Crear Nuevo Cliente</span>
         <span
           v-if="!isPremium"
-          class="flex items-center gap-1.5 px-3 py-1 bg-white text-orange-600 text-xs font-semibold rounded-full border-orange-600 shadow-lg"
+          class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-wala-primary text-white text-xs font-semibold rounded-full"
         >
-          <BrightCrown class="w-4 h-4" />
+          <BrightCrown class="w-3.5 h-3.5" />
           Pro
         </span>
       </button>
@@ -240,47 +173,36 @@
 
     <!-- Cliente seleccionado -->
     <div v-if="selectedClient && !isAnonymousSelected" class="max-w-lg mx-auto">
-      <div class="bg-blue-50 p-4 rounded-lg border-2 border-blue-200">
-        <div class="flex items-start justify-between">
-          <div class="flex items-center gap-3">
+      <div class="bg-wala-system-soft/50 p-4 rounded-xl border-2 border-wala-system">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
             <div
-              class="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-white font-semibold"
+              class="w-10 h-10 rounded-full bg-wala-system flex items-center justify-center text-white font-display font-bold shrink-0"
             >
               {{ selectedClient.name.charAt(0).toUpperCase() }}
             </div>
-            <div>
-              <div class="font-semibold text-gray-800">
+            <div class="min-w-0">
+              <div class="font-semibold text-wala-ink truncate">
                 {{ selectedClient.name }}
               </div>
-              <div class="flex items-center gap-2 text-sm text-gray-600 flex-wrap">
-                <span v-if="selectedClient.rucOrDni" class="font-medium text-blue-700">📄 {{ selectedClient.rucOrDni }}</span>
-                <span v-if="selectedClient.phone">📞 {{ selectedClient.phone }}</span>
+              <div class="flex items-center gap-2 text-xs text-wala-ink-secondary flex-wrap tabular-nums mt-0.5">
+                <span v-if="selectedClient.rucOrDni" class="font-medium text-wala-system">DNI/RUC: {{ selectedClient.rucOrDni }}</span>
+                <span v-if="selectedClient.phone">Tel: {{ selectedClient.phone }}</span>
               </div>
               <div
                 v-if="selectedClient.pendingBalance > 0"
-                class="text-sm text-orange-600 font-medium mt-1"
+                class="text-xs text-wala-primary font-medium mt-1 tabular-nums"
               >
                 Deuda actual: S/ {{ selectedClient.pendingBalance.toFixed(2) }}
               </div>
             </div>
           </div>
           <button
+            type="button"
             @click="clearSelectedClient"
-            class="text-gray-400 hover:text-gray-600"
+            class="text-wala-ink-muted hover:text-wala-ink p-1.5 rounded-lg wala-focus shrink-0"
           >
-            <svg
-              class="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
+            <Xmark class="w-4 h-4" />
           </button>
         </div>
       </div>
@@ -288,42 +210,31 @@
 
     <!-- Dirección de Envío (solo si es DELIVERY y se seleccionó un cliente no anónimo) -->
     <div v-if="transactionStore.transactionToAdd.value.salesChannel === 'DELIVERY' && selectedClient && !isAnonymousSelected" class="max-w-lg mx-auto space-y-2 mt-4">
-      <label class="block text-sm font-semibold text-gray-700">
-        Dirección de Envío / Ubicación de Entrega <span class="text-red-500">*</span>
+      <label class="block text-sm font-semibold text-wala-ink">
+        Dirección de Envío / Ubicación de Entrega <span class="text-wala-out">*</span>
       </label>
       <div class="relative">
         <textarea
           v-model="deliveryAddress"
           rows="3"
+          data-preserve-case="true"
           placeholder="Ingresa la dirección detallada o indicaciones de entrega para el motorizado..."
-          class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all font-medium text-gray-800 shadow-sm"
+          class="w-full px-3.5 py-2.5 border border-wala-divider bg-wala-surface rounded-xl focus:border-wala-primary wala-focus transition-colors text-base sm:text-sm font-medium text-wala-ink"
           @input="syncDeliveryAddress"
         ></textarea>
       </div>
-      <p class="text-xs text-gray-500">
+      <p class="text-xs text-wala-ink-muted">
         Esta dirección será compartida con la información del servicio de entrega.
       </p>
     </div>
 
     <!-- Validación para cliente requerido -->
     <div v-if="isClientRequired && !selectedClient" class="max-w-lg mx-auto">
-      <div class="bg-orange-50 border-l-4 border-orange-400 p-4 rounded">
-        <div class="flex items-center gap-3">
-          <svg
-            class="w-5 h-5 text-orange-600"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-            />
-          </svg>
-          <p class="text-sm text-orange-700">
-            <span class="font-medium">Atención:</span>
+      <div class="bg-wala-quote border border-wala-divider p-4 rounded-xl">
+        <div class="flex items-start gap-3">
+          <WarningTriangle class="w-5 h-5 text-wala-primary shrink-0 mt-0.5" />
+          <p class="text-sm text-wala-ink-secondary">
+            <span class="font-semibold text-wala-ink">Atención:</span>
             {{
               transactionStore.transactionToAdd.value.salesChannel === 'DELIVERY'
                 ? "Debes seleccionar un cliente para continuar con una venta de delivery."
@@ -338,51 +249,41 @@
     <Teleport to="body">
       <div
         v-if="showCreateModal"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-wala-ink/50 backdrop-blur-sm"
         @click.self="closeCreateClientModal"
       >
         <div
-          class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4"
+          class="bg-wala-surface border border-wala-divider rounded-xl shadow-lg max-w-md w-full p-6 space-y-4"
         >
           <div class="flex items-center justify-between">
-            <h2 class="text-xl font-bold text-gray-800">Nuevo Cliente</h2>
+            <h2 class="font-display text-xl font-bold text-wala-ink">Nuevo Cliente</h2>
             <button
+              type="button"
               @click="closeCreateClientModal"
-              class="text-gray-400 hover:text-gray-600"
+              class="text-wala-ink-muted hover:text-wala-ink p-1 rounded-lg wala-focus"
             >
-              <svg
-                class="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
+              <Xmark class="w-5 h-5" />
             </button>
           </div>
 
           <div class="space-y-4">
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
-                Nombre completo <span class="text-red-500">*</span>
+              <label class="block text-sm font-medium text-wala-ink mb-1">
+                Nombre completo <span class="text-wala-out">*</span>
               </label>
               <input
                 ref="nameInputRef"
                 v-model="newClient.name"
                 type="text"
+                data-preserve-case="true"
                 placeholder="Ej: Juan Pérez"
-                class="w-full px-4 py-2 rounded-lg border-2 border-gray-200 focus:border-blue-500 focus:outline-none"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-wala-divider bg-wala-paper text-base sm:text-sm text-wala-ink focus:border-wala-primary wala-focus transition-colors"
                 @keydown.enter.prevent="handleEnterInName"
               />
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
+              <label class="block text-sm font-medium text-wala-ink mb-1">
                 RUC o DNI (opcional)
               </label>
               <input
@@ -390,12 +291,12 @@
                 type="text"
                 placeholder="Ej: 20601234567 / 45678901"
                 maxlength="11"
-                class="w-full px-4 py-2 rounded-lg border-2 border-gray-200 focus:border-blue-500 focus:outline-none"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-wala-divider bg-wala-paper text-base sm:text-sm text-wala-ink focus:border-wala-primary wala-focus transition-colors"
               />
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
+              <label class="block text-sm font-medium text-wala-ink mb-1">
                 Teléfono (opcional)
               </label>
               <input
@@ -403,18 +304,18 @@
                 v-model="newClient.phone"
                 type="tel"
                 placeholder="Ej: 999888777"
-                class="w-full px-4 py-2 rounded-lg border-2 border-gray-200 focus:border-blue-500 focus:outline-none"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-wala-divider bg-wala-paper text-base sm:text-sm text-wala-ink focus:border-wala-primary wala-focus transition-colors"
                 @keydown.enter.prevent="handleEnterInPhone"
               />
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
+              <label class="block text-sm font-medium text-wala-ink mb-1">
                 ¿Cómo nos conoció? (opcional)
               </label>
               <select
                 v-model="newClient.originChannel"
-                class="w-full px-4 py-2 rounded-lg border-2 border-gray-200 focus:border-blue-500 focus:outline-none text-sm"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-wala-divider bg-wala-paper text-base sm:text-sm text-wala-ink focus:border-wala-primary wala-focus transition-colors"
               >
                 <option value="">Sin especificar</option>
                 <option value="whatsapp">WhatsApp</option>
@@ -427,21 +328,23 @@
             </div>
           </div>
 
-          <div v-if="createError" class="text-sm text-red-600">
+          <div v-if="createError" class="text-sm text-wala-out">
             {{ createError }}
           </div>
 
-          <div class="flex gap-3 pt-4">
+          <div class="flex gap-3 pt-2">
             <button
+              type="button"
               @click="closeCreateClientModal"
-              class="flex-1 px-4 py-2 rounded-lg border-2 border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors"
+              class="flex-1 px-4 py-2.5 rounded-xl border border-wala-divider text-wala-ink hover:bg-wala-paper transition-colors text-sm font-medium wala-focus"
             >
               Cancelar
             </button>
             <button
+              type="button"
               @click="createNewClient"
               :disabled="!newClient.name || creatingClient"
-              class="flex-1 px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              class="flex-1 px-4 py-2.5 rounded-xl bg-wala-primary text-white hover:bg-wala-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-semibold wala-focus"
             >
               {{ creatingClient ? "Creando..." : "Crear Cliente" }}
             </button>
@@ -461,7 +364,7 @@ import { ANONYMOUS_CLIENT_ID } from "@/types/client";
 import { useToast } from "@/composables/useToast";
 import { useRoute } from "vue-router";
 import { useSubscription } from "@/composables/useSubscription";
-import { BrightCrown } from "@iconoir/vue";
+import { BrightCrown, User, Search, Xmark, NavArrowRight, Group, Plus, WarningTriangle } from "@iconoir/vue";
 
 const route = useRoute();
 const { isPremium } = useSubscription();

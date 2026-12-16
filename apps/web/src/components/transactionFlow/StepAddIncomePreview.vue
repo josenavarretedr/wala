@@ -1,387 +1,207 @@
 <template>
-  <div class="space-y-6">
-    <!-- Título mejorado -->
+  <div class="space-y-6 wala-slide">
+    <!-- Título editorial con doodle -->
     <div class="text-center space-y-2">
-      <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">
+      <div class="doodle-multiply flex justify-center" aria-hidden="true">
+        <svg width="72" height="62" viewBox="0 0 220 190" fill="none">
+          <rect width="220" height="190" fill="#FFFFFF" />
+          <path
+            d="M 48 26 Q 110 22 172 28 L 168 164 L 146 152 L 128 166 L 110 152 L 92 166 L 74 152 L 52 164 Z"
+            fill="#FFFFFF"
+            stroke="#111827"
+            stroke-width="6"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M 74 68 L 146 68 M 74 96 L 132 96"
+            stroke="#2F6F73"
+            stroke-width="6"
+            stroke-linecap="round"
+          />
+          <path
+            d="M 88 124 L 106 140 L 142 106"
+            stroke="#059669"
+            stroke-width="7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+      <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink">
         Resumen de Venta
       </h1>
-      <p class="text-sm text-gray-500">
+      <p class="font-mono text-xs text-wala-ink-muted">
         {{ formatDate(new Date()) }}
       </p>
     </div>
 
-    <!-- Preview de la transacción -->
+    <!-- Recibo editorial con divide-y -->
     <div
-      class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden"
+      class="bg-wala-surface sm:bg-wala-paper rounded-xl border border-wala-divider overflow-hidden divide-y divide-wala-divider"
     >
-      <!-- Total destacado con estado de pago -->
+      <!-- 1. Hero Total + Pills de estado, SPOT y canal -->
       <div
         v-if="transactionStore.transactionToAdd.value.items.length > 0"
-        :class="[
-          'text-white p-6 text-center',
-          getPaymentStatus() === 'completed'
-            ? 'bg-gradient-to-r from-blue-500 to-blue-600'
-            : 'bg-gradient-to-r from-orange-500 to-orange-600',
-        ]"
+        class="p-5 sm:p-6 text-center space-y-2.5"
       >
-        <div class="text-3xl font-bold mb-1">
-          S/ {{ getTotal().toFixed(2) }}
-        </div>
-        <div
-          :class="[
-            'text-sm',
-            getPaymentStatus() === 'completed'
-              ? 'text-blue-100'
-              : 'text-orange-100',
-          ]"
-        >
-          Total de la venta
-        </div>
-        <!-- Badge de estado de pago -->
-        <div v-if="getPaymentStatus() !== 'completed'" class="mt-3">
+        <div class="flex flex-wrap items-center justify-center gap-2">
           <span
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-white/20 backdrop-blur-sm"
+            :class="[
+              'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold',
+              getPaymentStatus() === 'completed'
+                ? 'bg-wala-in-soft text-wala-in'
+                : 'bg-wala-highlight text-wala-ink',
+            ]"
           >
-            <svg
-              class="w-3.5 h-3.5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-            Pago Parcial
+            <WarningCircle v-if="getPaymentStatus() !== 'completed'" class="w-3.5 h-3.5 text-wala-primary" />
+            {{
+              getPaymentStatus() === 'completed'
+                ? 'Pagado'
+                : getPaymentStatus() === 'credit'
+                ? 'Crédito Total'
+                : 'Pago Parcial'
+            }}
+          </span>
+
+          <span
+            v-if="transactionStore.transactionToAdd.value.isSubjectToDetraction"
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-wala-quote text-wala-ink border border-wala-divider"
+          >
+            Detracción {{ transactionStore.transactionToAdd.value.detractionRate || 1.5 }}%
+          </span>
+
+          <span
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-wala-system-soft text-wala-system"
+          >
+            <Shop v-if="transactionStore.transactionToAdd.value.salesChannel === 'LOCAL' || !transactionStore.transactionToAdd.value.salesChannel" class="w-3.5 h-3.5" />
+            <ShoppingBag v-else-if="transactionStore.transactionToAdd.value.salesChannel === 'TAKEAWAY'" class="w-3.5 h-3.5" />
+            <Motorcycle v-else class="w-3.5 h-3.5" />
+            {{
+              transactionStore.transactionToAdd.value.salesChannel === 'LOCAL' || !transactionStore.transactionToAdd.value.salesChannel
+                ? 'En Local'
+                : transactionStore.transactionToAdd.value.salesChannel === 'TAKEAWAY'
+                ? 'Para Llevar'
+                : `Delivery - ${transactionStore.transactionToAdd.value.deliveryPlatformName || transactionStore.transactionToAdd.value.deliveryPlatform || 'Plataforma'}`
+            }}
           </span>
         </div>
-      </div>
 
-      <!-- Información de pago parcial o historial -->
-      <div
-        v-if="
-          transactionStore.transactionToAdd.value.items.length > 0 &&
-          transactionStore.transactionToAdd.value.payments &&
-          transactionStore.transactionToAdd.value.payments.length > 0
-        "
-        :class="[
-          'border-b p-4',
-          getPaymentStatus() !== 'completed'
-            ? 'bg-orange-50 border-orange-100'
-            : 'bg-gray-50 border-gray-100',
-        ]"
-      >
-        <!-- Resumen de pagos (solo si no está completado) -->
-        <div
-          v-if="getPaymentStatus() !== 'completed'"
-          class="space-y-2 text-sm mb-4 pb-4 border-b border-orange-200"
-        >
-          <div class="flex justify-between items-center">
-            <span class="text-gray-600">Abono inicial:</span>
-            <span class="font-semibold text-orange-600">
-              S/ {{ getInitialPayment().toFixed(2) }}
-            </span>
-          </div>
-          <div class="flex justify-between items-center">
-            <span class="text-gray-600">Saldo pendiente:</span>
-            <span class="font-semibold text-red-600">
-              S/ {{ getBalance().toFixed(2) }}
-            </span>
-          </div>
-        </div>
-
-        <!-- Historial de pagos (siempre que exista) -->
-        <div>
-          <h4 class="text-xs font-semibold text-gray-700 mb-2">
-            {{
-              getPaymentStatus() === "completed"
-                ? "Resumen de pagos"
-                : "Pagos registrados"
-            }}
-          </h4>
-          <div class="space-y-2">
-            <div
-              v-for="(payment, index) in transactionStore.transactionToAdd.value
-                .payments"
-              :key="index"
-              class="flex justify-between items-center text-xs bg-white rounded-lg p-2"
-            >
-              <div class="flex items-center gap-2">
-                <span class="text-gray-500"
-                  >Pago {{ index + 1 }}
-                  {{ index === 0 ? "(Inicial)" : "" }}</span
-                >
-                <span
-                  :class="[
-                    'px-2 py-0.5 rounded text-xs',
-                    payment.account === 'cash'
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-purple-100 text-purple-700',
-                  ]"
-                >
-                  {{ payment.account === "cash" ? "Efectivo" : "Digital" }}
-                </span>
-              </div>
-              <span class="font-semibold text-gray-800">
-                S/ {{ payment.amount.toFixed(2) }}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Información de tipo, cuenta y cliente -->
-      <div
-        v-if="transactionStore.transactionToAdd.value.items.length > 0"
-        class="p-4 border-b border-gray-100"
-      >
         <div
           :class="[
-            'grid gap-3',
+            'font-display text-3xl sm:text-4xl font-extrabold tabular-nums',
+            getPaymentStatus() === 'completed' ? 'text-wala-in' : 'text-wala-ink',
+          ]"
+        >
+          +S/ {{ getTotal().toFixed(2) }}
+        </div>
+        <div class="text-xs text-wala-ink-muted">
+          Total de la venta
+        </div>
+      </div>
+
+      <!-- 2. Metadatos clave en filas limpias -->
+      <div
+        v-if="transactionStore.transactionToAdd.value.items.length > 0"
+        class="divide-y divide-wala-divider"
+      >
+        <div class="flex items-center justify-between px-4 sm:px-5 py-3 text-sm">
+          <span class="text-wala-ink-secondary flex items-center gap-2">
+            <component
+              :is="getAccountIcon"
+              :class="[
+                'w-4 h-4',
+                transactionStore.transactionToAdd.value.account === 'cash'
+                  ? 'text-wala-in'
+                  : 'text-wala-system',
+              ]"
+            />
+            Medio de pago
+          </span>
+          <span class="font-semibold text-wala-ink">{{ getAccountLabel }}</span>
+        </div>
+
+        <div
+          v-if="
             transactionStore.transactionToAdd.value.clientId &&
             transactionStore.transactionToAdd.value.clientId !==
               'anonymous-client'
-              ? 'grid-cols-3'
-              : 'grid-cols-2',
-          ]"
+          "
+          class="flex items-center justify-between px-4 sm:px-5 py-3 text-sm gap-4"
         >
-          <div class="bg-blue-50 rounded-xl p-4 text-center">
-            <div
-              class="w-8 h-8 bg-blue-500 rounded-full mx-auto mb-2 flex items-center justify-center"
-            >
-              <GraphUp class="w-4 h-4 text-white" />
-            </div>
-            <div class="text-sm font-medium text-blue-700">
-              {{ getTypeLabel }}
-            </div>
-          </div>
+          <span class="text-wala-ink-secondary flex items-center gap-2 shrink-0">
+            <User class="w-4 h-4 text-wala-ink-muted" />
+            Cliente
+          </span>
+          <span class="font-semibold text-wala-ink truncate">
+            {{
+              transactionStore.transactionToAdd.value.clientName ||
+              "Sin nombre"
+            }}
+          </span>
+        </div>
 
-          <div class="bg-green-50 rounded-xl p-4 text-center">
-            <div
-              class="w-8 h-8 bg-green-500 rounded-full mx-auto mb-2 flex items-center justify-center"
-            >
-              <component :is="getAccountIcon" class="w-4 h-4 text-white" />
-            </div>
-            <div class="text-sm font-medium text-green-700">
-              {{ getAccountLabel }}
-            </div>
+        <div
+          v-if="
+            transactionStore.transactionToAdd.value.salesChannel === 'DELIVERY' &&
+            transactionStore.transactionToAdd.value.deliveryAddress
+          "
+          class="px-4 sm:px-5 py-3 space-y-1"
+        >
+          <div class="text-xs text-wala-ink-muted font-medium flex items-center gap-1.5">
+            <MapPin class="w-3.5 h-3.5 text-wala-system" />
+            Dirección de Entrega
           </div>
-
-          <!-- Cliente (solo si no es anónimo) -->
-          <div
-            v-if="
-              transactionStore.transactionToAdd.value.clientId &&
-              transactionStore.transactionToAdd.value.clientId !==
-                'anonymous-client'
-            "
-            class="bg-purple-50 rounded-xl p-4 text-center"
-          >
-            <div
-              class="w-8 h-8 bg-purple-500 rounded-full mx-auto mb-2 flex items-center justify-center"
-            >
-              <svg
-                class="w-4 h-4 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                />
-              </svg>
-            </div>
-            <div class="text-sm font-medium text-purple-700 truncate px-1">
-              {{
-                transactionStore.transactionToAdd.value.clientName ||
-                "Sin nombre"
-              }}
-            </div>
+          <div class="text-sm font-semibold text-wala-ink leading-relaxed">
+            {{ transactionStore.transactionToAdd.value.deliveryAddress }}
           </div>
         </div>
       </div>
 
-      <!-- Información de canal de venta (si no es LOCAL) -->
-      <div
-        v-if="transactionStore.transactionToAdd.value.salesChannel &&
-              transactionStore.transactionToAdd.value.salesChannel !== 'LOCAL' &&
-              transactionStore.transactionToAdd.value.items.length > 0"
-        class="p-4 border-b border-gray-100 bg-gradient-to-r from-orange-50 to-amber-50"
-      >
-        <!-- Canal de venta -->
-        <div class="flex items-center gap-2 mb-3">
-          <Motorcycle v-if="transactionStore.transactionToAdd.value.salesChannel === 'DELIVERY'" class="w-5 h-5 text-orange-600 shrink-0" />
-          <ShoppingBag v-else class="w-5 h-5 text-amber-600 shrink-0" />
-          <span class="font-semibold text-gray-800">
-            {{ transactionStore.transactionToAdd.value.salesChannel === 'DELIVERY' ? 'Delivery' : 'Para Llevar' }}
-          </span>
-          <span
-            v-if="transactionStore.transactionToAdd.value.deliveryPlatformName"
-            class="px-2 py-0.5 text-xs font-medium rounded-full bg-orange-100 text-orange-700"
-          >
-            {{ transactionStore.transactionToAdd.value.deliveryPlatformName }}
-          </span>
-        </div>
-
-        <!-- Comisión de plataforma -->
-        <div
-          v-if="transactionStore.transactionToAdd.value.platformCommissionAmount > 0"
-          class="flex justify-between text-sm mb-2"
-        >
-          <span class="text-gray-600">
-            Comisión {{ transactionStore.transactionToAdd.value.deliveryPlatformName }}
-            ({{ transactionStore.transactionToAdd.value.platformCommissionPct }}%):
-          </span>
-          <span class="font-medium text-orange-600">
-            - S/ {{ transactionStore.transactionToAdd.value.platformCommissionAmount.toFixed(2) }}
-          </span>
-        </div>
-
-        <!-- Costo de envío (WhatsApp Directo) -->
-        <div
-          v-if="transactionStore.transactionToAdd.value.salesChannel === 'DELIVERY' && 
-                transactionStore.transactionToAdd.value.deliveryPlatform === 'whatsapp' && 
-                transactionStore.transactionToAdd.value.deliveryCost > 0"
-          class="flex justify-between text-sm mb-2"
-        >
-          <span class="text-gray-600">
-            Envío / Delivery (WhatsApp):
-          </span>
-          <span :class="['font-medium', transactionStore.transactionToAdd.value.isDeliveryFree ? 'text-gray-400 line-through' : 'text-blue-600']">
-            + S/ {{ transactionStore.transactionToAdd.value.deliveryCost.toFixed(2) }}
-          </span>
-        </div>
-
-        <!-- Delivery Gratis (Descuento) -->
-        <div
-          v-if="transactionStore.transactionToAdd.value.salesChannel === 'DELIVERY' && 
-                transactionStore.transactionToAdd.value.deliveryPlatform === 'whatsapp' && 
-                transactionStore.transactionToAdd.value.deliveryCost > 0 &&
-                transactionStore.transactionToAdd.value.isDeliveryFree"
-          class="flex justify-between text-sm mb-2 text-orange-600 font-medium"
-        >
-          <span>Descuento Delivery Gratis:</span>
-          <span>- S/ {{ transactionStore.transactionToAdd.value.deliveryCost.toFixed(2) }}</span>
-        </div>
-
-        <!-- Costo de envases -->
-        <div
-          v-if="transactionStore.transactionToAdd.value.packagingCost > 0"
-          class="space-y-1"
-        >
-          <div class="flex justify-between text-sm">
-            <span class="text-gray-600">Envases:</span>
-            <span class="font-medium text-amber-600">
-              + S/ {{ transactionStore.transactionToAdd.value.packagingCost.toFixed(2) }}
-            </span>
-          </div>
-          <!-- Detalle de envases -->
-          <div class="ml-4 space-y-0.5">
-            <div
-              v-for="pkg in transactionStore.transactionToAdd.value.packagingItems"
-              :key="pkg.productId"
-              class="text-xs text-gray-500"
-            >
-              {{ pkg.quantity }} × {{ pkg.description }} (S/ {{ (pkg.costPerUnit || 0).toFixed(2) }})
-            </div>
-          </div>
-        </div>
-
-        <!-- Ingreso neto estimado -->
-        <div class="mt-3 pt-3 border-t border-orange-200 flex justify-between items-center">
-          <span class="text-sm font-medium text-gray-700">Ingreso neto estimado:</span>
-          <span class="text-lg font-bold text-emerald-600">
-            S/ {{ getNetIncome().toFixed(2) }}
-          </span>
-        </div>
-      </div>
-
-      <!-- Información de Detracción SPOT para Cooperativas Agrícolas -->
-      <div
-        v-if="transactionStore.transactionToAdd.value.isSubjectToDetraction &&
-              transactionStore.transactionToAdd.value.items.length > 0"
-        class="p-4 border-b border-gray-100 bg-gradient-to-r from-amber-50 to-emerald-50"
-      >
-        <div class="flex items-center gap-2 mb-3">
-          <div class="p-1.5 rounded-lg bg-amber-500 text-white shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-            </svg>
-          </div>
-          <span class="font-semibold text-gray-800">
-            Afecta a Detracción SPOT ({{ transactionStore.transactionToAdd.value.detractionRate }}%)
-          </span>
-          <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-amber-100 text-amber-800">
-            SUNAT
-          </span>
-        </div>
-
-        <div class="space-y-1.5 text-sm">
-          <div class="flex justify-between text-gray-600">
-            <span>Retención a Cuenta de Detracciones:</span>
-            <span class="font-bold text-amber-900">
-              - S/ {{ (transactionStore.transactionToAdd.value.detractionAmount || 0).toFixed(2) }}
-            </span>
-          </div>
-          <div class="flex justify-between text-gray-600">
-            <span>Ingreso neto a {{ getAccountLabel }}:</span>
-            <span class="font-bold text-emerald-700">
-              + S/ {{ (transactionStore.transactionToAdd.value.netAmount || 0).toFixed(2) }}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Lista de productos -->
+      <!-- 3. BLOQUE PRIORITARIO: Productos y desglose financiero -->
       <div
         v-if="transactionStore.transactionToAdd.value.items.length > 0"
-        class="p-4"
+        class="p-4 sm:p-5"
       >
         <h3
-          class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2"
+          class="text-xs font-semibold text-wala-ink-muted uppercase tracking-wide mb-3 flex items-center gap-2"
         >
-          <Package class="w-5 h-5 text-gray-600" />
+          <Package class="w-4 h-4 text-wala-system" />
           Productos
         </h3>
 
-        <div class="space-y-3">
+        <div class="divide-y divide-wala-divider">
           <div
             v-for="item in transactionStore.transactionToAdd.value.items"
             :key="item.uuid"
-            class="bg-gray-50 rounded-xl p-4"
+            class="py-3 first:pt-0 last:pb-0"
           >
-            <div class="flex justify-between items-start">
-              <div class="flex-1 min-w-0 pr-3">
-                <div class="font-semibold text-gray-900 truncate mb-1">
+            <div class="flex justify-between items-start gap-3">
+              <div class="flex-1 min-w-0">
+                <div class="font-semibold text-sm text-wala-ink truncate mb-0.5">
                   {{ item.description.trim().toUpperCase() }}
                 </div>
                 <div v-if="item.variantLabel" class="mb-1">
                   <span
-                    class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-violet-50 text-violet-700 border border-violet-200"
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-wala-quote text-wala-ink border border-wala-divider"
                   >
                     {{ item.variantLabel }}
                   </span>
                 </div>
-                <div class="text-sm text-gray-600 flex flex-wrap items-center gap-1.5">
+                <div class="text-xs text-wala-ink-secondary flex flex-wrap items-center gap-1.5 tabular-nums">
                   <span>
                     {{ item.quantity }} {{ item.presentationName || item.unit || "uni" }} × S/
                     {{ item.price.toFixed(2) }}
                   </span>
                   <span
                     v-if="item.discount && item.discount.amountPerUnit > 0"
-                    class="text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.2 rounded font-medium"
+                    class="text-xs bg-wala-in-soft text-wala-in px-2 py-0.5 rounded-full font-medium"
                   >
                     -{{ item.discount.discountPct }}% (era S/ {{ Number(item.listPrice || item.price).toFixed(2) }})
                   </span>
                 </div>
               </div>
-              <div class="text-right">
-                <div class="font-bold text-gray-900">
+              <div class="text-right tabular-nums shrink-0">
+                <div class="font-bold text-sm text-wala-ink">
                   S/ {{ (item.quantity * item.price).toFixed(2) }}
                 </div>
               </div>
@@ -389,73 +209,191 @@
           </div>
         </div>
 
-        <!-- Resumen final -->
-        <div class="mt-4 pt-4 border-t border-gray-200 space-y-2">
-          <div
-            v-if="transactionStore.transactionToAdd.value.discountTotal > 0"
-            class="flex justify-between items-center text-xs text-emerald-700 font-semibold pb-1"
-          >
-            <span>Descuento total aplicado:</span>
-            <span>- S/ {{ transactionStore.transactionToAdd.value.discountTotal.toFixed(2) }}</span>
-          </div>
-          <div class="flex justify-between items-center">
-            <div class="text-gray-600">
-              {{ transactionStore.transactionToAdd.value.items.length }}
-              producto{{
-                transactionStore.transactionToAdd.value.items.length !== 1
-                  ? "s"
-                  : ""
-              }}
+        <!-- Resumen final y Desglose Financiero -->
+        <div class="mt-4 pt-3.5 border-t border-wala-divider space-y-2.5 tabular-nums">
+          <template v-if="!hasFinancialExtras">
+            <div
+              v-if="transactionStore.transactionToAdd.value.discountTotal > 0"
+              class="flex justify-between items-center text-xs text-wala-in font-semibold pb-1"
+            >
+              <span>Descuento total aplicado:</span>
+              <span>- S/ {{ Number(transactionStore.transactionToAdd.value.discountTotal).toFixed(2) }}</span>
             </div>
-            <div class="text-xl font-bold text-blue-600">
-              S/ {{ getTotal().toFixed(2) }}
+            <div class="flex justify-between items-center">
+              <div class="text-xs text-wala-ink-muted font-medium">
+                {{ transactionStore.transactionToAdd.value.items.length }}
+                producto{{
+                  transactionStore.transactionToAdd.value.items.length !== 1
+                    ? "s"
+                    : ""
+                }}
+              </div>
+              <div class="font-display text-xl font-extrabold text-wala-in">
+                S/ {{ getTotal().toFixed(2) }}
+              </div>
             </div>
-          </div>
+          </template>
 
-          <div
-            v-if="transactionStore.transactionToAdd.value.isSubjectToDetraction"
-            class="pt-2 border-t border-dashed border-gray-200 space-y-1 text-xs"
-          >
-            <div class="flex justify-between text-amber-800 font-medium">
-              <span>Retención Detracción ({{ transactionStore.transactionToAdd.value.detractionRate }}%):</span>
-              <span>- S/ {{ (transactionStore.transactionToAdd.value.detractionAmount || 0).toFixed(2) }}</span>
+          <template v-else>
+            <div class="space-y-2 text-sm text-wala-ink-secondary">
+              <div class="flex justify-between items-center">
+                <span>Subtotal Productos ({{ transactionStore.transactionToAdd.value.items.length }} und)</span>
+                <span class="font-medium text-wala-ink">S/ {{ getItemsSubtotal().toFixed(2) }}</span>
+              </div>
+
+              <div v-if="(transactionStore.transactionToAdd.value.packagingCost || 0) > 0" class="flex justify-between items-center">
+                <span>Costo de Envases</span>
+                <span class="font-medium text-wala-system">+ S/ {{ transactionStore.transactionToAdd.value.packagingCost.toFixed(2) }}</span>
+              </div>
+
+              <div
+                v-if="transactionStore.transactionToAdd.value.salesChannel === 'DELIVERY' && transactionStore.transactionToAdd.value.deliveryPlatform === 'whatsapp' && (transactionStore.transactionToAdd.value.deliveryCost || 0) > 0"
+                class="flex justify-between items-center"
+              >
+                <span>Costo de Envío (WhatsApp Directo)</span>
+                <span :class="['font-medium', transactionStore.transactionToAdd.value.isDeliveryFree ? 'text-wala-ink-muted line-through' : 'text-wala-system']">
+                  + S/ {{ transactionStore.transactionToAdd.value.deliveryCost.toFixed(2) }}
+                </span>
+              </div>
+
+              <div
+                v-if="transactionStore.transactionToAdd.value.salesChannel === 'DELIVERY' && transactionStore.transactionToAdd.value.deliveryPlatform === 'whatsapp' && (transactionStore.transactionToAdd.value.deliveryCost || 0) > 0 && transactionStore.transactionToAdd.value.isDeliveryFree"
+                class="flex justify-between items-center text-wala-primary font-medium"
+              >
+                <span>Descuento Delivery Gratis</span>
+                <span>- S/ {{ transactionStore.transactionToAdd.value.deliveryCost.toFixed(2) }}</span>
+              </div>
+
+              <div class="border-t border-dashed border-wala-divider my-2 pt-2 flex justify-between items-center text-base font-semibold text-wala-ink">
+                <span>Total Bruto Facturado</span>
+                <span>S/ {{ getTotal().toFixed(2) }}</span>
+              </div>
+
+              <div v-if="(transactionStore.transactionToAdd.value.platformCommissionAmount || 0) > 0" class="flex justify-between items-center">
+                <span>
+                  Comisión de {{ transactionStore.transactionToAdd.value.deliveryPlatformName || 'Plataforma' }}
+                  <span class="text-xs text-wala-ink-muted" v-if="transactionStore.transactionToAdd.value.platformCommissionPct">({{ transactionStore.transactionToAdd.value.platformCommissionPct }}%)</span>
+                </span>
+                <span class="font-medium text-wala-out">- S/ {{ transactionStore.transactionToAdd.value.platformCommissionAmount.toFixed(2) }}</span>
+              </div>
+
+              <div v-if="transactionStore.transactionToAdd.value.isSubjectToDetraction" class="flex justify-between items-center">
+                <span>
+                  Detracción SPOT ({{ transactionStore.transactionToAdd.value.detractionRate || 1.5 }}%)
+                  <span class="text-xs text-wala-ink-muted">→ Cuenta Detracciones</span>
+                </span>
+                <span class="font-medium text-wala-ink">- S/ {{ (transactionStore.transactionToAdd.value.detractionAmount || 0).toFixed(2) }}</span>
+              </div>
+
+              <div class="border-t border-wala-divider pt-2.5 mt-2 flex justify-between items-center">
+                <div class="font-bold text-wala-ink flex flex-col">
+                  <span class="text-sm">Ingreso Neto Estimado en Cuenta</span>
+                  <span class="text-xs text-wala-ink-muted font-normal">Monto neto a {{ getAccountLabel }}</span>
+                </div>
+                <div class="font-display text-xl font-extrabold text-wala-in">
+                  S/ {{ (transactionStore.transactionToAdd.value.isSubjectToDetraction ? (transactionStore.transactionToAdd.value.netAmount || 0) : getNetIncome()).toFixed(2) }}
+                </div>
+              </div>
             </div>
-            <div class="flex justify-between text-emerald-800 font-bold text-sm">
-              <span>Neto a {{ getAccountLabel }}:</span>
-              <span>S/ {{ (transactionStore.transactionToAdd.value.netAmount || 0).toFixed(2) }}</span>
-            </div>
-          </div>
+          </template>
         </div>
       </div>
 
       <!-- Estado vacío -->
       <div v-else class="p-8 text-center">
         <div
-          class="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center mx-auto mb-4"
+          class="w-11 h-11 bg-wala-muted rounded-xl flex items-center justify-center mx-auto mb-3"
         >
-          <Package class="w-6 h-6 text-gray-400" />
+          <Package class="w-5 h-5 text-wala-ink-muted" />
         </div>
-        <h3 class="font-semibold text-gray-600 mb-1">No hay productos</h3>
-        <p class="text-sm text-gray-500">
+        <h3 class="font-semibold text-sm text-wala-ink-secondary mb-1">No hay productos</h3>
+        <p class="text-xs text-wala-ink-muted">
           Agrega productos para ver el resumen
         </p>
+      </div>
+
+      <!-- 4. AL FINAL: Pago parcial / Crédito o múltiples pagos (solo cuando aplica) -->
+      <div
+        v-if="
+          transactionStore.transactionToAdd.value.items.length > 0 &&
+          (getPaymentStatus() !== 'completed' ||
+            (transactionStore.transactionToAdd.value.payments &&
+              transactionStore.transactionToAdd.value.payments.length > 1))
+        "
+        class="p-4 sm:p-5 bg-wala-quote/50 space-y-4"
+      >
+        <h3
+          class="text-xs font-semibold text-wala-ink-muted uppercase tracking-wide flex items-center gap-2"
+        >
+          <TaskList class="w-4 h-4 text-wala-system" />
+          Detalle de Pago / Crédito
+        </h3>
+
+        <div
+          v-if="getPaymentStatus() !== 'completed'"
+          class="space-y-2 text-sm pb-3 border-b border-wala-divider tabular-nums"
+        >
+          <div class="flex justify-between items-center">
+            <span class="text-wala-ink-secondary">Abono inicial:</span>
+            <span class="font-semibold text-wala-primary">
+              S/ {{ getInitialPayment().toFixed(2) }}
+            </span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-wala-ink-secondary">Saldo pendiente:</span>
+            <span class="font-semibold text-wala-out">
+              S/ {{ getBalance().toFixed(2) }}
+            </span>
+          </div>
+        </div>
+
+        <div
+          v-if="
+            transactionStore.transactionToAdd.value.payments &&
+            transactionStore.transactionToAdd.value.payments.length > 0
+          "
+        >
+          <h4 class="text-xs font-semibold text-wala-ink-secondary mb-2">Pagos registrados</h4>
+          <div class="divide-y divide-wala-divider border border-wala-divider rounded-xl bg-wala-surface">
+            <div
+              v-for="(payment, index) in transactionStore.transactionToAdd.value.payments"
+              :key="index"
+              class="flex justify-between items-center text-xs p-3 tabular-nums"
+            >
+              <div class="flex items-center gap-2">
+                <span class="text-wala-ink-secondary font-medium">
+                  Pago {{ index + 1 }} {{ index === 0 ? "(Inicial)" : "" }}
+                </span>
+                <span
+                  :class="[
+                    'px-2 py-0.5 rounded-full text-xs font-semibold',
+                    payment.account === 'cash'
+                      ? 'bg-wala-in-soft text-wala-in'
+                      : 'bg-wala-system-soft text-wala-system',
+                  ]"
+                >
+                  {{ payment.account === "cash" ? "Efectivo" : "Yape / Plin" }}
+                </span>
+              </div>
+              <span class="font-semibold text-wala-ink">
+                S/ {{ payment.amount.toFixed(2) }}
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
     <!-- Nota informativa -->
     <div
       v-if="transactionStore.transactionToAdd.value.items.length > 0"
-      class="bg-blue-50 rounded-xl p-4 border border-blue-200"
+      class="bg-wala-quote rounded-xl p-4 border border-wala-divider"
     >
       <div class="flex items-start gap-3">
-        <div
-          class="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center shrink-0 mt-0.5"
-        >
-          <ShieldQuestion class="w-3 h-3 text-white" />
-        </div>
+        <ShieldQuestion class="w-5 h-5 text-wala-system shrink-0 mt-0.5" />
         <div>
-          <div class="font-medium text-blue-800 mb-1">Confirma los datos</div>
-          <div class="text-sm text-blue-700">
+          <div class="font-semibold text-sm text-wala-ink mb-0.5">Confirma los datos</div>
+          <div class="text-xs text-wala-ink-secondary">
             Revisa que toda la información sea correcta antes de continuar
           </div>
         </div>
@@ -467,22 +405,40 @@
 <script setup>
 import { computed } from "vue";
 import {
-  GraphUp,
   Package,
   ShieldQuestion,
   Coins,
   SmartphoneDevice,
   Motorcycle,
   ShoppingBag,
+  Shop,
+  User,
+  MapPin,
+  TaskList,
+  WarningCircle,
 } from "@iconoir/vue";
 import { useTransactionStore } from "@/stores/transaction/transactionStore";
 
 const transactionStore = useTransactionStore();
 
-const getTotal = () => {
-  const itemsTotal = transactionStore.transactionToAdd.value.items.reduce((sum, item) => {
-    return sum + item.price * item.quantity;
+const getItemsSubtotal = () => {
+  return (transactionStore.transactionToAdd.value.items || []).reduce((sum, item) => {
+    return sum + (item.price || 0) * (item.quantity || 0);
   }, 0);
+};
+
+const hasFinancialExtras = computed(() => {
+  const tx = transactionStore.transactionToAdd.value;
+  return Boolean(
+    (tx.packagingCost || 0) > 0 ||
+    (tx.platformCommissionAmount || 0) > 0 ||
+    (tx.salesChannel === "DELIVERY" && tx.deliveryPlatform === "whatsapp" && (tx.deliveryCost || 0) > 0) ||
+    tx.isSubjectToDetraction
+  );
+});
+
+const getTotal = () => {
+  const itemsTotal = getItemsSubtotal();
   const packagingCost = transactionStore.transactionToAdd.value.packagingCost || 0;
   const isFree = transactionStore.transactionToAdd.value.isDeliveryFree === true;
   const deliveryCost = (transactionStore.transactionToAdd.value.salesChannel === 'DELIVERY' && transactionStore.transactionToAdd.value.deliveryPlatform === 'whatsapp' && !isFree) ? (transactionStore.transactionToAdd.value.deliveryCost || 0) : 0;

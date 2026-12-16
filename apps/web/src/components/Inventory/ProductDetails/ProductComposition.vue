@@ -1,88 +1,68 @@
 <template>
   <div
-    class="w-full bg-white rounded-xl shadow-sm border border-purple-100 p-5 relative overflow-hidden transition-all duration-300 hover:shadow-md"
+    class="w-full bg-wala-surface rounded-xl border border-wala-divider p-4 sm:p-5"
   >
-    <!-- Contenido principal -->
-    <div class="relative z-10">
-      <!-- Header con icono y texto -->
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-3">
-          <!-- Icono de Flask (Matraz) dinámico -->
-          <div
-            :class="[
-              'flex-shrink-0 w-10 h-10 rounded-lg shadow-md flex items-center justify-center transform transition-all duration-200 hover:scale-110',
-              hasCompositionData
-                ? 'bg-gradient-to-br from-purple-500 to-purple-600'
-                : 'bg-white border border-gray-200',
-            ]"
-          >
-            <svg
-              :class="[
-                'w-5 h-5',
-                hasCompositionData ? 'text-white' : 'text-purple-600',
-              ]"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"
-              ></path>
-            </svg>
-          </div>
-
-          <!-- Texto del título -->
-          <div>
-            <p class="text-sm font-semibold text-purple-900 leading-tight">
-              <span class="hidden sm:inline">
-                {{ hasCompositionData ? "Editar" : "Completar" }}
-                la composición de este {{ productTypeText }}
-              </span>
-              <span class="inline sm:hidden">
-                {{ hasCompositionData ? "Editar" : "Completar" }} composición
-              </span>
-            </p>
-            <p class="text-xs text-purple-600/80 mt-0.5">
-              <span class="hidden sm:inline"
-                >Define insumos y actualizamos en cada movimiento. Wala!</span
-              >
-              <span class="inline sm:hidden">Ingredientes y pasos</span>
-            </p>
-          </div>
+    <!-- Header con icono y texto -->
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div
+          :class="[
+            'shrink-0 w-10 h-10 rounded-lg flex items-center justify-center',
+            hasCompositionData
+              ? 'bg-wala-system text-white'
+              : 'bg-wala-paper border border-wala-divider text-wala-system',
+          ]"
+        >
+          <Package class="w-5 h-5" />
         </div>
 
-        <!-- Botón de edición o Badge Premium -->
-        <button
-          v-if="!isPremium"
-          @click="handleEditComposition"
-          class="flex items-center gap-1.5 px-3 py-1.5 bg-white text-orange-600 text-xs font-semibold rounded-full border border-orange-600 shadow-lg hover:shadow-xl transition-all hover:scale-105"
-        >
-          <BrightCrown class="w-4 h-4" />
-          Pro
-        </button>
-        <router-link
-          v-else
-          :to="editProductCompositionLink"
-          class="p-2 bg-white hover:bg-purple-50 rounded-lg shadow-sm border border-gray-200 transition-all duration-200 hover:shadow-md hover:scale-105 group"
-          :title="
-            hasCompositionData ? 'Editar composición' : 'Completar composición'
-          "
-        >
-          <EditPencil
-            class="w-4 h-4 text-gray-600 group-hover:text-purple-600 transition-colors"
-          />
-        </router-link>
+        <!-- Texto del título -->
+        <div class="min-w-0">
+          <p class="font-display text-sm font-bold text-wala-ink leading-tight">
+            <span class="hidden sm:inline">
+              {{ hasCompositionData ? "Editar" : "Completar" }}
+              la composición de este {{ productTypeText }}
+            </span>
+            <span class="inline sm:hidden">
+              {{ hasCompositionData ? "Editar" : "Completar" }} composición
+            </span>
+          </p>
+          <p class="text-xs text-wala-ink-muted mt-0.5 truncate">
+            <span class="hidden sm:inline"
+              >Define insumos y los descontamos en cada movimiento.</span
+            >
+            <span class="inline sm:hidden">Ingredientes e insumos</span>
+          </p>
+        </div>
       </div>
+
+      <!-- Botón de edición o Badge Premium -->
+      <button
+        v-if="!isPremium"
+        type="button"
+        @click="handleEditComposition"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-wala-primary text-white text-xs font-semibold rounded-full hover:bg-wala-primary-hover transition-colors shrink-0 wala-focus"
+      >
+        <BrightCrown class="w-3.5 h-3.5" />
+        Pro
+      </button>
+      <router-link
+        v-else
+        :to="editProductCompositionLink"
+        class="p-2 bg-wala-paper hover:bg-wala-system-soft rounded-lg border border-wala-divider text-wala-ink-secondary hover:text-wala-system transition-colors shrink-0 wala-focus"
+        :title="
+          hasCompositionData ? 'Editar composición' : 'Completar composición'
+        "
+      >
+        <EditPencil class="w-4 h-4" />
+      </router-link>
     </div>
   </div>
 </template>
 
 <script setup>
-import { defineProps, computed, nextTick } from "vue";
-import { EditPencil, BrightCrown } from "@iconoir/vue";
+import { computed, nextTick } from "vue";
+import { EditPencil, BrightCrown, Package } from "@iconoir/vue";
 import { useRoute, useRouter } from "vue-router";
 import { useSubscription } from "@/composables/useSubscription";
 import { useToast } from "@/composables/useToast";

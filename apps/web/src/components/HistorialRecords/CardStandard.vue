@@ -2,54 +2,40 @@
   <!-- CARD PARA TRANSACCIONES TIPO 'PAYMENT' DE CLIENTES (COBROS) -->
   <div
     v-if="record.type === 'payment' && (record.clientId || record.clientName)"
-    class="bg-emerald-50 rounded-xl shadow-sm border border-emerald-200 p-3 sm:p-4 transition-all duration-200 hover:shadow-md hover:border-emerald-300"
+    :class="containerClass"
   >
     <!-- Header -->
-    <div class="flex items-center justify-between gap-3 mb-3">
+    <div class="flex items-center justify-between gap-3 mb-2">
       <div class="flex items-center gap-2 flex-1 min-w-0">
         <!-- Badge de Cobro -->
-        <div
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0"
+        <span
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-semibold bg-wala-in-soft text-wala-in shrink-0"
         >
-          <svg
-            class="w-3 h-3"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"
-            />
-          </svg>
+          <CreditCard class="w-3.5 h-3.5" />
           <span class="hidden sm:inline">Cobro</span>
-        </div>
+        </span>
 
         <!-- Método de pago -->
-        <div
+        <span
           :class="[
-            'inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium shrink-0',
-            record.account === 'cash'
-              ? 'bg-green-100 text-green-700 border border-green-200'
-              : 'bg-purple-100 text-purple-700 border border-purple-200',
+            'inline-flex items-center gap-1 text-xs font-medium shrink-0',
+            record.account === 'cash' ? 'text-wala-in' : 'text-wala-system',
           ]"
         >
           <component
             :is="record.account === 'cash' ? Coins : SmartphoneDevice"
-            class="w-3 h-3"
+            class="w-3.5 h-3.5"
           />
           <span class="hidden sm:inline">{{
-            record.account === "cash" ? "Efectivo" : "Digital"
+            record.account === "cash" ? "Efectivo" : "Yape / Plin"
           }}</span>
-        </div>
+        </span>
       </div>
 
       <!-- Monto -->
       <div class="flex items-center gap-2 shrink-0">
         <div
-          class="text-base sm:text-lg font-bold text-emerald-700 tabular-nums"
+          class="font-display text-base font-bold text-wala-in tabular-nums"
         >
           +S/ {{ formatAmount(record.amount) }}
         </div>
@@ -58,8 +44,9 @@
             name: 'DetailsRecords',
             params: { registerId: record.uuid },
           }"
-          class="p-1 text-emerald-400 hover:text-emerald-600 rounded-md transition-colors"
+          class="min-w-[44px] min-h-[44px] -my-2 -mr-2 inline-flex items-center justify-center text-wala-ink-muted hover:text-wala-ink rounded-lg transition-colors wala-focus"
           title="Ver detalles del pago"
+          aria-label="Ver detalles del pago"
         >
           <InfoCircle class="w-4 h-4" />
         </router-link>
@@ -68,48 +55,24 @@
 
     <!-- Cliente y referencia -->
     <div class="space-y-1 text-xs">
-      <div class="flex items-center gap-1.5 text-emerald-700">
-        <svg
-          class="w-3 h-3 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-          />
-        </svg>
+      <div class="flex items-center gap-1.5 text-wala-ink">
+        <User class="w-3.5 h-3.5 text-wala-ink-muted shrink-0" />
         <span class="font-medium truncate">{{ record.clientName }}</span>
       </div>
-      <div class="text-emerald-600 flex items-center gap-2">
-        <span>Venta #{{ record.relatedTransactionId.slice(0, 8) }}</span>
-        <span v-if="record.newBalance > 0" class="text-orange-600">
-          • Saldo: S/ {{ record.newBalance.toFixed(2) }}
+      <div class="text-wala-ink-secondary flex items-center gap-2">
+        <span>Venta #{{ (record.relatedTransactionId || "").slice(0, 8) || "—" }}</span>
+        <span v-if="(record.newBalance || 0) > 0" class="text-wala-primary font-medium tabular-nums">
+          • Saldo: S/ {{ Number(record.newBalance || 0).toFixed(2) }}
         </span>
-        <span v-else class="text-green-700 font-medium">• Saldado</span>
+        <span v-else class="text-wala-in font-medium">• Saldado</span>
       </div>
     </div>
 
     <!-- Fecha -->
     <div
-      class="flex items-center gap-1.5 text-xs text-emerald-600 mt-2 pt-2 border-t border-emerald-200"
+      class="flex items-center gap-1.5 text-xs text-wala-ink-muted mt-2"
     >
-      <svg
-        class="w-3 h-3 shrink-0"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-        />
-      </svg>
+      <Clock class="w-3.5 h-3.5 shrink-0" />
       <span class="truncate">{{ formatedDate(record.createdAt) }}</span>
     </div>
   </div>
@@ -119,53 +82,39 @@
     v-else-if="
       record.type === 'payment' && (record.supplierId || record.supplierName)
     "
-    class="bg-rose-50 rounded-xl shadow-sm border border-rose-200 p-3 sm:p-4 transition-all duration-200 hover:shadow-md hover:border-rose-300"
+    :class="containerClass"
   >
     <!-- Header -->
-    <div class="flex items-center justify-between gap-3 mb-3">
+    <div class="flex items-center justify-between gap-3 mb-2">
       <div class="flex items-center gap-2 flex-1 min-w-0">
         <!-- Badge de Pago -->
-        <div
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-rose-100 text-rose-800 border border-rose-300 shrink-0"
+        <span
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-semibold bg-wala-out-soft text-wala-out shrink-0"
         >
-          <svg
-            class="w-3 h-3"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"
-            />
-          </svg>
+          <CreditCard class="w-3.5 h-3.5" />
           <span class="hidden sm:inline">Pago</span>
-        </div>
+        </span>
 
         <!-- Método de pago -->
-        <div
+        <span
           :class="[
-            'inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium shrink-0',
-            record.account === 'cash'
-              ? 'bg-green-100 text-green-700 border border-green-200'
-              : 'bg-purple-100 text-purple-700 border border-purple-200',
+            'inline-flex items-center gap-1 text-xs font-medium shrink-0',
+            record.account === 'cash' ? 'text-wala-in' : 'text-wala-system',
           ]"
         >
           <component
             :is="record.account === 'cash' ? Coins : SmartphoneDevice"
-            class="w-3 h-3"
+            class="w-3.5 h-3.5"
           />
           <span class="hidden sm:inline">{{
-            record.account === "cash" ? "Efectivo" : "Digital"
+            record.account === "cash" ? "Efectivo" : "Yape / Plin"
           }}</span>
-        </div>
+        </span>
       </div>
 
       <!-- Monto -->
       <div class="flex items-center gap-2 shrink-0">
-        <div class="text-base sm:text-lg font-bold text-rose-700 tabular-nums">
+        <div class="font-display text-base font-bold text-wala-out tabular-nums">
           -S/ {{ formatAmount(record.amount) }}
         </div>
         <router-link
@@ -173,8 +122,9 @@
             name: 'DetailsRecords',
             params: { registerId: record.uuid },
           }"
-          class="p-1 text-rose-400 hover:text-rose-600 rounded-md transition-colors"
+          class="min-w-[44px] min-h-[44px] -my-2 -mr-2 inline-flex items-center justify-center text-wala-ink-muted hover:text-wala-ink rounded-lg transition-colors wala-focus"
           title="Ver detalles del pago"
+          aria-label="Ver detalles del pago"
         >
           <InfoCircle class="w-4 h-4" />
         </router-link>
@@ -183,50 +133,26 @@
 
     <!-- Proveedor y referencia -->
     <div class="space-y-1 text-xs">
-      <div class="flex items-center gap-1.5 text-rose-700">
-        <svg
-          class="w-3 h-3 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5"
-          />
-        </svg>
+      <div class="flex items-center gap-1.5 text-wala-ink">
+        <Building class="w-3.5 h-3.5 text-wala-ink-muted shrink-0" />
         <span class="font-medium truncate">{{
           record.supplierName || "Proveedor"
         }}</span>
       </div>
-      <div class="text-rose-600 flex items-center gap-2">
-        <span>Compra #{{ record.relatedTransactionId.slice(0, 8) }}</span>
-        <span v-if="record.newBalance > 0" class="text-orange-600 font-medium">
-          • Deuda: S/ {{ record.newBalance.toFixed(2) }}
+      <div class="text-wala-ink-secondary flex items-center gap-2">
+        <span>Compra #{{ (record.relatedTransactionId || "").slice(0, 8) || "—" }}</span>
+        <span v-if="(record.newBalance || 0) > 0" class="text-wala-primary font-medium tabular-nums">
+          • Deuda: S/ {{ Number(record.newBalance || 0).toFixed(2) }}
         </span>
-        <span v-else class="text-green-700 font-medium">• Saldado</span>
+        <span v-else class="text-wala-in font-medium">• Saldado</span>
       </div>
     </div>
 
     <!-- Fecha -->
     <div
-      class="flex items-center gap-1.5 text-rose-600 mt-2 pt-2 border-t text-xs border-rose-200"
+      class="flex items-center gap-1.5 text-wala-ink-muted mt-2 text-xs"
     >
-      <svg
-        class="w-3 h-3 shrink-0"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-        />
-      </svg>
+      <Clock class="w-3.5 h-3.5 shrink-0" />
       <span class="truncate">{{ formatedDate(record.createdAt) }}</span>
     </div>
   </div>
@@ -234,45 +160,42 @@
   <!-- CARD PARA NOTAS DE DEVOLUCIÓN (TIPO 'REFUND') -->
   <div
     v-else-if="record.type === 'refund'"
-    class="bg-rose-50/70 rounded-xl shadow-sm border border-rose-200 p-3 sm:p-4 transition-all duration-200 hover:shadow-md hover:border-rose-300"
+    :class="containerClass"
   >
-    <div class="flex items-center justify-between gap-3 mb-3">
+    <div class="flex items-center justify-between gap-3 mb-2">
       <div class="flex items-center gap-2 flex-wrap flex-1 min-w-0">
-        <!-- Badge Nota de Devolución -->
-        <div
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300 shrink-0"
+        <span
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-semibold bg-wala-out-soft text-wala-out shrink-0"
         >
-          <span>↩</span>
           <span class="hidden sm:inline">Nota de Devolución</span>
           <span class="sm:hidden">Devolución</span>
-        </div>
+        </span>
 
-        <!-- Desglose efectivo / digital -->
-        <div
+        <span
           v-if="(record.cashOut || 0) > 0"
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0"
+          class="inline-flex items-center gap-1 text-xs font-medium text-wala-in shrink-0"
         >
-          <Coins class="w-3 h-3" />
+          <Coins class="w-3.5 h-3.5" />
           <span>Efectivo -S/ {{ formatAmount(record.cashOut) }}</span>
-        </div>
-        <div
+        </span>
+        <span
           v-if="(record.bankOut || 0) > 0"
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-purple-50 text-purple-700 border border-purple-200 shrink-0"
+          class="inline-flex items-center gap-1 text-xs font-medium text-wala-system shrink-0"
         >
-          <SmartphoneDevice class="w-3 h-3" />
-          <span>Digital -S/ {{ formatAmount(record.bankOut) }}</span>
-        </div>
-        <div
+          <SmartphoneDevice class="w-3.5 h-3.5" />
+          <span>Yape / Plin -S/ {{ formatAmount(record.bankOut) }}</span>
+        </span>
+        <span
           v-if="(record.detractionOut || 0) > 0"
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 shrink-0"
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-medium bg-wala-highlight text-wala-ink shrink-0"
         >
           <span>Detracción -S/ {{ formatAmount(record.detractionOut) }}</span>
-        </div>
+        </span>
       </div>
 
       <!-- Monto y botón -->
       <div class="flex items-center gap-2 shrink-0">
-        <div class="text-base sm:text-lg font-bold text-rose-700 tabular-nums">
+        <div class="font-display text-base font-bold text-wala-out tabular-nums">
           -S/ {{ formatAmount(record.amount) }}
         </div>
         <router-link
@@ -280,19 +203,20 @@
             name: 'DetailsRecords',
             params: { registerId: record.uuid },
           }"
-          class="p-1 text-rose-400 hover:text-rose-600 rounded-md transition-colors"
+          class="min-w-[44px] min-h-[44px] -my-2 -mr-2 inline-flex items-center justify-center text-wala-ink-muted hover:text-wala-ink rounded-lg transition-colors wala-focus"
           title="Ver detalles de la nota de devolución"
+          aria-label="Ver detalles de la nota de devolución"
         >
           <InfoCircle class="w-4 h-4" />
         </router-link>
       </div>
     </div>
 
-    <div class="space-y-1 text-xs text-rose-800">
-      <div v-if="record.clientName" class="font-medium truncate">
+    <div class="space-y-1 text-xs text-wala-ink-secondary">
+      <div v-if="record.clientName" class="font-medium text-wala-ink truncate">
         Cliente: {{ record.clientName }}
       </div>
-      <div class="flex items-center gap-2 text-rose-700">
+      <div class="flex items-center gap-2">
         <span>
           Anula Venta #{{ record.relatedTransactionNumber || (record.relatedTransactionId || '').slice(0, 8) }}
           <template v-if="record.originalSaleDay"> ({{ record.originalSaleDay }})</template>
@@ -303,198 +227,147 @@
             name: 'DetailsRecords',
             params: { registerId: record.relatedTransactionId },
           }"
-          class="underline font-semibold hover:text-rose-900"
+          class="underline font-semibold text-wala-ink hover:text-wala-primary"
         >
           Ver venta original
         </router-link>
       </div>
-      <div v-if="record.reason" class="text-gray-600 truncate">
+      <div v-if="record.reason" class="text-wala-ink-muted truncate">
         Motivo: {{ record.reason }}
       </div>
     </div>
 
-    <div
-      class="flex items-center gap-1.5 text-rose-600 mt-2 pt-2 border-t text-xs border-rose-200"
-    >
+    <div class="flex items-center gap-1.5 text-wala-ink-muted mt-2 text-xs">
+      <Clock class="w-3.5 h-3.5 shrink-0" />
       <span class="truncate">{{ formatedDate(record.createdAt) }}</span>
     </div>
   </div>
 
-  <!-- CARD PARA INGRESOS Y EGRESOS (EXISTENTE CON MEJORAS) -->
+  <!-- CARD PARA INGRESOS Y EGRESOS -->
   <div
     v-else
-    class="bg-white rounded-xl shadow-sm border border-gray-100 p-3 sm:p-4 transition-all duration-200 hover:shadow-md hover:border-gray-200"
+    :class="containerClass"
   >
     <!-- Header con información principal -->
-    <div class="flex items-center justify-between gap-3 mb-3">
+    <div class="flex items-center justify-between gap-3 mb-2">
       <!-- Lado izquierdo: Badges -->
-      <div class="flex items-center gap-2 flex-1 min-w-0">
+      <div class="flex items-center gap-2 flex-wrap flex-1 min-w-0">
         <!-- Badge de tipo de transacción -->
-        <div
+        <span
           :class="[
-            'inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium shrink-0',
+            'inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-semibold shrink-0',
             record.type === 'income'
-              ? 'bg-blue-50 text-blue-700 border border-blue-200'
-              : 'bg-red-50 text-red-700 border border-red-200',
+              ? 'bg-wala-in-soft text-wala-in'
+              : 'bg-wala-out-soft text-wala-out',
           ]"
         >
           <component
             :is="record.type === 'income' ? GraphUp : DatabaseExport"
-            class="w-3 h-3"
+            class="w-3.5 h-3.5"
           />
           <span class="hidden sm:inline">{{
             record.type === "income" ? "Venta" : "Salida"
           }}</span>
-        </div>
+        </span>
 
-        <!-- ⚡ FASE 3: Badge de sincronización optimista -->
-        <div
+        <!-- Badge de sincronización optimista -->
+        <span
           v-if="record.isOptimistic"
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-blue-100 text-blue-700 border border-blue-300 shrink-0 animate-pulse"
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-medium bg-wala-system-soft text-wala-system shrink-0"
         >
-          <svg
-            class="w-3 h-3 animate-spin"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-            />
-          </svg>
+          <Refresh class="w-3.5 h-3.5 wala-spin" />
           <span class="hidden sm:inline">Sincronizando...</span>
           <span class="sm:hidden">Sync...</span>
-        </div>
+        </span>
 
         <!-- Badge de método de pago o A Crédito/Por Pagar -->
-        <div
+        <span
           v-if="isFullCredit(record)"
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200 shrink-0"
+          class="inline-flex items-center gap-1 text-xs font-medium text-wala-ink-secondary shrink-0"
         >
-          <CreditCard class="w-3 h-3 text-gray-500" />
+          <CreditCard class="w-3.5 h-3.5 text-wala-ink-muted" />
           <span class="hidden sm:inline">{{
             record.type === "income" ? "Por cobrar" : "Por pagar"
           }}</span>
           <span class="sm:hidden">Crédito</span>
-        </div>
+        </span>
 
         <!-- Badge de método de pago normal -->
-        <div
+        <span
           v-else
           :class="[
-            'inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium shrink-0',
-            record.account === 'cash'
-              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-              : 'bg-purple-50 text-purple-700 border border-purple-200',
+            'inline-flex items-center gap-1 text-xs font-medium shrink-0',
+            record.account === 'cash' ? 'text-wala-in' : 'text-wala-system',
           ]"
         >
           <component
             :is="record.account === 'cash' ? Coins : SmartphoneDevice"
-            class="w-3 h-3"
+            class="w-3.5 h-3.5"
           />
           <span class="hidden sm:inline">{{
-            record.account === "cash" ? "Efectivo" : "Digital"
+            record.account === "cash" ? "Efectivo" : "Yape / Plin"
           }}</span>
-        </div>
+        </span>
 
         <!-- Badge de venta devuelta / anulada -->
-        <div
+        <span
           v-if="
             record.type === 'income' &&
             (record.status === 'refunded' || record.paymentStatus === 'refunded')
           "
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold bg-rose-100 text-rose-700 border border-rose-200 shrink-0"
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-semibold bg-wala-out-soft text-wala-out shrink-0"
         >
-          <span>↩ Devuelta</span>
-        </div>
+          <span>Devuelta</span>
+        </span>
 
         <!-- Badge de estado de pago parcial -->
-        <div
+        <span
           v-if="
             (record.type === 'income' || record.type === 'expense') &&
             record.paymentStatus === 'partial'
           "
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-amber-100 text-amber-700 border border-amber-200 shrink-0"
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-medium bg-wala-highlight text-wala-ink shrink-0"
         >
-          <svg
-            class="w-3 h-3"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-            />
-          </svg>
+          <WarningTriangle class="w-3.5 h-3.5" />
           <span class="hidden sm:inline"
             >Falta: S/ {{ record.balance?.toFixed(2) }}</span
           >
           <span class="sm:hidden">Parcial</span>
-        </div>
+        </span>
 
         <!-- Badge de pago pendiente -->
-        <div
+        <span
           v-if="
             (record.type === 'income' || record.type === 'expense') &&
             record.paymentStatus === 'pending'
           "
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-red-100 text-red-700 border border-red-200 shrink-0"
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-medium bg-wala-out-soft text-wala-out shrink-0"
         >
-          <svg
-            class="w-3 h-3"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-          </svg>
+          <WarningCircle class="w-3.5 h-3.5" />
           <span class="hidden sm:inline">Pendiente</span>
-        </div>
+        </span>
 
-        <!-- Badge de pago completado (para transacciones originadas a crédito o con historial de abonos) -->
-        <div
+        <!-- Badge de pago completado -->
+        <span
           v-if="
             (record.type === 'income' || record.type === 'expense') &&
             record.paymentStatus === 'completed' &&
             isCreditOrSplit(record)
           "
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-green-100 text-green-700 border border-green-200 shrink-0"
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-medium bg-wala-in-soft text-wala-in shrink-0"
         >
-          <svg
-            class="w-3 h-3"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M5 13l4 4L19 7"
-            />
-          </svg>
+          <Check class="w-3.5 h-3.5" />
           <span class="hidden sm:inline">Saldado</span>
-        </div>
+        </span>
 
         <!-- Badge de detracción -->
-        <div
+        <span
           v-if="record.isSubjectToDetraction"
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 shrink-0"
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-medium bg-wala-highlight text-wala-ink shrink-0"
         >
           <span class="hidden sm:inline">Detracción {{ record.detractionRate || 1.5 }}% (-S/ {{ (record.detractionAmount || 0).toFixed(2) }})</span>
           <span class="sm:hidden">Detrac. {{ record.detractionRate || 1.5 }}%</span>
-        </div>
+        </span>
       </div>
 
       <!-- Lado derecho: Monto y botón -->
@@ -509,27 +382,24 @@
         >
           <div
             :class="[
-              'text-base sm:text-lg font-bold tabular-nums',
-              record.type === 'income' ? 'text-blue-600' : 'text-red-600',
+              'font-display text-base font-bold tabular-nums',
+              record.type === 'income' ? 'text-wala-in' : 'text-wala-out',
             ]"
           >
             {{ record.type === "income" ? "+" : "-" }}S/
             {{ formatAmount(getInitialAmount(record)) }}
           </div>
-          <div class="text-xs text-gray-500">
+          <div class="text-xs text-wala-ink-muted tabular-nums">
             de S/ {{ getTotal(record) }}
           </div>
         </div>
 
-        <!-- Monto normal para transacciones sin sistema de pagos / al contado -->
-        <div
-          v-else
-          class="text-right"
-        >
+        <!-- Monto normal para transacciones al contado -->
+        <div v-else class="text-right">
           <div
             :class="[
-              'text-base sm:text-lg font-bold tabular-nums',
-              record.type === 'income' ? 'text-blue-600' : 'text-red-600',
+              'font-display text-base font-bold tabular-nums',
+              record.type === 'income' ? 'text-wala-in' : 'text-wala-out',
             ]"
           >
             {{ record.type === "income" ? "+" : "-" }}S/
@@ -537,7 +407,7 @@
           </div>
           <div
             v-if="record.isSubjectToDetraction"
-            class="text-[11px] text-amber-700 font-medium"
+            class="text-xs text-wala-ink-secondary font-medium tabular-nums"
           >
             Total: S/ {{ formatAmount(record.amount) }}
           </div>
@@ -549,117 +419,70 @@
             name: 'DetailsRecords',
             params: { registerId: record.uuid },
           }"
-          class="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded-md transition-colors duration-200"
+          class="min-w-[44px] min-h-[44px] -my-2 -mr-2 inline-flex items-center justify-center text-wala-ink-muted hover:text-wala-ink rounded-lg transition-colors wala-focus"
           title="Ver detalles"
+          aria-label="Ver detalles"
         >
           <InfoCircle class="w-4 h-4" />
         </router-link>
       </div>
     </div>
 
-    <!-- Fecha -->
-    <div class="flex items-center gap-1.5 text-xs text-gray-500 mb-3">
-      <svg
-        class="w-3 h-3 shrink-0"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
+    <!-- Fecha y metadatos -->
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-wala-ink-muted">
+      <span class="inline-flex items-center gap-1">
+        <Clock class="w-3.5 h-3.5 shrink-0" />
+        <span class="truncate">{{ formatedDate(record.createdAt) }}</span>
+      </span>
+
+      <span
+        v-if="
+          record.type === 'income' &&
+          record.clientId &&
+          record.clientId !== 'anonymous-client'
+        "
+        class="inline-flex items-center gap-1 text-wala-ink-secondary font-medium"
       >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-        />
-      </svg>
-      <span class="truncate">{{ formatedDate(record.createdAt) }}</span>
+        <User class="w-3.5 h-3.5 shrink-0" />
+        <span class="truncate">{{ record.clientName }}</span>
+      </span>
+
+      <span
+        v-if="record.type === 'expense' && record.supplierId"
+        class="inline-flex items-center gap-1 text-wala-ink-secondary font-medium"
+      >
+        <Building class="w-3.5 h-3.5 shrink-0" />
+        <span class="truncate">{{ record.supplierName }}</span>
+      </span>
+
+      <span
+        v-if="itemCount > 0"
+        class="inline-flex items-center gap-1 text-wala-ink-muted"
+      >
+        <BoxIso class="w-3.5 h-3.5 shrink-0" />
+        <span class="tabular-nums">{{ itemCount }} {{ itemUnitLabel }}</span>
+      </span>
+
+      <span
+        v-if="metadataContextLabel"
+        class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-wala-paper border border-wala-divider text-wala-ink-secondary"
+      >
+        {{ metadataContextLabel }}
+      </span>
     </div>
 
-    <!-- Cliente (solo para ingresos con cliente no anónimo) -->
-    <div
-      v-if="
-        record.type === 'income' &&
-        record.clientId &&
-        record.clientId !== 'anonymous-client'
-      "
-      class="flex items-center gap-1 text-xs text-gray-600 mb-2 px-2 py-1 bg-gray-50 rounded-md"
+    <!-- Descripción si existe -->
+    <p
+      v-if="record.description"
+      class="mt-1.5 text-xs sm:text-sm text-wala-ink line-clamp-2"
     >
-      <svg
-        class="w-3 h-3 shrink-0"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-        />
-      </svg>
-      <span class="truncate font-medium">{{ record.clientName }}</span>
-    </div>
-
-    <!-- Proveedor (solo para egresos con proveedor) -->
-    <div
-      v-if="record.type === 'expense' && record.supplierId"
-      class="flex items-center gap-1 text-xs text-gray-600 mb-2 px-2 py-1 bg-gray-50 rounded-md"
-    >
-      <svg
-        class="w-3 h-3 shrink-0"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5"
-        />
-      </svg>
-      <span class="truncate font-medium">{{ record.supplierName }}</span>
-    </div>
-
-    <!-- Información adicional si existe -->
-    <div
-      v-if="record.description || record.products?.length"
-      class="pt-2 border-t border-gray-100 space-y-2"
-    >
-      <!-- Descripción -->
-      <p v-if="record.description" class="text-sm text-gray-600 line-clamp-2">
-        {{ record.description }}
-      </p>
-
-      <!-- Número de productos -->
-      <div
-        v-if="record.products?.length"
-        class="flex items-center gap-1 text-xs text-gray-500"
-      >
-        <svg
-          class="w-3 h-3 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-          />
-        </svg>
-        <span
-          >{{ record.products.length }} producto{{
-            record.products.length !== 1 ? "s" : ""
-          }}</span
-        >
-      </div>
-    </div>
+      {{ record.description }}
+    </p>
   </div>
 </template>
 
 <script setup>
+import { computed } from "vue";
 import {
   GraphUp,
   DatabaseExport,
@@ -667,6 +490,14 @@ import {
   SmartphoneDevice,
   InfoCircle,
   CreditCard,
+  Clock,
+  User,
+  Building,
+  BoxIso,
+  Check,
+  WarningTriangle,
+  WarningCircle,
+  Refresh,
 } from "@iconoir/vue";
 import { getInitialPaymentAmount } from "@/utils/paymentCalculator";
 import { toDateFromTimestamp } from "@/utils/dateHelpers";
@@ -676,6 +507,53 @@ const props = defineProps({
     type: Object,
     required: true,
   },
+  flat: {
+    type: Boolean,
+    default: false,
+  },
+});
+
+const containerClass = computed(() =>
+  props.flat
+    ? "py-3.5 bg-transparent"
+    : "bg-wala-surface rounded-xl border border-wala-divider p-4 transition-colors",
+);
+
+const itemCount = computed(
+  () => props.record.items?.length || props.record.materialItems?.length || 0,
+);
+
+const itemUnitLabel = computed(() =>
+  props.record.items?.length ? "prod." : "ins.",
+);
+
+const metadataContextLabel = computed(() => {
+  if (props.record.type === "income" && props.record.salesChannel) {
+    const channelLabels = {
+      LOCAL: "En Local",
+      DELIVERY: "Delivery",
+      TAKEAWAY: "Para Llevar",
+    };
+    return channelLabels[props.record.salesChannel] || null;
+  }
+
+  if (props.record.type === "expense" && props.record.category) {
+    const sub = props.record.subcategory;
+    if (sub === "owner_salary") return "Salario del dueño";
+    if (sub === "family_salary") return "Salarios familiares";
+    if (props.record.category === "owner_draw" || sub === "personal_withdrawal") {
+      return "Retiro personal";
+    }
+    const categoryLabels = {
+      materials: "Materiales",
+      labor: "Salarios del equipo",
+      overhead: "Gastos indirectos",
+      owner_draw: "Retiro personal",
+    };
+    return categoryLabels[props.record.category] || props.record.category;
+  }
+
+  return null;
 });
 
 function formatAmount(amount) {
@@ -739,58 +617,5 @@ function formatedDate(date) {
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-
-/* Números tabulares para mejor alineación */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-}
-
-/* Transiciones suaves */
-.transition-all {
-  transition-property: all;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Hover effects para touch devices */
-@media (hover: hover) {
-  .hover\:shadow-md:hover {
-    box-shadow:
-      0 4px 6px -1px rgba(0, 0, 0, 0.1),
-      0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  }
-}
-
-/* Estabilidad de layout */
-.shrink-0 {
-  flex-shrink: 0;
-}
-
-.truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Responsive adjustments mejorados */
-@media (max-width: 640px) {
-  /* Asegurar que los badges no se compriman demasiado */
-  .inline-flex.gap-1 {
-    min-width: fit-content;
-  }
-
-  /* Mejor espaciado en móvil */
-  .space-y-2 > * + * {
-    margin-top: 0.5rem;
-  }
-}
-
-/* Asegurar que las cifras no se deformen */
-@media (max-width: 480px) {
-  .tabular-nums {
-    font-size: 0.9rem;
-    line-height: 1.25rem;
-  }
 }
 </style>

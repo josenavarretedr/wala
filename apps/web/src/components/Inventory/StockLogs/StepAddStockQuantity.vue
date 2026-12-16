@@ -74,7 +74,7 @@
           {{ currentPresentation?.name || baseUnit }}
         </div>
       </div>
-      <p v-if="currentPresentation?.factor > 1" class="text-xs text-green-700 font-medium mt-1">
+      <p v-if="currentPresentation?.factor !== 1" class="text-xs text-green-700 font-medium mt-1">
         ✓ Equivale a {{ equivalentBaseQuantity }} {{ baseUnit }} en almacén
       </p>
     </div>

@@ -189,13 +189,13 @@ const routes = [
         path: 'records/:registerId',
         name: 'DetailsRecords',
         component: () => import('@/views/basicAccountingRecords/RecordsDetails.vue'),
-        meta: { permission: 'verReportes', title: 'Detalle de Registro' }
+        meta: { title: 'Detalle de Registro' }
       },
       {
         path: 'records/all',
         name: 'AllRecords',
         component: () => import('@/views/basicAccountingRecords/AllRecordsWrapper.vue'),
-        meta: { permission: 'verReportes', title: 'Todos los Registros' }
+        meta: { title: 'Todos los Registros' }
       },
 
       {
@@ -556,13 +556,13 @@ const routes = [
         path: 'sales',
         name: 'SalesView',
         component: () => import('@/views/Sales/SalesView.vue'),
-        meta: { requiresAuth: true, moduleKey: 'sales', title: 'Registrar Ventas' }
+        meta: { requiresAuth: true, moduleKey: 'sales', title: 'Análisis de Ventas' }
       },
       {
         path: 'expenses',
         name: 'ExpensesView',
         component: () => import('@/views/Expenses/ExpensesView.vue'),
-        meta: { requiresAuth: true, moduleKey: 'expenses', title: 'Registrar Gastos' }
+        meta: { requiresAuth: true, moduleKey: 'expenses', title: 'Análisis de Gastos' }
       },
       {
         path: 'income-statement',

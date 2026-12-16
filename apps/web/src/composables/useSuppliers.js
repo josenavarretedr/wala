@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import appFirebase from '@/firebaseInit';
 import { ensureBusinessId } from '@/composables/useBusinessUtils';
+import { calculatePaymentStatus } from '@/utils/paymentCalculator';
 import { v4 as uuidv4 } from 'uuid';
 
 const db = getFirestore(appFirebase);
@@ -59,11 +60,100 @@ export function useSuppliers() {
       );
 
       const snapshot = await getDocs(q);
-      const results = snapshot.docs.map(doc => ({
-        id: doc.id,
-        supplierId: doc.id,
-        ...doc.data()
+      let results = snapshot.docs.map(docSnap => ({
+        id: docSnap.id,
+        supplierId: docSnap.id,
+        ...docSnap.data()
       }));
+
+      // Reconciliar totales desde egresos reales para corregir metadata desfasada (ej. compras previas sin sync)
+      try {
+        const expensesQuery = query(
+          collection(db, 'businesses', currentBusinessId, 'transactions'),
+          where('type', '==', 'expense')
+        );
+        const expensesSnap = await getDocs(expensesQuery);
+        const statsBySupplier = new Map();
+
+        expensesSnap.docs.forEach((txDoc) => {
+          const tx = txDoc.data();
+          if (!tx.supplierId) return;
+
+          const txTotal = Number(tx.total ?? tx.amount ?? 0);
+          const txBalance = tx.balance !== undefined
+            ? Number(tx.balance || 0)
+            : calculatePaymentStatus(tx).balance;
+
+          const current = statsBySupplier.get(tx.supplierId) || {
+            totalExpenses: 0,
+            pendingBalance: 0,
+            transactionCount: 0,
+            lastExpense: null,
+          };
+
+          current.totalExpenses += txTotal;
+          current.pendingBalance += txBalance;
+          current.transactionCount += 1;
+
+          if (tx.createdAt) {
+            const txMs = tx.createdAt.toMillis ? tx.createdAt.toMillis() : 0;
+            const lastMs = current.lastExpense?.toMillis ? current.lastExpense.toMillis() : 0;
+            if (txMs > lastMs) {
+              current.lastExpense = tx.createdAt;
+            }
+          }
+
+          statsBySupplier.set(tx.supplierId, current);
+        });
+
+        const staleUpdates = [];
+        results = results.map((sup) => {
+          const live = statsBySupplier.get(sup.supplierId) || {
+            totalExpenses: 0,
+            pendingBalance: 0,
+            transactionCount: 0,
+            lastExpense: null,
+          };
+
+          const storedTotal = Number(sup.totalExpenses || 0);
+          const storedPending = Number(sup.pendingBalance || 0);
+          const storedCount = Number(sup.transactionCount || 0);
+
+          const isOutOfSync =
+            Math.abs(storedTotal - live.totalExpenses) > 0.01 ||
+            Math.abs(storedPending - live.pendingBalance) > 0.01 ||
+            storedCount !== live.transactionCount;
+
+          if (isOutOfSync) {
+            const supRef = doc(db, 'businesses', currentBusinessId, 'suppliers', sup.supplierId);
+            staleUpdates.push(
+              updateDoc(supRef, {
+                totalExpenses: live.totalExpenses,
+                pendingBalance: live.pendingBalance,
+                transactionCount: live.transactionCount,
+                lastExpense: live.lastExpense,
+                updatedAt: serverTimestamp(),
+              }).catch((syncErr) => {
+                console.warn(`⚠️ No se pudo sincronizar proveedor ${sup.supplierId}:`, syncErr);
+              })
+            );
+          }
+
+          return {
+            ...sup,
+            totalExpenses: live.totalExpenses,
+            pendingBalance: live.pendingBalance,
+            transactionCount: live.transactionCount,
+            lastExpense: live.lastExpense ?? sup.lastExpense ?? null,
+          };
+        });
+
+        if (staleUpdates.length > 0) {
+          Promise.allSettled(staleUpdates);
+        }
+      } catch (reconcileErr) {
+        console.warn('⚠️ No se pudieron reconciliar egresos de proveedores:', reconcileErr);
+      }
 
       suppliers.value = results;
       console.log(`✅ ${results.length} proveedores cargados`);
@@ -358,6 +448,39 @@ export function useSupplierDetails(supplierId) {
         uuid: doc.id,
         ...doc.data()
       }));
+
+      // Si las transacciones cargadas no coinciden con la metadata guardada del proveedor, sincronizar en Firestore
+      if (transactions.value.length > 0 && transactions.value.length < 100 && supplier.value) {
+        const liveTotal = transactions.value.reduce((sum, tx) => sum + Number(tx.total ?? tx.amount ?? 0), 0);
+        const livePending = transactions.value.reduce((sum, tx) => {
+          const bal = tx.balance !== undefined ? Number(tx.balance || 0) : calculatePaymentStatus(tx).balance;
+          return sum + bal;
+        }, 0);
+        const liveCount = transactions.value.length;
+
+        const isOutOfSync =
+          Math.abs(Number(supplier.value.totalExpenses || 0) - liveTotal) > 0.01 ||
+          Math.abs(Number(supplier.value.pendingBalance || 0) - livePending) > 0.01 ||
+          Number(supplier.value.transactionCount || 0) !== liveCount;
+
+        if (isOutOfSync) {
+          supplier.value = {
+            ...supplier.value,
+            totalExpenses: liveTotal,
+            pendingBalance: livePending,
+            transactionCount: liveCount,
+          };
+          const supRef = doc(db, 'businesses', currentBusinessId, 'suppliers', supplierId);
+          updateDoc(supRef, {
+            totalExpenses: liveTotal,
+            pendingBalance: livePending,
+            transactionCount: liveCount,
+            updatedAt: serverTimestamp(),
+          }).catch((syncErr) => {
+            console.warn('⚠️ No se pudo sincronizar metadata del proveedor:', syncErr);
+          });
+        }
+      }
     } catch (err) {
       console.error('Error obteniendo transacciones del proveedor:', err);
       error.value = err.message;
@@ -367,9 +490,23 @@ export function useSupplierDetails(supplierId) {
   }
 
   const financialStats = computed(() => {
+    if (transactions.value.length > 0 && (supplier.value?.transactionCount || 0) <= 100) {
+      const total = transactions.value.reduce((sum, tx) => sum + Number(tx.total ?? tx.amount ?? 0), 0);
+      const pending = transactions.value.reduce((sum, tx) => {
+        const bal = tx.balance !== undefined ? Number(tx.balance || 0) : calculatePaymentStatus(tx).balance;
+        return sum + bal;
+      }, 0);
+      return {
+        totalExpenses: total,
+        totalPaid: Math.max(total - pending, 0),
+        pendingBalance: pending,
+        transactionCount: transactions.value.length,
+      };
+    }
+
     const total = supplier.value?.totalExpenses || 0;
     const pending = supplier.value?.pendingBalance || 0;
-    const paid = total - pending;
+    const paid = Math.max(total - pending, 0);
 
     return {
       totalExpenses: total,

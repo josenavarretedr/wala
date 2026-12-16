@@ -1,46 +1,54 @@
 <template>
-  <div
-    class="bg-white rounded-xl shadow-sm border border-purple-200 p-3 sm:p-4 transition-all duration-200 hover:shadow-md hover:border-purple-300"
-  >
+  <div :class="containerClass">
     <!-- Header con información principal -->
-    <div class="flex items-center justify-between gap-3 mb-3">
+    <div class="flex items-center justify-between gap-3 mb-1.5">
       <!-- Lado izquierdo: Badges -->
       <div class="flex items-center gap-2 flex-1 min-w-0">
-        <!-- Badge de transferencia -->
-        <div
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium shrink-0 bg-purple-50 text-purple-700 border border-purple-200"
+        <span
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-semibold shrink-0 bg-wala-system-soft text-wala-system"
         >
-          <Repeat class="w-3 h-3" />
+          <Repeat class="w-3.5 h-3.5" />
           <span class="hidden sm:inline">Transferencia</span>
-        </div>
+        </span>
 
-        <!-- Flujo de cuentas -->
-        <div
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium shrink-0 bg-gray-50 text-gray-700 border border-gray-200"
+        <span
+          class="inline-flex items-center gap-1 text-xs font-medium text-wala-ink-secondary shrink-0"
         >
-          <component :is="getFromAccountIcon" class="w-3 h-3" />
-          <ArrowRight class="w-3 h-3 text-purple-500" />
-          <component :is="getToAccountIcon" class="w-3 h-3" />
-        </div>
+          <component
+            :is="getFromAccountIcon"
+            :class="[
+              'w-3.5 h-3.5',
+              record.fromAccount === 'cash' ? 'text-wala-in' : 'text-wala-system',
+            ]"
+          />
+          <ArrowRight class="w-3 h-3 text-wala-ink-muted" />
+          <component
+            :is="getToAccountIcon"
+            :class="[
+              'w-3.5 h-3.5',
+              record.toAccount === 'cash' ? 'text-wala-in' : 'text-wala-system',
+            ]"
+          />
+          <span class="hidden sm:inline">{{ getAccountsLabel }}</span>
+        </span>
       </div>
 
       <!-- Lado derecho: Monto y botón -->
       <div class="flex items-center gap-2 shrink-0">
-        <!-- Monto -->
         <div
-          class="text-base sm:text-lg font-bold tabular-nums text-purple-600"
+          class="font-display text-base font-bold tabular-nums text-wala-system"
         >
           S/ {{ formatAmount(record.amount) }}
         </div>
 
-        <!-- Botón de detalles -->
         <router-link
           :to="{
             name: 'DetailsRecords',
             params: { registerId: record.uuid },
           }"
-          class="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded-md transition-colors duration-200"
+          class="min-w-[44px] min-h-[44px] -my-2 -mr-2 inline-flex items-center justify-center text-wala-ink-muted hover:text-wala-ink rounded-lg transition-colors wala-focus"
           title="Ver detalles"
+          aria-label="Ver detalles de la transferencia"
         >
           <InfoCircle class="w-4 h-4" />
         </router-link>
@@ -48,22 +56,18 @@
     </div>
 
     <!-- Fecha -->
-    <div class="flex items-center gap-1.5 text-xs text-gray-500 mb-3">
-      <svg
-        class="w-3 h-3 shrink-0"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-        />
-      </svg>
+    <div class="flex items-center gap-1.5 text-xs text-wala-ink-muted">
+      <Clock class="w-3.5 h-3.5 shrink-0" />
       <span class="truncate">{{ formatedDate(record.createdAt) }}</span>
     </div>
+
+    <!-- Descripción o nota si existe -->
+    <p
+      v-if="record.description || record.notes"
+      class="mt-1.5 text-xs text-wala-ink-muted truncate"
+    >
+      {{ record.description || record.notes }}
+    </p>
   </div>
 </template>
 
@@ -74,6 +78,7 @@ import {
   Coins,
   SmartphoneDevice,
   InfoCircle,
+  Clock,
 } from "@iconoir/vue";
 import { computed } from "vue";
 
@@ -82,7 +87,17 @@ const props = defineProps({
     type: Object,
     required: true,
   },
+  flat: {
+    type: Boolean,
+    default: false,
+  },
 });
+
+const containerClass = computed(() =>
+  props.flat
+    ? "py-3.5 bg-transparent"
+    : "bg-wala-surface rounded-xl border border-wala-divider p-4 transition-colors",
+);
 
 // Computed properties para iconos y etiquetas
 const getFromAccountIcon = computed(() => {
@@ -91,16 +106,6 @@ const getFromAccountIcon = computed(() => {
 
 const getToAccountIcon = computed(() => {
   return props.record.toAccount === "cash" ? Coins : SmartphoneDevice;
-});
-
-const getFromAccountLabel = computed(() => {
-  const labels = { cash: "Efectivo", bank: "Yape/Plin" };
-  return labels[props.record.fromAccount] || props.record.fromAccount;
-});
-
-const getToAccountLabel = computed(() => {
-  const labels = { cash: "Efectivo", bank: "Yape/Plin" };
-  return labels[props.record.toAccount] || props.record.toAccount;
 });
 
 const getAccountsLabel = computed(() => {
@@ -127,50 +132,3 @@ function formatedDate(date) {
   });
 }
 </script>
-
-<style scoped>
-/* Números tabulares para mejor alineación */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-}
-
-/* Transiciones suaves */
-.transition-all {
-  transition-property: all;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Hover effects para touch devices */
-@media (hover: hover) {
-  .hover\:shadow-md:hover {
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
-      0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  }
-}
-
-/* Estabilidad de layout */
-.shrink-0 {
-  flex-shrink: 0;
-}
-
-.truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Responsive adjustments */
-@media (max-width: 640px) {
-  .inline-flex.gap-1 {
-    min-width: fit-content;
-  }
-}
-
-@media (max-width: 480px) {
-  .tabular-nums {
-    font-size: 0.9rem;
-    line-height: 1.25rem;
-  }
-}
-</style>

@@ -560,6 +560,7 @@
         :baseUnit="localFormData.unit || 'uni'"
         :basePrice="localFormData.price || 0"
         :baseCost="localFormData.cost || 0"
+        :productType="localFormData.type || 'MERCH'"
         @update:basePrice="localFormData.price = $event"
       />
     </div>
@@ -825,10 +826,14 @@ const formatNumber = (value) => {
 const handleSave = (payload) => {
   applyPriceValidation();
   syncMarginFromCurrentPrice();
+  const currentPres = localFormData.value.presentations || [];
+  const hasNonBasePresentations = currentPres.some(
+    (p) => !p.isBase && Number(p.factor) !== 1,
+  );
   const fullPayload = {
     ...payload,
-    presentations: localFormData.value.presentations || [],
-    hasPresentations: Boolean(localFormData.value.presentations && localFormData.value.presentations.length > 0),
+    presentations: hasNonBasePresentations ? currentPres : [],
+    hasPresentations: hasNonBasePresentations,
   };
   emit("save", fullPayload);
 };

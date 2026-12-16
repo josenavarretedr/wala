@@ -1,168 +1,221 @@
 <template>
   <div
     v-if="show"
-    class="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4"
+    class="fixed inset-0 z-50 overflow-y-auto bg-wala-ink/40 flex items-center justify-center p-4"
+    @click.self="close"
   >
-    <div class="bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden border border-gray-100 flex flex-col max-h-[90vh]">
+    <div class="bg-wala-surface border border-wala-divider rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col overflow-hidden">
       <!-- Header -->
-      <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between shrink-0">
-        <h3 class="font-bold text-gray-900 text-lg">Registrar Abono</h3>
+      <div class="px-6 py-4 border-b border-wala-divider flex items-center justify-between shrink-0">
+        <h3 class="font-display font-bold text-wala-ink text-lg">Registrar Abono</h3>
         <button
+          type="button"
           @click="close"
-          class="text-gray-400 hover:text-gray-600 p-1 rounded-lg hover:bg-gray-50 transition-colors"
+          class="min-h-[44px] min-w-[44px] -mr-2 rounded-lg text-wala-ink-muted hover:text-wala-ink hover:bg-wala-muted flex items-center justify-center transition-colors wala-focus"
+          aria-label="Cerrar modal"
         >
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-          </svg>
+          <Xmark class="w-5 h-5" />
         </button>
       </div>
 
       <!-- Body (Scrollable) -->
       <div class="p-6 overflow-y-auto space-y-5 flex-1">
-        <div class="bg-purple-50 p-4 rounded-xl border border-purple-100">
-          <p class="text-xs text-purple-700 uppercase tracking-wider font-semibold mb-1">Total Pendiente</p>
-          <p class="text-3xl font-extrabold text-purple-900 tabular-nums">S/ {{ remaining.toFixed(2) }}</p>
-          <p class="text-xs text-purple-600 mt-1">Gasto: {{ transaction.description || 'Gasto' }}</p>
+        <!-- Resumen de Deuda -->
+        <div class="bg-wala-paper border border-wala-divider rounded-xl p-4">
+          <p class="font-display text-xs text-wala-ink-muted uppercase tracking-wider font-bold mb-1">
+            Total Pendiente
+          </p>
+          <p class="font-display text-3xl font-extrabold text-wala-out tabular-nums">
+            S/ {{ remaining.toFixed(2) }}
+          </p>
+          <p class="text-xs text-wala-ink-secondary mt-1">
+            Gasto: {{ transaction.description || "Gasto" }}
+          </p>
         </div>
 
         <!-- Ajustar Precio Pactado (solo si es Acopio) -->
-        <div v-if="transaction.acopioId" class="bg-teal-50 p-4 rounded-xl border border-teal-100 space-y-2">
-          <div class="flex justify-between items-center">
-            <span class="text-xs text-teal-700 uppercase tracking-wider font-semibold">Gasto por Acopio</span>
-            <button type="button" @click="toggleAdjustPrice" class="text-xs font-bold text-teal-600 underline">
-              {{ isAdjustingPrice ? 'Cancelar Ajuste' : 'Ajustar Precio Pactado' }}
+        <div
+          v-if="transaction.acopioId"
+          class="bg-wala-system-soft/60 border border-wala-system/25 rounded-xl p-4 space-y-2.5"
+        >
+          <div class="flex justify-between items-center gap-2">
+            <span class="font-display text-xs text-wala-system uppercase tracking-wider font-bold">
+              Gasto por Acopio
+            </span>
+            <button
+              type="button"
+              @click="toggleAdjustPrice"
+              class="min-h-[44px] px-2 -my-2 text-xs font-semibold text-wala-system hover:underline rounded-lg wala-focus"
+            >
+              {{ isAdjustingPrice ? "Cancelar Ajuste" : "Ajustar Precio Pactado" }}
             </button>
           </div>
-          <p class="text-xs text-teal-600">
-            Cantidad acopiada: <span class="font-semibold">{{ acopioQuantity.toFixed(2) }} {{ acopioUnit }}</span>
+
+          <p class="text-xs text-wala-ink-secondary">
+            Cantidad acopiada:
+            <span class="font-semibold text-wala-ink tabular-nums">
+              {{ acopioQuantity.toFixed(2) }} {{ acopioUnit }}
+            </span>
           </p>
 
-          <div v-if="isAdjustingPrice" class="space-y-2 pt-2 border-t border-teal-200">
-            <label class="block text-xs font-semibold text-gray-600">Nuevo Precio Unitario Pactado</label>
+          <div v-if="isAdjustingPrice" class="space-y-2 pt-2.5 border-t border-wala-system/20">
+            <label class="block text-sm font-medium text-wala-ink">
+              Nuevo Precio Unitario Pactado
+            </label>
             <div class="relative">
-              <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">S/</span>
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-wala-ink-muted text-sm">
+                S/
+              </span>
               <input
                 v-model.number="adjustedUnitPrice"
                 type="number"
                 step="0.01"
                 min="0"
-                class="w-full pl-8 pr-4 py-2 border border-gray-300 rounded-lg focus:border-teal-500 focus:outline-none text-sm font-bold"
+                class="w-full pl-9 pr-4 min-h-[44px] border border-wala-divider bg-wala-surface rounded-xl focus:border-wala-primary focus:outline-none text-base sm:text-sm font-bold text-wala-ink tabular-nums wala-focus"
                 placeholder="0.00"
               />
             </div>
-            <div class="flex justify-between text-xs text-gray-500 pt-1">
+            <div class="flex justify-between text-xs text-wala-ink-secondary pt-1">
               <span>Nuevo total de deuda:</span>
-              <span class="font-bold text-teal-700">S/ {{ adjustedTotalAmount.toFixed(2) }}</span>
+              <span class="font-bold text-wala-system tabular-nums">
+                S/ {{ adjustedTotalAmount.toFixed(2) }}
+              </span>
             </div>
           </div>
         </div>
 
         <!-- Método de pago -->
         <div class="space-y-2">
-          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider">Método de Pago</label>
+          <label class="block font-display text-xs font-bold text-wala-ink-muted uppercase tracking-wider">
+            Método de Pago
+          </label>
           <div class="grid grid-cols-2 gap-3">
             <button
+              type="button"
               @click="selectedAccount = 'cash'"
               :class="[
-                'py-3 px-4 rounded-lg font-semibold border-2 transition-all flex items-center justify-center gap-2 text-sm',
+                'min-h-[44px] py-2.5 px-4 rounded-xl font-semibold transition-colors flex items-center justify-center gap-2 text-sm wala-focus',
                 selectedAccount === 'cash'
-                  ? 'border-green-500 bg-green-50 text-green-700'
-                  : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+                  ? 'border-2 border-wala-in bg-wala-in-soft/60 text-wala-in'
+                  : 'border border-wala-divider bg-wala-surface text-wala-ink-secondary hover:bg-wala-muted'
               ]"
             >
-              💵 Efectivo
+              <Cash class="w-4 h-4 shrink-0" />
+              <span>Efectivo</span>
             </button>
+
             <button
+              type="button"
               @click="selectedAccount = 'bank'"
               :class="[
-                'py-3 px-4 rounded-lg font-semibold border-2 transition-all flex items-center justify-center gap-2 text-sm',
+                'min-h-[44px] py-2.5 px-4 rounded-xl font-semibold transition-colors flex items-center justify-center gap-2 text-sm wala-focus',
                 selectedAccount === 'bank'
-                  ? 'border-purple-500 bg-purple-50 text-purple-700'
-                  : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+                  ? 'border-2 border-wala-system bg-wala-system-soft/60 text-wala-system'
+                  : 'border border-wala-divider bg-wala-surface text-wala-ink-secondary hover:bg-wala-muted'
               ]"
             >
-              🏦 Banco (Yape/Plin)
+              <SmartphoneDevice class="w-4 h-4 shrink-0" />
+              <span>Yape / Plin</span>
             </button>
           </div>
         </div>
 
         <!-- Tipo de abono -->
         <div class="space-y-2">
-          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider">Monto del abono</label>
+          <label class="block font-display text-xs font-bold text-wala-ink-muted uppercase tracking-wider">
+            Monto del abono
+          </label>
           <div class="space-y-2">
-            <label class="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 cursor-pointer">
+            <label class="flex items-center gap-3 p-3.5 min-h-[44px] rounded-xl border border-wala-divider bg-wala-paper hover:bg-wala-muted/50 cursor-pointer transition-colors">
               <input
                 v-model="paymentType"
                 type="radio"
                 value="complete"
-                class="w-4 h-4 text-purple-600 focus:ring-purple-500 border-gray-300"
+                class="w-4 h-4 accent-wala-primary border-wala-divider wala-focus"
               />
               <div class="flex-1">
-                <span class="text-sm font-semibold text-gray-800">Liquidar deuda total</span>
-                <span class="text-xs text-gray-500 block">Pagar los S/ {{ remaining.toFixed(2) }} ahora</span>
+                <span class="text-sm font-semibold text-wala-ink">Liquidar deuda total</span>
+                <span class="text-xs text-wala-ink-muted block tabular-nums">
+                  Pagar los S/ {{ remaining.toFixed(2) }} ahora
+                </span>
               </div>
             </label>
 
-            <label class="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-gray-50 cursor-pointer">
+            <label class="flex items-center gap-3 p-3.5 min-h-[44px] rounded-xl border border-wala-divider bg-wala-paper hover:bg-wala-muted/50 cursor-pointer transition-colors">
               <input
                 v-model="paymentType"
                 type="radio"
                 value="partial"
-                class="w-4 h-4 text-purple-600 focus:ring-purple-500 border-gray-300"
+                class="w-4 h-4 accent-wala-primary border-wala-divider wala-focus"
               />
               <div class="flex-1">
-                <span class="text-sm font-semibold text-gray-800">Abono parcial</span>
-                <span class="text-xs text-gray-500 block">Pagar una parte del saldo</span>
+                <span class="text-sm font-semibold text-wala-ink">Abono parcial</span>
+                <span class="text-xs text-wala-ink-muted block">Pagar una parte del saldo</span>
               </div>
             </label>
           </div>
         </div>
 
         <!-- Input Monto Parcial -->
-        <div v-if="paymentType === 'partial'" class="space-y-2 bg-gray-50 p-4 rounded-xl border border-gray-100">
-          <label class="block text-xs font-semibold text-gray-600">Monto a abonar</label>
+        <div
+          v-if="paymentType === 'partial'"
+          class="space-y-2 bg-wala-paper p-4 rounded-xl border border-wala-divider"
+        >
+          <label class="block text-sm font-medium text-wala-ink">Monto a abonar</label>
           <div class="relative">
-            <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">S/</span>
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-wala-ink-muted text-sm">
+              S/
+            </span>
             <input
               v-model.number="paymentAmount"
               type="number"
               step="0.01"
               min="0.01"
               :max="remaining"
-              class="w-full pl-8 pr-4 py-2 border-2 border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none text-base font-bold tabular-nums"
+              class="w-full pl-9 pr-4 min-h-[44px] border border-wala-divider bg-wala-surface rounded-xl focus:border-wala-primary focus:outline-none text-base sm:text-sm font-bold text-wala-ink tabular-nums wala-focus"
               placeholder="0.00"
               @input="validateAmount"
             />
           </div>
-          <div class="flex justify-between text-xs text-gray-500 pt-1">
+          <div class="flex justify-between text-xs text-wala-ink-secondary pt-1">
             <span>Nuevo saldo pendiente:</span>
-            <span class="font-bold text-red-600">S/ {{ newBalance.toFixed(2) }}</span>
+            <span class="font-bold text-wala-out tabular-nums">
+              S/ {{ newBalance.toFixed(2) }}
+            </span>
           </div>
         </div>
 
         <!-- Notas -->
         <div>
-          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Notas / Descripción (Opcional)</label>
+          <label class="block font-display text-xs font-bold text-wala-ink-muted uppercase tracking-wider mb-1.5">
+            Notas / Descripción (Opcional)
+          </label>
           <textarea
             v-model="notes"
             rows="2"
+            data-preserve-case="true"
             placeholder="Ej: Pago de cuota de fin de mes..."
-            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none text-sm"
+            class="w-full px-3.5 py-2.5 border border-wala-divider bg-wala-paper rounded-xl focus:border-wala-primary focus:outline-none text-base sm:text-sm text-wala-ink placeholder:text-wala-ink-muted wala-focus"
           ></textarea>
         </div>
 
-        <!-- Error -->
-        <p v-if="validationError" class="text-xs text-red-600 flex items-center gap-1.5">
-          <span>⚠️</span> {{ validationError }}
-        </p>
+        <!-- Error / Alerta de Caja -->
+        <div
+          v-if="validationError"
+          class="bg-wala-highlight border border-wala-divider text-wala-ink rounded-xl px-3.5 py-2.5 text-xs flex items-center gap-2"
+          role="alert"
+        >
+          <WarningTriangle class="w-4 h-4 text-wala-primary shrink-0" />
+          <span>{{ validationError }}</span>
+        </div>
       </div>
 
       <!-- Footer -->
-      <div class="px-6 py-4 border-t border-gray-100 flex gap-3 shrink-0">
+      <div class="px-6 py-4 border-t border-wala-divider flex gap-3 shrink-0">
         <button
           type="button"
           @click="close"
-          class="flex-1 py-2.5 px-4 border border-gray-300 rounded-lg text-gray-700 font-semibold hover:bg-gray-50 transition-colors text-sm"
+          class="flex-1 min-h-[48px] px-4 border border-wala-divider bg-wala-surface rounded-xl text-wala-ink font-semibold hover:bg-wala-muted transition-colors text-sm wala-focus"
         >
           Cancelar
         </button>
@@ -171,10 +224,10 @@
           @click.prevent="handlePaymentClick"
           :disabled="isSubmitting || (hasOpeningToday && (!!validationError || !selectedAccount))"
           :class="[
-            'flex-1 py-2.5 px-4 text-white font-semibold rounded-lg transition-colors text-sm flex items-center justify-center gap-2',
+            'flex-1 min-h-[48px] px-4 font-semibold rounded-xl transition-colors text-sm flex items-center justify-center gap-2 wala-focus',
             !hasOpeningToday
-              ? 'bg-purple-400 opacity-70 cursor-pointer'
-              : 'bg-purple-600 hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed'
+              ? 'bg-wala-muted text-wala-ink-muted cursor-not-allowed'
+              : 'bg-wala-system hover:bg-wala-system-hover text-white disabled:opacity-50 disabled:cursor-not-allowed'
           ]"
         >
           <span v-if="isSubmitting" class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></span>
@@ -188,6 +241,7 @@
 <script setup>
 import { ref, computed, watch, onUnmounted } from "vue";
 import { useRoute } from "vue-router";
+import { Cash, SmartphoneDevice, WarningTriangle, Xmark } from "@iconoir/vue";
 import { useAccountsPayable } from "@/composables/useAccountsPayable";
 import { useTransactionStore } from "@/stores/transaction/transactionStore";
 import { useAccountsBalanceStore } from "@/stores/AccountsBalanceApp/accountsBalanceStore";
@@ -326,7 +380,7 @@ const acopioQuantity = computed(() => {
 });
 
 const acopioUnit = computed(() => {
-  return props.transaction.materialItems?.[0]?.unit || 'uni';
+  return props.transaction.materialItems?.[0]?.unit || "uni";
 });
 
 const acopioCurrentPrice = computed(() => {
@@ -344,10 +398,14 @@ function toggleAdjustPrice() {
   }
 }
 
-watch(() => props.transaction, (newVal) => {
-  isAdjustingPrice.value = false;
-  adjustedUnitPrice.value = newVal?.materialItems?.[0]?.cost || 0;
-}, { immediate: true });
+watch(
+  () => props.transaction,
+  (newVal) => {
+    isAdjustingPrice.value = false;
+    adjustedUnitPrice.value = newVal?.materialItems?.[0]?.cost || 0;
+  },
+  { immediate: true }
+);
 
 const remaining = computed(() => {
   if (isAdjustingPrice.value) {
@@ -365,14 +423,14 @@ const newBalance = computed(() => {
 // Validación en tiempo real
 watch([paymentType, paymentAmount, selectedAccount, remaining, hasOpeningToday], () => {
   validationError.value = "";
-  
+
   if (!hasOpeningToday.value) {
     validationError.value = "Debes aperturar la caja antes de registrar un pago o liquidación";
     return;
   }
 
   if (!selectedAccount.value) {
-    validationError.value = "Debes seleccionar una cuenta (Efectivo/Banco)";
+    validationError.value = "Debes seleccionar una cuenta (Efectivo/Yape o Plin)";
     return;
   }
 
@@ -393,8 +451,6 @@ function validateAmount() {
 
 async function submitPayment() {
   if (!hasOpeningToday.value || validationError.value || !selectedAccount.value) return;
-
-  if (validationError.value || !selectedAccount.value) return;
 
   isSubmitting.value = true;
 

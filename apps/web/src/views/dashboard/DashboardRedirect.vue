@@ -71,7 +71,7 @@
 
     <!-- Botones principales fijos -->
     <div
-      class="fixed bottom-0 left-0 right-0 z-50 bg-white rounded-2xl shadow-xl"
+      class="fixed bottom-0 left-0 right-0 z-40 bg-wala-surface/95 backdrop-blur-sm border-t border-wala-divider"
     >
       <MainBtns />
     </div>
@@ -261,41 +261,3 @@ onMounted(async () => {
   await autoStartIfFirstVisit();
 });
 </script>
-
-<style scoped>
-.card-hover {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.card-hover:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    0 10px 15px -3px rgba(0, 0, 0, 0.1),
-    0 4px 6px -2px rgba(0, 0, 0, 0.05);
-}
-
-/* Transiciones suaves para la cuadrícula */
-.grid > div {
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Sombras cuidadas para microaplicaciones */
-.aspect-square {
-  box-shadow:
-    0 1px 3px 0 rgba(0, 0, 0, 0.1),
-    0 1px 2px 0 rgba(0, 0, 0, 0.06);
-}
-
-.aspect-square:hover {
-  box-shadow:
-    0 4px 6px -1px rgba(0, 0, 0, 0.1),
-    0 2px 4px -1px rgba(0, 0, 0, 0.06);
-}
-
-/* Responsive breakpoints */
-@media (max-width: 375px) {
-  .grid {
-    gap: 0.5rem;
-  }
-}
-</style>

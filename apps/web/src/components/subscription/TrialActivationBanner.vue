@@ -1,132 +1,113 @@
 <template>
   <div
     v-if="visible"
-    class="group relative overflow-hidden rounded-xl border-2 transition-all duration-300 backdrop-blur-md shadow-sm hover:shadow-md hover:-translate-y-0.5"
-    :class="bannerClasses"
+    class="bg-wala-surface border border-wala-divider rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors"
   >
-    <div
-      class="p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 relative z-10"
-    >
-      <div class="flex items-start gap-4 flex-1 min-w-0">
-        <!-- Icon container -->
-        <div
-          class="w-12 h-12 rounded-xl flex items-center justify-center border shadow-xs shrink-0 transition-transform duration-300 group-hover:scale-105"
-          :class="iconContainerClasses"
-        >
-          <TaskList v-if="currentState === 'incomplete'" class="w-6 h-6" />
-          <Gift v-else-if="currentState === 'eligible'" class="w-6 h-6" />
-          <BrightCrown v-else-if="currentState === 'active'" class="w-6 h-6" />
-          <InfoCircle v-else-if="currentState === 'expired'" class="w-6 h-6" />
-          <BrightCrown v-else class="w-6 h-6" />
-        </div>
-
-        <div class="space-y-1.5 flex-1 min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span
-              class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border"
-              :class="badgeClasses"
-            >
-              {{ badgeText }}
-            </span>
-            <span
-              v-if="isTrialActive"
-              class="text-xs font-semibold text-[#E35336] bg-[#E35336]/10 border border-[#E35336]/20 px-2 py-0.5 rounded-md flex items-center gap-1 animate-pulse"
-            >
-              <Flash class="w-3.5 h-3.5" />
-              <span>Modo Pro Activo</span>
-            </span>
-          </div>
-
-          <h3 class="text-base font-bold text-gray-900 leading-tight">
-            {{ titleText }}
-          </h3>
-
-          <p class="text-xs text-gray-600 max-w-xl">
-            {{ descriptionText }}
-          </p>
-
-          <!-- Progress bar for incomplete profile -->
-          <div
-            v-if="showProfileProgress"
-            class="mt-3 flex items-center gap-3 pt-1 flex-wrap sm:flex-nowrap"
-          >
-            <div
-              class="w-36 h-2 bg-gray-100 rounded-full overflow-hidden border border-gray-200/30 shrink-0"
-            >
-              <div
-                class="h-full bg-blue-600 transition-all duration-500 rounded-full"
-                :style="{ width: `${completionPercentage}%` }"
-              ></div>
-            </div>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-xs font-semibold text-gray-600"
-                >{{ completionPercentage }}% completado</span
-              >
-              <span
-                v-if="missingFields.length > 0"
-                class="text-[10px] text-amber-600 font-medium bg-amber-50 border border-amber-100 px-1.5 py-0.5 rounded-md"
-              >
-                (Falta: {{ missingFields[0] }})
-              </span>
-            </div>
-          </div>
-
-          <!-- Progress bar for active trial -->
-          <div
-            v-if="isTrialActive && daysRemaining !== null"
-            class="mt-3 flex items-center gap-3 pt-1"
-          >
-            <div
-              class="w-36 h-2 bg-[#E35336]/10 rounded-full overflow-hidden border border-[#E35336]/20 shrink-0"
-            >
-              <div
-                class="h-full bg-[#E35336] rounded-full"
-                :style="{ width: `${(daysRemaining / 5) * 100}%` }"
-              ></div>
-            </div>
-            <span class="text-xs font-semibold text-[#E35336]">
-              Quedan {{ daysRemaining }} día{{
-                daysRemaining !== 1 ? "s" : ""
-              }}
-              de prueba
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Action Button -->
+    <div class="flex items-start gap-3.5 flex-1 min-w-0">
+      <!-- Icon container -->
       <div
-        class="flex items-center gap-3 w-full md:w-auto justify-end shrink-0"
+        class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+        :class="iconContainerClasses"
       >
-        <button
-          v-if="actionText"
-          @click="handleAction"
-          :disabled="isActivating"
-          class="group w-full md:w-auto px-5 py-2.5 rounded-lg font-bold text-xs shadow-sm transition-all duration-200 active:scale-[0.98] flex items-center justify-center gap-1.5"
-          :class="actionButtonClasses"
-        >
-          <span
-            v-if="isActivating"
-            class="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-current"
-          ></span>
-          <template v-else>
-            <span>{{ actionText }}</span>
-            <svg
-              class="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2.5"
-                d="M9 5l7 7-7 7"
-              />
-            </svg>
-          </template>
-        </button>
+        <TaskList v-if="currentState === 'incomplete'" class="w-5 h-5" />
+        <Gift v-else-if="currentState === 'eligible'" class="w-5 h-5" />
+        <BrightCrown v-else-if="currentState === 'active'" class="w-5 h-5" />
+        <InfoCircle v-else-if="currentState === 'expired'" class="w-5 h-5" />
+        <BrightCrown v-else class="w-5 h-5" />
       </div>
+
+      <div class="space-y-1.5 flex-1 min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span
+            class="px-2.5 py-0.5 rounded-full font-display text-xs font-bold uppercase tracking-wider"
+            :class="badgeClasses"
+          >
+            {{ badgeText }}
+          </span>
+          <span
+            v-if="isTrialActive"
+            class="text-xs font-semibold text-wala-primary bg-wala-primary-soft px-2.5 py-0.5 rounded-full inline-flex items-center gap-1"
+          >
+            <Flash class="w-3.5 h-3.5" />
+            <span>Modo Pro Activo</span>
+          </span>
+        </div>
+
+        <h3 class="font-display text-base font-bold text-wala-ink leading-snug">
+          {{ titleText }}
+        </h3>
+
+        <p class="text-xs sm:text-sm text-wala-ink-secondary max-w-xl">
+          {{ descriptionText }}
+        </p>
+
+        <!-- Progress bar for incomplete profile -->
+        <div
+          v-if="showProfileProgress"
+          class="pt-1.5 flex items-center gap-3 flex-wrap sm:flex-nowrap"
+        >
+          <div
+            class="w-36 h-2 bg-wala-muted rounded-full overflow-hidden shrink-0"
+          >
+            <div
+              class="h-full bg-wala-system transition-all duration-300 rounded-full"
+              :style="{ width: `${completionPercentage}%` }"
+            ></div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-semibold text-wala-ink-secondary tabular-nums">
+              {{ completionPercentage }}% completado
+            </span>
+            <span
+              v-if="missingFields.length > 0"
+              class="text-xs text-wala-ink font-medium bg-wala-highlight px-2 py-0.5 rounded-lg"
+            >
+              Falta: {{ missingFields[0] }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Progress bar for active trial -->
+        <div
+          v-if="isTrialActive && daysRemaining !== null"
+          class="pt-1.5 flex items-center gap-3"
+        >
+          <div
+            class="w-36 h-2 bg-wala-primary-soft rounded-full overflow-hidden shrink-0"
+          >
+            <div
+              class="h-full bg-wala-primary rounded-full"
+              :style="{ width: `${(daysRemaining / 5) * 100}%` }"
+            ></div>
+          </div>
+          <span class="text-xs font-semibold text-wala-primary tabular-nums">
+            Quedan {{ daysRemaining }} día{{ daysRemaining !== 1 ? "s" : "" }} de prueba
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Button -->
+    <div
+      v-if="actionText"
+      class="flex items-center w-full md:w-auto justify-end shrink-0"
+    >
+      <button
+        type="button"
+        @click="handleAction"
+        :disabled="isActivating"
+        class="w-full md:w-auto min-h-[44px] px-4 rounded-xl font-semibold text-xs sm:text-sm transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 wala-focus"
+        :class="actionButtonClasses"
+      >
+        <span
+          v-if="isActivating"
+          class="wala-spin rounded-full h-3.5 w-3.5 border-2 border-current border-t-transparent"
+        ></span>
+        <template v-else>
+          <span>{{ actionText }}</span>
+          <NavArrowRight class="w-4 h-4 shrink-0" />
+        </template>
+      </button>
     </div>
   </div>
 </template>
@@ -139,7 +120,7 @@ import { useUserStore } from "@/stores/useUserStore";
 import { useProfileCompletion } from "@/composables/useProfileCompletion";
 import { useSubscription } from "@/composables/useSubscription";
 import { useToast } from "@/composables/useToast";
-import { TaskList, Gift, BrightCrown, InfoCircle, Flash } from "@iconoir/vue";
+import { TaskList, Gift, BrightCrown, InfoCircle, Flash, NavArrowRight } from "@iconoir/vue";
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -272,64 +253,49 @@ const actionText = computed(() => {
   }
 });
 
-// Tailwind UI configurations
-const bannerClasses = computed(() => {
-  switch (currentState.value) {
-    case "incomplete":
-      return "border-blue-100 hover:border-blue-200 bg-white/95";
-    case "eligible":
-      return "border-emerald-200 hover:border-emerald-300 shadow-emerald-500/5 bg-white/95";
-    case "active":
-      return "border-[#E35336]/20 hover:border-[#E35336]/30 bg-white/95";
-    case "expired":
-      return "border-amber-100 hover:border-amber-200 bg-white/95";
-    default:
-      return "border-gray-100 hover:border-gray-200 bg-white/95";
-  }
-});
-
+// Tailwind UI configurations (5 roles semánticos)
 const iconContainerClasses = computed(() => {
   switch (currentState.value) {
     case "incomplete":
-      return "bg-blue-50 border-blue-100 text-blue-600";
+      return "bg-wala-system-soft text-wala-system";
     case "eligible":
-      return "bg-emerald-50 border-emerald-100 text-emerald-600 shadow-sm shadow-emerald-500/10";
+      return "bg-wala-in-soft text-wala-in";
     case "active":
-      return "bg-[#E35336]/10 border-[#E35336]/20 text-[#E35336] shadow-sm shadow-[#E35336]/10";
+      return "bg-wala-primary-soft text-wala-primary";
     case "expired":
-      return "bg-amber-50 border-amber-100 text-amber-700";
+      return "bg-wala-highlight text-wala-ink";
     default:
-      return "bg-gray-50 border-gray-100 text-gray-600";
+      return "bg-wala-muted text-wala-ink-secondary";
   }
 });
 
 const badgeClasses = computed(() => {
   switch (currentState.value) {
     case "incomplete":
-      return "bg-blue-50 text-blue-700 border-blue-200";
+      return "bg-wala-system-soft text-wala-system";
     case "eligible":
-      return "bg-emerald-50 text-emerald-700 border-emerald-200 font-extrabold animate-pulse";
+      return "bg-wala-in-soft text-wala-in";
     case "active":
-      return "bg-[#E35336]/10 text-[#E35336] border-[#E35336]/20";
+      return "bg-wala-primary-soft text-wala-primary";
     case "expired":
-      return "bg-amber-50 text-amber-700 border-amber-200";
+      return "bg-wala-highlight text-wala-ink";
     default:
-      return "bg-gray-50 text-gray-700 border-gray-200";
+      return "bg-wala-muted text-wala-ink-secondary";
   }
 });
 
 const actionButtonClasses = computed(() => {
   switch (currentState.value) {
     case "incomplete":
-      return "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/10 hover:shadow-blue-600/20";
+      return "bg-wala-system hover:bg-wala-system-hover text-white";
     case "eligible":
-      return "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20 hover:shadow-emerald-600/30";
+      return "bg-wala-in hover:opacity-90 text-white";
     case "active":
-      return "bg-[#E35336] hover:bg-[#c2412b] text-white shadow-[#E35336]/10 hover:shadow-[#E35336]/20";
+      return "border border-wala-divider bg-wala-surface hover:bg-wala-muted text-wala-ink";
     case "expired":
-      return "bg-amber-600 hover:bg-amber-700 text-white shadow-amber-600/10 hover:shadow-amber-600/20";
+      return "bg-wala-primary hover:bg-wala-primary-hover text-white";
     default:
-      return "bg-gray-800 hover:bg-gray-900 text-white";
+      return "bg-wala-ink hover:opacity-90 text-white";
   }
 });
 

@@ -109,6 +109,69 @@ async function updateClientMetadata(businessId, clientId) {
 }
 
 /**
+ * Actualiza la metadata agregada de un proveedor/socio basándose en sus egresos activos.
+ * @param {string} businessId - ID del negocio
+ * @param {string} supplierId - ID del proveedor
+ */
+async function updateSupplierMetadata(businessId, supplierId) {
+  if (!supplierId) {
+    return;
+  }
+
+  try {
+    console.log(`🔍 Actualizando metadata del proveedor: ${supplierId}`);
+
+    const transactionsRef = db.collection(`businesses/${businessId}/transactions`);
+    const snapshot = await transactionsRef
+      .where('supplierId', '==', supplierId)
+      .where('type', '==', 'expense')
+      .get();
+
+    let totalExpenses = 0;
+    let pendingBalance = 0;
+    let lastExpense = null;
+    const transactionCount = snapshot.size;
+
+    snapshot.docs.forEach(doc => {
+      const transaction = doc.data();
+
+      totalExpenses += transaction.amount || 0;
+
+      if (transaction.balance) {
+        pendingBalance += transaction.balance;
+      }
+
+      if (transaction.createdAt) {
+        const transactionTime = transaction.createdAt.toMillis ? transaction.createdAt.toMillis() : 0;
+        const lastExpenseTime = lastExpense ? (lastExpense.toMillis ? lastExpense.toMillis() : 0) : 0;
+
+        if (transactionTime > lastExpenseTime) {
+          lastExpense = transaction.createdAt;
+        }
+      }
+    });
+
+    const supplierRef = db.doc(`businesses/${businessId}/suppliers/${supplierId}`);
+    await supplierRef.update({
+      totalExpenses,
+      pendingBalance,
+      transactionCount,
+      lastExpense,
+      updatedAt: Timestamp.now()
+    });
+
+    console.log(`✅ Metadata actualizada para proveedor ${supplierId}:`, {
+      totalExpenses: totalExpenses.toFixed(2),
+      pendingBalance: pendingBalance.toFixed(2),
+      transactionCount
+    });
+  } catch (error) {
+    console.error(`❌ Error actualizando metadata del proveedor ${supplierId}:`, error);
+    throw error;
+  }
+}
+
+/**
  * Marca una cotización como convertida a transacción
  * @param {string} businessId - ID del negocio
  * @param {string} quoteId - ID de la cotización
@@ -198,6 +261,21 @@ exports.processTransactionBackground = onDocumentCreated({
       );
     }
 
+    // 1️⃣b ACTUALIZAR METADATA DEL PROVEEDOR / SOCIO (si aplica)
+    if (
+      transaction.supplierId &&
+      (transaction.type === 'expense' || transaction.type === 'payment')
+    ) {
+      operations.push(
+        updateSupplierMetadata(businessId, transaction.supplierId)
+          .then(() => ({ operation: 'updateSupplierMetadata', status: 'success' }))
+          .catch(err => {
+            errors.push({ operation: 'updateSupplierMetadata', error: err.message });
+            return { operation: 'updateSupplierMetadata', status: 'failed', error: err.message };
+          })
+      );
+    }
+
     // 2️⃣ MARCAR COTIZACIÓN COMO CONVERTIDA (si aplica)
     if (transaction.quoteId) {
       operations.push(
@@ -268,3 +346,4 @@ exports.processTransactionBackground = onDocumentCreated({
 });
 
 exports.updateClientMetadata = updateClientMetadata;
+exports.updateSupplierMetadata = updateSupplierMetadata;

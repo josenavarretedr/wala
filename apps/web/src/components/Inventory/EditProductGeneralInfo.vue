@@ -399,7 +399,7 @@
               d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
             ></path>
           </svg>
-          Unidad de Medida *
+          Unidad mínima de control (Almacén) *
         </div>
       </label>
       <select
@@ -415,12 +415,19 @@
           {{ option.label }}
         </option>
       </select>
-      <p
-        v-if="localFormData.type === 'SERVICE'"
-        class="text-xs text-gray-500 mt-1"
-      >
-        Los servicios solo pueden usar la unidad "Servicio"
+      <p class="text-xs text-gray-500 mt-1">
+        {{
+          localFormData.type === 'SERVICE'
+            ? 'Los servicios solo pueden usar la unidad "Servicio"'
+            : 'Unidad más pequeña en la que cuentas tu stock, consumes en recetas o vendes al detalle. Los paquetes, cajas o sacos se configuran como Empaques.'
+        }}
       </p>
+      <div
+        v-if="localFormData.stock > 0 && localFormData.unit !== originalData.unit"
+        class="mt-2 p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800"
+      >
+        ⚠️ Al cambiar la unidad mínima, el stock actual ({{ localFormData.stock }}) y el costo guardado no se reconvierten automáticamente.
+      </div>
     </div>
 
     <!-- Presentaciones y Multi-empaque (Resumen y enlace directo) -->
@@ -433,11 +440,15 @@
           <h4 class="text-sm font-semibold text-indigo-950 flex items-center gap-2">
             Presentaciones / Empaques
             <span class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-medium">
-              Unidad base: {{ localFormData.unit || "uni" }}
+              Unidad mínima: {{ localFormData.unit || "uni" }}
             </span>
           </h4>
           <p class="text-xs text-indigo-800/80 mt-0.5">
-            Configura presentaciones adicionales (cajas, six-packs, sacos) y sus precios de venta en Información Económica.
+            {{
+              localFormData.type === 'RAW_MATERIAL'
+                ? 'Configura los empaques en los que compras este insumo (cajas, sacos, paquetes).'
+                : 'Configura empaques adicionales (cajas, six-packs, sacos) y sus precios de venta en Información Económica.'
+            }}
           </p>
         </div>
         <router-link
@@ -450,7 +461,7 @@
           }"
           class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-white border border-indigo-200 rounded-lg hover:bg-indigo-50 transition-colors shadow-xs"
         >
-          Configurar precios y empaques →
+          {{ localFormData.type === 'RAW_MATERIAL' ? 'Configurar empaques →' : 'Configurar precios y empaques →' }}
         </router-link>
       </div>
 
@@ -467,11 +478,17 @@
           <span class="text-gray-400">•</span>
           <span class="text-indigo-600 font-medium">x{{ pres.factor }} {{ localFormData.unit || "uni" }}</span>
           <span class="text-gray-400">•</span>
-          <span class="font-bold text-emerald-700">S/ {{ Number(pres.price || 0).toFixed(2) }}</span>
+          <span
+            v-if="localFormData.type === 'RAW_MATERIAL' || (Array.isArray(pres.usage) && !pres.usage.includes('sell'))"
+            class="font-bold text-orange-700"
+          >
+            Costo ref. S/ {{ ((Number(localFormData.cost) || 0) * Number(pres.factor || 1)).toFixed(2) }}
+          </span>
+          <span v-else class="font-bold text-emerald-700">S/ {{ Number(pres.price || 0).toFixed(2) }}</span>
         </div>
       </div>
       <div v-else class="text-xs text-indigo-700/70 italic">
-        Actualmente opera solo en unidad base ({{ localFormData.unit || "uni" }}).
+        Actualmente opera solo en unidad mínima ({{ localFormData.unit || "uni" }}).
       </div>
     </div>
 
@@ -903,6 +920,7 @@ import NavigationBtnEditProduct from "./NavigationBtnEditProduct.vue";
 import { useToast } from "@/composables/useToast";
 import { useBusinessStore } from "@/stores/businessStore";
 import { getBusinessCapabilities } from "@/utils/businessCapabilities";
+import { getAvailableUnitsForProductType } from "@/constants/presentations";
 
 const createLocalId = (prefix = "id") => {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
@@ -1303,17 +1321,10 @@ const removeOption = (attributeIndex, optionIndex) => {
 
 // Computed: Opciones de unidad disponibles según el tipo de producto
 const availableUnitOptions = computed(() => {
-  if (localFormData.value.type === "SERVICE") {
-    return [{ value: "service", label: "Servicio" }];
-  }
-
-  return [
-    { value: "uni", label: "Unidad (uni)" },
-    { value: "porcion", label: "Porción" },
-    { value: "kg", label: "Kilogramo" },
-    { value: "lt", label: "Litro" },
-    { value: "m", label: "Metro" },
-  ];
+  return getAvailableUnitsForProductType(
+    localFormData.value.type,
+    localFormData.value.unit,
+  );
 });
 
 // Watch: Ajustar trackStock y unit automáticamente según el tipo

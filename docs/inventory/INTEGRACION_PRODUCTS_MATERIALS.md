@@ -1,5 +1,7 @@
 # 📦 Integración de Products Collection para Materials
 
+> **Nota de actualización (Diciembre 2026):** Este documento describe la integración base original. Para el flujo vigente con **empaques/presentaciones ("La Casera")**, distinción `RAW_MATERIAL` vs. `MERCH`, `stock: 0` + `price: 0` en creación desde compras y conversión automática a unidad mínima, ver [SISTEMA_PRESENTACIONES.md](SISTEMA_PRESENTACIONES.md).
+
 ## 🎯 Problema Resuelto
 
 ### Situación Anterior

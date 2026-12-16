@@ -35,7 +35,13 @@ export const useUserStore = defineStore('user', {
     },
 
     hasPermission: (state) => (permission) => {
-      return state.currentBusiness?.permissions[permission] === true
+      if (
+        state.currentBusiness?.permissions?.admin === true ||
+        state.currentBusiness?.rol === 'gerente'
+      ) {
+        return true;
+      }
+      return state.currentBusiness?.permissions?.[permission] === true;
     },
 
     // Obtener negocio principal (por defecto)

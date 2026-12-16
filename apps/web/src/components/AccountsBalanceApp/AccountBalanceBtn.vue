@@ -1,22 +1,22 @@
 <template>
   <div class="w-full">
     <button
+      type="button"
       @click="handleClick"
       :class="[
-        'w-full py-3 px-4 sm:py-4 sm:px-6 text-base sm:text-lg font-semibold rounded-xl shadow-lg transition-all duration-200 flex items-center justify-center gap-2 sm:gap-3 backdrop-blur-sm',
-        !hasBothTransactions
-          ? 'transform hover:scale-[1.02] active:scale-[0.98] cursor-pointer'
-          : 'cursor-not-allowed opacity-60',
-        !hasOpeningToday
-          ? 'bg-[#E35336] text-white shadow-orange-500/25 hover:bg-[#cb4429] hover:shadow-orange-500/35'
-          : 'bg-purple-700 text-white shadow-purple-500/25 hover:bg-purple-800 hover:shadow-purple-500/35',
+        'w-full min-h-[48px] px-4 rounded-xl font-display font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors wala-focus',
+        hasBothTransactions
+          ? 'bg-wala-muted text-wala-ink-muted cursor-not-allowed'
+          : !hasOpeningToday
+            ? 'bg-wala-primary hover:bg-wala-primary-hover text-white cursor-pointer'
+            : 'border border-wala-divider bg-wala-surface text-wala-ink hover:bg-wala-muted cursor-pointer',
       ]"
     >
       <component
         :is="currentIcon"
-        class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0"
+        class="w-5 h-5 shrink-0"
       />
-      <span class="font-bold tracking-wide text-sm sm:text-base truncate">{{
+      <span class="tracking-wide truncate">{{
         currentText
       }}</span>
     </button>

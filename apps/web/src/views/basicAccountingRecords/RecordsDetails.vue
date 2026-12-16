@@ -1,10 +1,10 @@
 <template>
   <div
-    class="space-y-4 max-w-2xl mx-auto bg-white shadow-2xl shadow-gray-300/50 rounded-3xl border border-gray-100 p-4 sm:p-6 mb-20"
+    class="space-y-5 max-w-2xl mx-auto px-4 sm:px-7 py-4 sm:py-6 sm:bg-wala-surface sm:border sm:border-wala-divider sm:rounded-xl mb-20"
     ref="captureTarget"
   >
     <!-- HEADER -->
-    <div class="flex justify-end items-center gap-3 mb-3 no-share-item">
+    <div class="flex justify-end items-center gap-3 pb-3 border-b border-wala-divider no-share-item">
       <CloseBtn v-bind="closeBtnConfig" />
     </div>
 
@@ -15,8 +15,8 @@
         v-if="isLoading"
         class="flex flex-col items-center justify-center py-12"
       >
-        <SpinnerIcon size="lg" class="text-gray-600 mx-auto mb-4" />
-        <p class="text-sm text-gray-500 mt-3">Cargando detalles...</p>
+        <SpinnerIcon size="lg" class="text-wala-system mx-auto mb-3" />
+        <p class="text-sm text-wala-ink-secondary mt-2">Cargando detalles...</p>
       </div>
 
       <!-- Error: No se encontró -->
@@ -25,26 +25,14 @@
         class="flex flex-col items-center justify-center py-12 text-center"
       >
         <div
-          class="w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center mb-4"
+          class="w-14 h-14 bg-wala-out-soft text-wala-out rounded-xl flex items-center justify-center mb-4"
         >
-          <svg
-            class="w-8 h-8 text-red-400"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-            />
-          </svg>
+          <WarningTriangle class="w-7 h-7" />
         </div>
-        <h3 class="text-lg font-semibold text-gray-800 mb-1">
+        <h3 class="font-display text-lg font-bold text-wala-ink mb-1">
           Transacción no encontrada
         </h3>
-        <p class="text-sm text-gray-500">
+        <p class="text-sm text-wala-ink-secondary">
           No se pudo cargar la información de esta transacción
         </p>
       </div>
@@ -61,12 +49,13 @@
     <!-- Actions -->
     <div
       v-if="transactionData && !isLoading"
-      class="flex gap-4 mt-6 no-share-item"
+      class="flex gap-3 pt-4 border-t border-wala-divider no-share-item"
     >
       <button
+        type="button"
         @click="openDeleteModal()"
         :disabled="isDisabled"
-        class="flex-1 py-3 border-2 border-red-500 text-red-500 font-semibold rounded-lg hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+        class="flex-1 py-3 border border-wala-out/50 bg-wala-surface text-wala-out font-semibold text-sm rounded-xl hover:bg-wala-out-soft disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 wala-focus"
       >
         <Trash class="w-4 h-4" />
         {{ deleteButtonLabel }}
@@ -89,7 +78,7 @@
 import { computed, ref, onMounted, watch } from "vue";
 import { useTransactionStore } from "@/stores/transaction/transactionStore";
 import { useCashClosureStore } from "@/stores/cashClosureStore";
-import { Edit, Trash, Xmark } from "@iconoir/vue";
+import { Trash, WarningTriangle } from "@iconoir/vue";
 import { useRoute, useRouter } from "vue-router";
 import { useFlowClose } from "@/composables/useCloseBtn";
 import { doc, getDoc } from "firebase/firestore";

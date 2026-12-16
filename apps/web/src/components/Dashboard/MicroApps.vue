@@ -1,412 +1,186 @@
 <template>
-  <!-- Cuadrícula de microaplicaciones y widgets -->
-  <div class="p-2 sm:p-4 lg:p-0">
-    <!-- Contenedor para móvil -->
-    <div class="lg:hidden">
-      <!-- Widget de racha -->
-      <div
-        class="bg-white/80 rounded-lg shadow-sm border border-gray-100 overflow-hidden mb-2 max-w-md mx-auto"
+  <!-- Columna 1 unificada (móvil + desktop sin duplicación de template) -->
+  <div class="space-y-4">
+    <!-- Widget de racha -->
+    <StreakWidget
+      :compact="true"
+      class="bg-wala-surface border border-wala-divider rounded-xl"
+    />
+
+    <!-- Grid 4 columnas: 3 apps principales + botón "+ Más Apps" -->
+    <div data-tour="micro-apps" class="grid grid-cols-4 gap-2.5 sm:gap-3.5">
+      <button
+        v-for="item in mainApps"
+        :key="item.id"
+        type="button"
+        :class="[
+          'bg-wala-surface border border-wala-divider rounded-xl p-3 sm:p-4 min-h-[96px] lg:min-h-[128px] flex flex-col items-center justify-center gap-2 transition-colors wala-focus',
+          getValue(item.available)
+            ? getHoverBorderClass(item.role)
+            : 'opacity-50 cursor-not-allowed',
+        ]"
+        @click="handleAppClick(item)"
       >
-        <StreakWidget :compact="true" />
-      </div>
-      <!-- Grid de apps móvil: 3 apps + btn "+" -->
-      <div data-tour="micro-apps" class="max-w-md mx-auto">
-        <div class="grid grid-cols-4 gap-2">
-          <!-- 3 apps principales -->
-          <div
-            v-for="item in mainApps"
-            :key="item.id"
-            :class="[
-              'group bg-white/80 rounded-lg shadow-sm border border-gray-100 flex flex-col items-center justify-center transition-all duration-200 cursor-pointer',
-              'col-span-1 p-2 sm:p-3',
-              item.color === 'blue' &&
-                'hover:shadow-lg hover:border-blue-300 hover:bg-blue-50',
-              item.color === 'red' &&
-                'hover:shadow-lg hover:border-red-300 hover:bg-red-50',
-              item.color === 'green' &&
-                'hover:shadow-lg hover:border-green-300 hover:bg-green-50',
-              item.color === 'purple' &&
-                'hover:shadow-lg hover:border-purple-300 hover:bg-purple-50',
-              item.color === 'indigo' &&
-                'hover:shadow-lg hover:border-indigo-300 hover:bg-indigo-50',
-              item.color === 'orange' &&
-                'hover:shadow-lg hover:border-[#E35336]/30 hover:bg-[#E35336]/5',
-              item.color === 'teal' &&
-                'hover:shadow-lg hover:border-teal-300 hover:bg-teal-50',
-              !getValue(item.available) && 'opacity-60 hover:shadow-sm',
-            ]"
-            @click="handleAppClick(item)"
-          >
-            <component
-              v-if="item.isComponent && typeof item.icon !== 'string'"
-              :is="item.icon"
-              :class="[
-                'mb-1 transition-all duration-200',
-                'w-6 h-6 sm:w-8 sm:h-8',
-                getValue(item.available)
-                  ? getIconColor(item.color)
-                  : 'text-gray-400',
-                getValue(item.available) && getIconHoverColor(item.color),
-              ]"
-            />
-            <svg
-              v-else-if="item.icon === 'receipt'"
-              :class="[
-                'mb-1 transition-all duration-200',
-                'w-6 h-6 sm:w-8 sm:h-8',
-                getValue(item.available)
-                  ? getIconColor(item.color)
-                  : 'text-gray-400',
-                getValue(item.available) && getIconHoverColor(item.color),
-              ]"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-              />
-            </svg>
-            <div
-              v-else
-              :class="[
-                'mb-1 transition-all duration-200',
-                'text-xl sm:text-2xl',
-              ]"
-            >
-              {{ item.icon }}
-            </div>
-            <div
-              :class="[
-                'text-center px-1',
-                getValue(item.available)
-                  ? 'text-gray-600 font-medium'
-                  : 'text-gray-400',
-                'text-xs',
-              ]"
-            >
-              {{ getValue(item.name) }}
-            </div>
-          </div>
-
-          <!-- Botón "Más Apps" -->
-          <div
-            class="group col-span-1 p-2 sm:p-3 bg-white/80 rounded-lg shadow-sm border border-[#E35336]/20 flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:bg-[#E35336]/5 hover:shadow-lg hover:border-[#E35336]/40"
-            @click="showBottomSheet = true"
-          >
-            <div
-              class="mb-1 w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center"
-            >
-              <svg
-                class="w-5 h-5 sm:w-6 sm:h-6 text-[#E35336] transition-all duration-200 group-hover:text-[#c2412b]"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-            </div>
-            <div
-              class="text-xs text-[#E35336] font-medium text-center px-1 group-hover:text-[#c2412b]"
-            >
-              Más Apps
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Grid desktop: StreakWidget arriba y apps abajo (para columna única en lg) -->
-    <div
-      data-tour="micro-apps"
-      class="hidden lg:block w-full"
-    >
-      <div class="flex flex-col gap-4">
-        <!-- Widget de racha (toma ancho completo de la columna) -->
-        <div
-          class="bg-white/80 rounded-lg shadow-sm border border-gray-100 overflow-hidden min-h-[140px]"
+        <component
+          :is="item.icon"
+          :class="[
+            'w-6 h-6 sm:w-8 sm:h-8 shrink-0',
+            getValue(item.available)
+              ? getIconRoleClass(item.role)
+              : 'text-wala-ink-muted',
+          ]"
+        />
+        <span
+          :class="[
+            'text-xs sm:text-sm font-medium text-center leading-tight',
+            getValue(item.available)
+              ? 'text-wala-ink'
+              : 'text-wala-ink-muted',
+          ]"
         >
-          <StreakWidget :compact="true" />
-        </div>
+          {{ getValue(item.name) }}
+        </span>
+        <span
+          v-if="!getValue(item.available)"
+          class="text-xs text-wala-ink-muted"
+        >
+          Próximamente
+        </span>
+      </button>
 
-        <!-- 3 apps principales + botón "+" en desktop (4 columnas horizontales) -->
-        <div class="grid grid-cols-4 gap-4 xl:gap-5">
-          <!-- 3 apps principales en desktop -->
-          <div
-            v-for="item in mainApps"
-            :key="'desktop-' + item.id"
-            :class="[
-              'group bg-white/80 rounded-lg shadow-sm border border-gray-100 flex flex-col items-center justify-center transition-all duration-200 cursor-pointer',
-              'col-span-1',
-              'p-4 min-h-[140px]',
-              item.color === 'blue' &&
-                'hover:shadow-lg hover:border-blue-300 hover:bg-blue-50',
-              item.color === 'red' &&
-                'hover:shadow-lg hover:border-red-300 hover:bg-red-50',
-              item.color === 'green' &&
-                'hover:shadow-lg hover:border-green-300 hover:bg-green-50',
-              item.color === 'purple' &&
-                'hover:shadow-lg hover:border-purple-300 hover:bg-purple-50',
-              item.color === 'indigo' &&
-                'hover:shadow-lg hover:border-indigo-300 hover:bg-indigo-50',
-              item.color === 'orange' &&
-                'hover:shadow-lg hover:border-[#E35336]/30 hover:bg-[#E35336]/5',
-              item.color === 'teal' &&
-                'hover:shadow-lg hover:border-teal-300 hover:bg-teal-50',
-              !getValue(item.available) && 'opacity-60 hover:shadow-sm',
-            ]"
-            @click="handleAppClick(item)"
-          >
-            <component
-              v-if="item.isComponent && typeof item.icon !== 'string'"
-              :is="item.icon"
-              :class="[
-                'mb-2 transition-all duration-200 w-12 h-12 xl:w-14 xl:h-14',
-                getValue(item.available)
-                  ? getIconColor(item.color)
-                  : 'text-gray-400',
-                getValue(item.available) && getIconHoverColor(item.color),
-              ]"
-            />
-            <svg
-              v-else-if="item.icon === 'receipt'"
-              :class="[
-                'mb-2 transition-all duration-200 w-12 h-12 xl:w-14 xl:h-14',
-                getValue(item.available)
-                  ? getIconColor(item.color)
-                  : 'text-gray-400',
-                getValue(item.available) && getIconHoverColor(item.color),
-              ]"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-              />
-            </svg>
-            <div
-              v-else
-              class="mb-2 transition-all duration-200 text-3xl xl:text-4xl"
-            >
-              {{ item.icon }}
-            </div>
-            <div
-              :class="[
-                'text-center px-1',
-                getValue(item.available)
-                  ? 'text-gray-600 font-medium'
-                  : 'text-gray-400',
-                'text-sm xl:text-base',
-              ]"
-            >
-              {{ getValue(item.name) }}
-            </div>
-            <div
-              v-if="!getValue(item.available)"
-              class="text-xs text-gray-400 mt-1"
-            >
-              Próximamente
-            </div>
-          </div>
-
-          <!-- Botón "Más Apps" desktop -->
-          <div
-            class="group col-span-1 p-4 min-h-[140px] bg-white/80 rounded-lg shadow-sm border border-[#E35336]/20 flex flex-col items-center justify-center cursor-pointer transition-all duration-200 hover:bg-[#E35336]/5 hover:shadow-lg hover:border-[#E35336]/40"
-            @click="showBottomSheet = true"
-          >
-            <div
-              class="mb-2 w-12 h-12 xl:w-14 xl:h-14 flex items-center justify-center"
-            >
-              <svg
-                class="w-8 h-8 xl:w-10 xl:h-10 text-[#E35336] transition-all duration-200 group-hover:text-[#c2412b]"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-            </div>
-            <div
-              class="text-sm xl:text-base text-[#E35336] font-medium text-center px-1 group-hover:text-[#c2412b]"
-            >
-              Más Apps
-            </div>
-          </div>
-        </div>
-      </div>
+      <!-- Botón "Más Apps" -->
+      <button
+        type="button"
+        class="bg-wala-primary-soft border border-wala-primary/30 hover:border-wala-primary rounded-xl p-3 sm:p-4 min-h-[96px] lg:min-h-[128px] flex flex-col items-center justify-center gap-2 transition-colors wala-focus"
+        @click="showBottomSheet = true"
+      >
+        <Plus class="w-6 h-6 sm:w-8 sm:h-8 text-wala-primary shrink-0" />
+        <span class="text-xs sm:text-sm font-semibold text-wala-primary text-center leading-tight">
+          Más Apps
+        </span>
+      </button>
     </div>
   </div>
 
-  <!-- Bottom Sheet -->
+  <!-- Bottom Sheet / Modal de Todas las Aplicaciones -->
   <Teleport to="body">
     <!-- Overlay -->
-    <Transition name="fade">
-      <div
-        v-if="showBottomSheet"
-        class="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm"
-        @click="showBottomSheet = false"
-      />
-    </Transition>
+    <div
+      v-if="showBottomSheet"
+      class="fixed inset-0 z-40 bg-wala-ink/40 wala-fade"
+      @click="showBottomSheet = false"
+    ></div>
 
     <!-- Panel adaptable (Bottom Sheet en móvil, Modal en desktop) -->
     <div
       v-if="showBottomSheet"
       class="fixed inset-0 z-50 flex items-end lg:items-center justify-center pointer-events-none p-0 lg:p-6"
     >
-      <Transition name="modal-adaptive">
-        <div
-          v-if="showBottomSheet"
-          class="bg-white/90 backdrop-blur-xl shadow-2xl pointer-events-auto overflow-y-auto w-full rounded-t-2xl max-h-[85vh] lg:rounded-2xl lg:max-w-2xl lg:max-h-[80vh]"
-        >
-          <!-- Handle visual (solo móvil) -->
-          <div class="flex justify-center pt-3 pb-1 lg:hidden">
-            <div class="w-10 h-1 rounded-full bg-gray-300"></div>
-          </div>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Todas las aplicaciones"
+        class="wala-sheet pointer-events-auto w-full lg:max-w-2xl bg-wala-surface border-t lg:border border-wala-divider rounded-t-2xl lg:rounded-xl max-h-[85vh] lg:max-h-[80vh] overflow-y-auto"
+      >
+        <!-- Handle visual (solo móvil) -->
+        <div class="flex justify-center pt-3 pb-1 lg:hidden">
+          <div class="w-10 h-1 rounded-full bg-wala-divider"></div>
+        </div>
 
-          <!-- Header -->
-          <div
-            class="flex items-center justify-between px-5 py-3 border-b border-gray-100"
+        <!-- Header -->
+        <div class="flex items-center justify-between px-5 py-3.5 border-b border-wala-divider">
+          <div>
+            <h2 class="font-display text-lg font-bold text-wala-ink">
+              Todas las aplicaciones
+            </h2>
+            <p class="text-xs text-wala-ink-muted">
+              Selecciona un módulo operativo
+            </p>
+          </div>
+          <button
+            type="button"
+            @click="showBottomSheet = false"
+            aria-label="Cerrar aplicaciones"
+            class="w-10 h-10 rounded-lg text-wala-ink-muted hover:text-wala-ink hover:bg-wala-muted flex items-center justify-center transition-colors wala-focus"
           >
-            <div>
-              <h2 class="text-lg font-bold text-gray-900">
-                Todas las aplicaciones
-              </h2>
-              <p class="text-xs text-gray-500 mt-0.5">
-                Selecciona una aplicación
-              </p>
-            </div>
-            <button
-              @click="showBottomSheet = false"
-              class="p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 transition-colors"
-            >
-              <svg
-                class="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
-          </div>
+            <Xmark class="w-5 h-5" />
+          </button>
+        </div>
 
-          <!-- Apps grid dentro del bottom sheet -->
-          <div class="px-4 py-4">
-            <div class="grid grid-cols-4 gap-3 sm:gap-4">
-              <div
-                v-for="item in allDisplayApps"
-                :key="'sheet-' + item.id"
+        <!-- Grupos de aplicaciones -->
+        <div class="p-4 space-y-4 pb-[env(safe-area-inset-bottom,16px)] lg:pb-5">
+          <!-- Grupo 1: Operación diaria -->
+          <div v-if="dailyOperationApps.length > 0" class="space-y-2.5">
+            <p class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted">
+              Operación diaria
+            </p>
+            <div class="grid grid-cols-4 gap-2.5">
+              <button
+                v-for="item in dailyOperationApps"
+                :key="'daily-' + item.id"
+                type="button"
                 :class="[
-                  'group bg-white/80 rounded-xl border flex flex-col items-center justify-center p-3 cursor-pointer transition-all duration-200',
+                  'p-3 rounded-xl border border-wala-divider bg-wala-paper flex flex-col items-center justify-center gap-1.5 text-center transition-colors wala-focus',
                   getValue(item.available)
-                    ? [
-                        'border-gray-100 shadow-sm',
-                        item.color === 'blue' &&
-                          'hover:border-blue-300 hover:bg-blue-50 hover:shadow-md',
-                        item.color === 'red' &&
-                          'hover:border-red-300 hover:bg-red-50 hover:shadow-md',
-                        item.color === 'green' &&
-                          'hover:border-green-300 hover:bg-green-50 hover:shadow-md',
-                        item.color === 'purple' &&
-                          'hover:border-purple-300 hover:bg-purple-50 hover:shadow-md',
-                        item.color === 'indigo' &&
-                          'hover:border-indigo-300 hover:bg-indigo-50 hover:shadow-md',
-                        item.color === 'orange' &&
-                          'hover:border-[#E35336]/30 hover:bg-[#E35336]/5 hover:shadow-md',
-                        item.color === 'teal' &&
-                          'hover:border-teal-300 hover:bg-teal-50 hover:shadow-md',
-                      ]
-                    : 'border-gray-100 opacity-60 cursor-not-allowed',
+                    ? getHoverBorderClass(item.role)
+                    : 'opacity-50 cursor-not-allowed',
                 ]"
                 @click="handleAppClick(item)"
               >
-                <!-- Icono componente -->
                 <component
-                  v-if="item.isComponent && typeof item.icon !== 'string'"
                   :is="item.icon"
                   :class="[
-                    'mb-2 transition-all duration-200 w-8 h-8 sm:w-10 sm:h-10',
+                    'w-6 h-6 shrink-0',
                     getValue(item.available)
-                      ? getIconColor(item.color)
-                      : 'text-gray-400',
-                    getValue(item.available) && getIconHoverColor(item.color),
+                      ? getIconRoleClass(item.role)
+                      : 'text-wala-ink-muted',
                   ]"
                 />
-                <!-- Icono SVG receipt -->
-                <svg
-                  v-else-if="item.icon === 'receipt'"
-                  :class="[
-                    'mb-2 transition-all duration-200 w-8 h-8 sm:w-10 sm:h-10',
-                    getValue(item.available)
-                      ? getIconColor(item.color)
-                      : 'text-gray-400',
-                    getValue(item.available) && getIconHoverColor(item.color),
-                  ]"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                  />
-                </svg>
-                <!-- Emoji fallback -->
-                <div
-                  v-else
-                  class="mb-2 text-2xl sm:text-3xl transition-all duration-200"
-                >
-                  {{ item.icon }}
-                </div>
-
-                <div
-                  :class="[
-                    'text-center text-xs sm:text-sm font-medium',
-                    getValue(item.available)
-                      ? 'text-gray-600'
-                      : 'text-gray-400',
-                  ]"
-                >
+                <span class="font-display text-xs font-semibold text-wala-ink leading-tight">
                   {{ getValue(item.name) }}
-                </div>
-                <div
-                  v-if="!getValue(item.available)"
-                  class="text-xs text-gray-400 mt-0.5"
-                >
-                  Próximamente
-                </div>
-              </div>
+                </span>
+              </button>
             </div>
           </div>
 
-          <!-- Espacio para el safe area en iOS -->
-          <div class="pb-safe pb-4 lg:pb-0"></div>
+          <!-- Grupo 2: Gestión y cuentas -->
+          <div
+            v-if="managementApps.length > 0"
+            class="pt-4 border-t border-wala-divider space-y-2.5"
+          >
+            <p class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted">
+              Gestión y cuentas
+            </p>
+            <div class="grid grid-cols-4 gap-2.5">
+              <button
+                v-for="item in managementApps"
+                :key="'mgmt-' + item.id"
+                type="button"
+                :class="[
+                  'p-3 rounded-xl border border-wala-divider bg-wala-paper flex flex-col items-center justify-center gap-1.5 text-center transition-colors wala-focus',
+                  getValue(item.available)
+                    ? getHoverBorderClass(item.role)
+                    : 'opacity-50 cursor-not-allowed',
+                ]"
+                @click="handleAppClick(item)"
+              >
+                <component
+                  :is="item.icon"
+                  :class="[
+                    'w-6 h-6 shrink-0',
+                    getValue(item.available)
+                      ? getIconRoleClass(item.role)
+                      : 'text-wala-ink-muted',
+                  ]"
+                />
+                <span class="font-display text-xs font-semibold text-wala-ink leading-tight">
+                  {{ getValue(item.name) }}
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
-      </Transition>
+      </div>
     </div>
   </Teleport>
 </template>
@@ -421,19 +195,18 @@ import {
   Reports,
   Group,
   Community,
-  BrightCrown,
-  Bookmark,
   ClipboardCheck,
-  ChatBubble,
-  SoilAlt,
+  Clock,
   Hourglass,
   SeaAndSun,
   Wallet,
+  Page,
+  Plus,
+  Xmark,
 } from "@iconoir/vue";
-import { useProgramStore } from "@/stores/programStore";
 import { useUserStore } from "@/stores/useUserStore";
 import { useBusinessStore } from "@/stores/businessStore";
-import { useSubscription } from "@/composables/useSubscription";
+import { useToast } from "@/composables/useToast";
 
 // Props
 const props = defineProps({
@@ -447,17 +220,14 @@ const props = defineProps({
 const emit = defineEmits(["navigateToApp"]);
 
 // Stores
-const programStore = useProgramStore();
 const userStore = useUserStore();
 const businessStore = useBusinessStore();
-
-// Subscription
-const { isPremium } = useSubscription();
+const { info: toastInfo } = useToast();
 
 // Estado del bottom sheet
 const showBottomSheet = ref(false);
 
-// Datos de microaplicaciones
+// Datos de microaplicaciones mapeados a los 5 roles semánticos
 const allMicroApps = ref([
   {
     id: 1,
@@ -465,8 +235,8 @@ const allMicroApps = ref([
     route: "/sales",
     available: true,
     icon: GraphUp,
-    isComponent: true,
-    color: "blue",
+    role: "in",
+    group: "daily",
     moduleKey: "sales",
   },
   {
@@ -475,8 +245,8 @@ const allMicroApps = ref([
     route: "/expenses",
     available: true,
     icon: GraphDown,
-    isComponent: true,
-    color: "red",
+    role: "out",
+    group: "daily",
     moduleKey: "expenses",
   },
   {
@@ -485,18 +255,18 @@ const allMicroApps = ref([
     route: "/inventory",
     available: true,
     icon: BoxIso,
-    isComponent: true,
-    color: "purple",
+    role: "system",
+    group: "daily",
     moduleKey: "inventory",
   },
   {
     id: 4,
     name: "Órdenes",
     route: "/orders",
-    available: true,
-    icon: ClipboardCheck,
-    isComponent: true,
-    color: "orange",
+    available: false,
+    icon: Clock,
+    role: "ink",
+    group: "daily",
     moduleKey: "orders",
   },
   {
@@ -505,50 +275,48 @@ const allMicroApps = ref([
     route: "/clients",
     available: true,
     icon: Group,
-    isComponent: true,
-    color: "indigo",
+    role: "ink",
+    group: "management",
     moduleKey: "clients",
   },
   {
     id: 6,
-    name: "Cuentas por Cobrar",
+    name: "Por Cobrar",
     route: "/accounts-receivable",
     available: true,
-    icon: "receipt",
-    isComponent: true,
-    color: "orange",
+    icon: Page,
+    role: "in",
+    group: "management",
     moduleKey: "accountsReceivable",
   },
-
   {
     id: 7,
     name: "Proveedores",
     route: "/suppliers",
     available: true,
     icon: Community,
-    isComponent: true,
-    color: "teal",
+    role: "system",
+    group: "management",
     moduleKey: "suppliers",
   },
   {
     id: 8,
-    name: "Cuentas por Pagar",
+    name: "Por Pagar",
     route: "/accounts-payable",
     available: true,
     icon: Hourglass,
-    isComponent: true,
-    color: "red",
+    role: "out",
+    group: "management",
     moduleKey: "accountsPayable",
   },
-
   {
     id: 9,
     name: "Resultados",
     route: "/income-statement",
     available: true,
     icon: Reports,
-    isComponent: true,
-    color: "green",
+    role: "in",
+    group: "management",
     moduleKey: "incomeStatement",
   },
   {
@@ -557,19 +325,18 @@ const allMicroApps = ref([
     route: "/employees",
     available: true,
     icon: Community,
-    isComponent: true,
-    color: "orange",
+    role: "ink",
+    group: "management",
     moduleKey: "employees",
   },
-
   {
     id: 11,
     name: "Acopio",
     route: "/acopio",
     available: true,
     icon: SeaAndSun,
-    isComponent: true,
-    color: "teal",
+    role: "system",
+    group: "daily",
     moduleKey: "inventory",
     industry: "cooperativa_agricola",
   },
@@ -579,52 +346,43 @@ const allMicroApps = ref([
     route: "/accounts",
     available: true,
     icon: Wallet,
-    isComponent: true,
-    color: "blue",
+    role: "system",
+    group: "management",
     moduleKey: "accountsBalance",
   },
   {
     id: 13,
-    name: "Plan de Negocio",
+    name: "Plan Negocio",
     route: "/plan-de-negocio",
     available: true,
     icon: ClipboardCheck,
-    isComponent: true,
-    color: "purple",
+    role: "ink",
+    group: "management",
     moduleKey: "businessPlan",
     isExternal: true,
+    excludedIndustries: ["cooperativa_agricola"],
   },
 ]);
 
-// Función helper para obtener la clase de color del icono
-const getIconColor = (color) => {
-  const colorMap = {
-    blue: "text-blue-300",
-    red: "text-red-300",
-    green: "text-green-300",
-    purple: "text-purple-300",
-    orange: "text-[#E35336]/60",
-    indigo: "text-indigo-300",
-    teal: "text-teal-300",
-    gray: "text-gray-300",
-  };
-  return colorMap[color] || "text-gray-700";
+const ROLE_ICON_CLASSES = {
+  in: "text-wala-in",
+  out: "text-wala-out",
+  system: "text-wala-system",
+  primary: "text-wala-primary",
+  ink: "text-wala-ink",
 };
 
-// Función helper para obtener la clase de color del icono en hover
-const getIconHoverColor = (color) => {
-  const colorMap = {
-    blue: "group-hover:text-blue-500",
-    red: "group-hover:text-red-500",
-    green: "group-hover:text-green-500",
-    purple: "group-hover:text-purple-500",
-    orange: "group-hover:text-[#E35336]",
-    indigo: "group-hover:text-indigo-500",
-    teal: "group-hover:text-teal-500",
-    gray: "group-hover:text-gray-500",
-  };
-  return colorMap[color] || "group-hover:text-gray-700";
+const ROLE_HOVER_BORDER_CLASSES = {
+  in: "hover:border-wala-in",
+  out: "hover:border-wala-out",
+  system: "hover:border-wala-system",
+  primary: "hover:border-wala-primary",
+  ink: "hover:border-wala-ink",
 };
+
+const getIconRoleClass = (role) => ROLE_ICON_CLASSES[role] || "text-wala-ink";
+const getHoverBorderClass = (role) =>
+  ROLE_HOVER_BORDER_CLASSES[role] || "hover:border-wala-ink";
 
 // Función helper para evaluar propiedades que pueden ser computed
 const getValue = (value) => {
@@ -633,10 +391,11 @@ const getValue = (value) => {
 
 // Filtrar aplicaciones según permisos y rol del usuario
 const allowedMicroApps = computed(() => {
-  const currentIndustry = businessStore.business?.industry || userStore.currentBusiness?.industry;
+  const currentIndustry =
+    businessStore.business?.industry || userStore.currentBusiness?.industry;
   return allMicroApps.value.filter((app) => {
     // 1. Verificar restricción de rol
-    if (app.role && userStore.getCurrentBusinessRole !== app.role) {
+    if (app.roleRestriction && userStore.getCurrentBusinessRole !== app.roleRestriction) {
       return false;
     }
     // 2. Verificar restricción de moduloKey
@@ -647,19 +406,23 @@ const allowedMicroApps = computed(() => {
     if (app.industry && currentIndustry !== app.industry) {
       return false;
     }
+    if (app.excludedIndustries?.includes(currentIndustry)) {
+      return false;
+    }
     return true;
   });
 });
 
 // Solo las 3 primeras apps permitidas para el grid principal
-const mainApps = computed(() => {
-  return allowedMicroApps.value.slice(0, 3);
-});
+const mainApps = computed(() => allowedMicroApps.value.slice(0, 3));
 
-// Todas las apps permitidas para mostrar en el bottom sheet
-const allDisplayApps = computed(() => {
-  return allowedMicroApps.value;
-});
+// Grupos para el bottom sheet
+const dailyOperationApps = computed(() =>
+  allowedMicroApps.value.filter((app) => app.group === "daily"),
+);
+const managementApps = computed(() =>
+  allowedMicroApps.value.filter((app) => app.group === "management"),
+);
 
 // Funciones
 const handleAppClick = (app) => {
@@ -677,7 +440,7 @@ const handleAppClick = (app) => {
     emit("navigateToApp", appData);
     showBottomSheet.value = false;
   } else {
-    alert(`${appName} estará disponible próximamente`);
+    toastInfo(`${appName} estará disponible próximamente`);
   }
 };
 
@@ -688,7 +451,6 @@ const handleEscKey = (event) => {
   }
 };
 
-// Watch para manejar eventos y estilos cuando cambia showBottomSheet
 watch(showBottomSheet, (newValue) => {
   if (newValue) {
     document.body.style.overflow = "hidden";
@@ -699,88 +461,8 @@ watch(showBottomSheet, (newValue) => {
   }
 });
 
-// Lifecycle hooks para limpieza preventiva
 onUnmounted(() => {
   document.removeEventListener("keydown", handleEscKey);
   document.body.style.overflow = "";
 });
 </script>
-
-<style scoped>
-/* Transiciones suaves y minimalistas */
-.group {
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease,
-    border-color 0.2s ease,
-    background-color 0.2s ease;
-}
-
-.group:hover {
-  transform: translateY(-2px);
-}
-
-.group:active {
-  transform: scale(0.98) translateY(0);
-}
-
-/* Desktop: asegurar misma altura para todos los elementos */
-@media (min-width: 1024px) {
-  .col-span-2 {
-    min-height: 140px;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .col-span-1 {
-    min-height: 140px;
-  }
-}
-
-/* Transición fade para el overlay */
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.25s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
-/* Transición adaptativa: Slide en móvil, Fade/Scale en desktop */
-.modal-adaptive-enter-active,
-.modal-adaptive-leave-active {
-  transition: all 0.3s cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-/* Móvil: Slide up */
-@media (max-width: 1023px) {
-  .modal-adaptive-enter-from,
-  .modal-adaptive-leave-to {
-    transform: translateY(100%);
-  }
-  .modal-adaptive-enter-to,
-  .modal-adaptive-leave-from {
-    transform: translateY(0%);
-  }
-}
-
-/* Desktop: Fade & Scale */
-@media (min-width: 1024px) {
-  .modal-adaptive-enter-from,
-  .modal-adaptive-leave-to {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  .modal-adaptive-enter-to,
-  .modal-adaptive-leave-from {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-/* Safe area para iOS */
-.pb-safe {
-  padding-bottom: env(safe-area-inset-bottom, 16px);
-}
-</style>

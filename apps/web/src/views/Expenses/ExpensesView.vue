@@ -1,108 +1,151 @@
 <template>
-  <div class="space-y-6 max-w-4xl mx-auto mb-20 px-4">
-    <!-- Selector de período -->
-    <div class="flex gap-2">
-      <button
-        v-for="option in timeOptions"
-        :key="option.value"
-        @click="selectTimeRange(option.value)"
-        :class="[
-          'px-3 py-1 rounded-full text-sm font-medium transition-colors',
-          selectedTimeRange === option.value
-            ? 'bg-red-500 text-white'
-            : 'bg-gray-200 text-gray-700 hover:bg-gray-300',
-        ]"
+  <div class="max-w-7xl mx-auto space-y-5 pb-12">
+    <!-- Header editorial + Selector de período -->
+    <header
+      class="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+    >
+      <div class="flex flex-col items-start gap-0.5 min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <router-link
+            :to="{
+              name: 'BusinessDashboard',
+              params: { businessId: route.params.businessId },
+            }"
+            class="min-h-[44px] inline-flex items-center gap-1.5 text-sm font-medium text-wala-ink-secondary hover:text-wala-ink wala-focus rounded-lg pr-2 transition-colors"
+          >
+            <NavArrowLeft class="w-4 h-4 shrink-0" stroke-width="1.8" />
+            <span>Inicio</span>
+          </router-link>
+          <span class="h-3.5 w-px bg-wala-divider" aria-hidden="true" />
+          <router-link
+            :to="{
+              name: 'SalesView',
+              params: { businessId: route.params.businessId },
+              query: { range: selectedTimeRange },
+            }"
+            class="min-h-[44px] inline-flex items-center gap-1.5 text-sm font-medium text-wala-ink-secondary hover:text-wala-ink wala-focus rounded-lg px-2 transition-colors"
+          >
+            <span>Ver Ingresos</span>
+            <ArrowRight class="w-4 h-4 shrink-0" stroke-width="1.8" />
+          </router-link>
+        </div>
+        <h1
+          class="font-display text-2xl font-extrabold text-wala-ink tracking-[-0.02em]"
+        >
+          Análisis de Gastos
+        </h1>
+      </div>
+
+      <!-- Selector de período segmentado -->
+      <div
+        role="group"
+        aria-label="Seleccionar período de análisis"
+        class="bg-wala-surface border border-wala-divider rounded-xl p-1 inline-flex flex-wrap sm:flex-nowrap gap-1 max-w-full self-start sm:self-auto"
       >
-        {{ option.label }}
-      </button>
-    </div>
-
-    <!-- Grid de widgets -->
-    <div class="grid gap-3 sm:gap-4 grid-cols-2 sm:grid-cols-4">
-      <!-- TotalExpensesWidget: 2 cols -->
-      <div class="col-span-2 sm:col-span-2 order-1">
-        <TotalExpensesWidget
-          :transactions="filteredTransactionsExpensesNotAdjusted"
-          :previousTransactions="
-            filteredPreviousTransactionsExpensesNotAdjusted
-          "
-          :periodLabel="currentPeriodLabel"
-          :isPremium="isPremium"
-          :isLocked="!isPremium && selectedTimeRange !== 'today'"
-          @locked-click="handleLockedClick('totalExpenses')"
-          class="w-full"
-        />
+        <button
+          v-for="option in timeOptions"
+          :key="option.value"
+          type="button"
+          @click="selectTimeRange(option.value)"
+          :aria-pressed="selectedTimeRange === option.value"
+          :class="[
+            'min-h-[44px] px-3.5 py-2 text-xs sm:text-sm rounded-lg transition-colors wala-focus whitespace-nowrap',
+            selectedTimeRange === option.value
+              ? 'bg-wala-ink text-white font-semibold'
+              : 'text-wala-ink-secondary hover:text-wala-ink hover:bg-wala-muted/60 font-medium',
+          ]"
+        >
+          {{ option.label }}
+        </button>
       </div>
+    </header>
 
-      <!-- TicketsWidget: 1 col -->
-      <div class="col-span-2 sm:col-span-1 order-2 sm:order-3">
-        <TicketsWidget
-          :transactions="filteredTransactionsExpensesNotAdjusted"
-          :previousTransactions="
-            filteredPreviousTransactionsExpensesNotAdjusted
-          "
-          :periodLabel="currentPeriodLabel"
-          :isPremium="isPremium"
-          :isLocked="!isPremium && selectedTimeRange !== 'today'"
-          @locked-click="handleLockedClick('tickets')"
-          class="w-full"
-        />
-      </div>
+    <!-- Fila 1: Banda KPI unificada (1 sola tarjeta plana) -->
+    <PremiumLockWrapper
+      :is-premium="isPremium"
+      :is-locked="!isPremium && selectedTimeRange !== 'today'"
+      @locked-click="handleLockedClick('totalExpenses')"
+      class="rounded-xl"
+    >
+      <template #content="{ contentClasses }">
+        <section
+          aria-label="Resumen de gastos"
+          class="bg-wala-surface border border-wala-divider rounded-xl"
+        >
+          <div
+            class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-wala-divider"
+          >
+            <TotalExpensesWidget
+              :transactions="filteredTransactionsExpensesNotAdjusted"
+              :previous-transactions="
+                filteredPreviousTransactionsExpensesNotAdjusted
+              "
+              :period-label="currentPeriodLabel"
+              :empty-comparison-text="emptyComparisonText"
+              :content-classes="contentClasses"
+            />
+            <TicketsWidget
+              :transactions="filteredTransactionsExpensesNotAdjusted"
+              :previous-transactions="
+                filteredPreviousTransactionsExpensesNotAdjusted
+              "
+              :period-label="currentPeriodLabel"
+              :empty-comparison-text="emptyComparisonText"
+              :content-classes="contentClasses"
+            />
+            <TicketsPricePromWidget
+              :transactions="filteredTransactionsExpensesNotAdjusted"
+              :previous-transactions="
+                filteredPreviousTransactionsExpensesNotAdjusted
+              "
+              :period-label="currentPeriodLabel"
+              :empty-comparison-text="emptyComparisonText"
+              :content-classes="contentClasses"
+            />
+          </div>
+        </section>
+      </template>
+    </PremiumLockWrapper>
 
-      <!-- TicketsPricePromWidget: 1 col -->
-      <div class="col-span-2 sm:col-span-1 order-3 sm:order-4">
-        <TicketsPricePromWidget
-          :transactions="filteredTransactionsExpensesNotAdjusted"
-          :previousTransactions="
-            filteredPreviousTransactionsExpensesNotAdjusted
-          "
-          :periodLabel="currentPeriodLabel"
-          :isPremium="isPremium"
-          :isLocked="!isPremium && selectedTimeRange !== 'today'"
-          @locked-click="handleLockedClick('avgTicket')"
-          class="w-full"
-        />
-      </div>
-
-      <!-- ExpensesAccountsWidget: 2 cols, 2 rows -->
-      <div class="col-span-2 sm:col-span-2 sm:row-span-2 order-4 sm:order-2">
-        <ExpensesAccountsWidget
-          :transactions="filteredTransactionsExpensesNotAdjusted"
-          title="Mix por método de pago"
-          :isPremium="isPremium"
-          :isLocked="!isPremium && selectedTimeRange !== 'today'"
-          @locked-click="handleLockedClick('accounts')"
-        />
-      </div>
-
-      <!-- ExpensesCategoryWidget: 2 cols, 2 rows -->
-      <div class="col-span-2 sm:col-span-2 sm:row-span-2 order-5">
+    <!-- Fila 2: Distribución de Gastos (7 cols) + Mix por método de pago (5 cols) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div class="lg:col-span-7 min-w-0">
         <ExpensesCategoryWidget
           :transactions="filteredTransactionsExpensesNotAdjusted"
-          :isPremium="isPremium"
-          :isLocked="!isPremium && selectedTimeRange !== 'today'"
+          :is-premium="isPremium"
+          :is-locked="!isPremium && selectedTimeRange !== 'today'"
           @locked-click="handleLockedClick('category')"
         />
       </div>
 
-      <!-- SparkLineChart: Full width -->
-      <div class="col-span-2 sm:col-span-4 order-6">
-        <SparkLineChart
+      <div class="lg:col-span-5 min-w-0">
+        <ExpensesAccountsWidget
           :transactions="filteredTransactionsExpensesNotAdjusted"
-          :previousTransactions="
-            filteredPreviousTransactionsExpensesNotAdjusted
-          "
-          type="expense"
-          :isPremium="isPremium"
-          :isLocked="!isPremium && selectedTimeRange !== 'today'"
-          @locked-click="handleLockedClick('sparkline')"
+          title="Mix por método de pago"
+          :is-premium="isPremium"
+          :is-locked="!isPremium && selectedTimeRange !== 'today'"
+          @locked-click="handleLockedClick('accounts')"
         />
       </div>
+    </div>
+
+    <!-- Fila 3: Tendencia de gastos (ancho completo) -->
+    <div class="w-full min-w-0">
+      <SparkLineChart
+        :transactions="filteredTransactionsExpensesNotAdjusted"
+        :previous-transactions="filteredPreviousTransactionsExpensesNotAdjusted"
+        type="expense"
+        :is-premium="isPremium"
+        :is-locked="!isPremium && selectedTimeRange !== 'today'"
+        @locked-click="handleLockedClick('sparkline')"
+      />
     </div>
   </div>
 </template>
 
 <script setup>
+import { NavArrowLeft, ArrowRight } from "@iconoir/vue";
+import PremiumLockWrapper from "@/components/PremiumLockWrapper.vue";
 import TotalExpensesWidget from "@/components/Expenses/TotalExpensesWidget.vue";
 import TicketsWidget from "@/components/Expenses/TicketsWidget.vue";
 import TicketsPricePromWidget from "@/components/Expenses/TicketsPricePromWidget.vue";
@@ -121,12 +164,21 @@ const { getTransactionsTodayCmps, getTransactionsRange } = useTransaccion();
 const { isPremium } = useSubscription();
 const { premium } = useToast();
 
-const selectedTimeRange = ref("today");
+const VALID_TIME_RANGES = ["today", "last15d", "last30d"];
+
+const getInitialTimeRange = () => {
+  const queryRange = route.query.range;
+  return typeof queryRange === "string" && VALID_TIME_RANGES.includes(queryRange)
+    ? queryRange
+    : "today";
+};
+
+const selectedTimeRange = ref(getInitialTimeRange());
 
 const timeOptions = [
   { value: "today", label: "Hoy" },
-  { value: "last15d", label: "Últimos 15 días" },
-  { value: "last30d", label: "Últimos 30 días" },
+  { value: "last15d", label: "15 días" },
+  { value: "last30d", label: "30 días" },
 ];
 
 const transactions = ref([]);
@@ -154,7 +206,6 @@ const selectTimeRange = (value) => {
   }
 
   selectedTimeRange.value = value;
-  console.log("Selected time range:", value);
 };
 
 // Manejar click en widgets bloqueados con mensajes contextuales
@@ -169,10 +220,10 @@ const handleLockedClick = (widgetType) => {
     totalExpenses: `Análisis de gastos totales de ${
       periodLabels[selectedTimeRange.value]
     } no disponible.`,
-    tickets: `Análisis de tickets de ${
+    tickets: `Análisis de registros de ${
       periodLabels[selectedTimeRange.value]
     } no disponible.`,
-    avgTicket: `Análisis de ticket promedio de ${
+    avgTicket: `Análisis de promedio por gasto de ${
       periodLabels[selectedTimeRange.value]
     } no disponible.`,
     accounts: `Desglose de métodos de pago de ${
@@ -223,12 +274,27 @@ const currentPeriodLabel = computed(() => {
   return labels[selectedTimeRange.value] || "período anterior";
 });
 
-watch(selectedTimeRange, (newValue) => {
+const emptyComparisonText = computed(() =>
+  selectedTimeRange.value === "today"
+    ? "Sin datos de ayer"
+    : "Sin período previo",
+);
+
+watch(
+  () => route.query.range,
+  (newRange) => {
+    if (
+      typeof newRange === "string" &&
+      VALID_TIME_RANGES.includes(newRange) &&
+      newRange !== selectedTimeRange.value
+    ) {
+      selectedTimeRange.value = newRange;
+    }
+  },
+);
+
+watch(selectedTimeRange, () => {
   fetchTransactions();
-  console.log(
-    "Updated filtered transactions:",
-    filteredTransactionsExpensesNotAdjusted.value,
-  );
 });
 
 onMounted(() => {
@@ -343,8 +409,5 @@ const fetchTransactions = async () => {
       return txDate >= previousStart && txDate < previousEnd;
     });
   }
-
-  console.log("Fetched transactions:", transactions.value);
-  console.log("Previous transactions:", previousTransactions.value);
 };
 </script>

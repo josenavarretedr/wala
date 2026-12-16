@@ -6,7 +6,11 @@
     </div>
 
     <!-- Contenido principal con blur condicional -->
-    <div @click="handleClick" :style="isLocked ? 'cursor: pointer;' : ''">
+    <div
+      class="h-full flex-1"
+      :class="{ 'cursor-pointer': isLocked && clickable }"
+      @click="handleClick"
+    >
       <slot
         name="content"
         :contentClasses="contentClasses"
@@ -17,7 +21,7 @@
     <!-- Badge Premium overlay cuando está bloqueado -->
     <div v-if="showBadge" :class="badgeOverlayClasses">
       <div :class="badgeClasses">
-        <BrightCrown class="w-3.5 h-3.5" />
+        <BrightCrown class="w-3.5 h-3.5" stroke-width="1.8" />
         <span>{{ badgeText }}</span>
       </div>
     </div>
@@ -29,10 +33,10 @@
 
 <script setup>
 import { BrightCrown } from "@iconoir/vue";
-import { computed, watch } from "vue";
+import { computed } from "vue";
 
 /**
- * 🎨 Componente Wrapper para contenido Premium
+ * Componente Wrapper para contenido Premium
  *
  * Wrapper reutilizable que aplica blur, badge y gestión de clicks
  * a contenido que requiere suscripción Premium.
@@ -40,7 +44,7 @@ import { computed, watch } from "vue";
  * @prop {Boolean} isPremium - Si el usuario tiene plan Premium (default: true)
  * @prop {Boolean} isLocked - Si el contenido debe estar bloqueado (default: false)
  * @prop {Boolean} clickable - Si debe emitir evento al hacer click cuando está bloqueado (default: true)
- * @prop {String} badgeText - Texto de la insignia (default: 'Pro')
+ * @prop {String} badgeText - Texto de la insignia (default: 'Plan Pro')
  *
  * @slot header - Contenido del encabezado (siempre visible, sin blur)
  * @slot content - Contenido principal (se aplica blur cuando isLocked=true)
@@ -77,38 +81,20 @@ const props = defineProps({
   },
   badgeText: {
     type: String,
-    default: "Pro",
+    default: "Plan Pro",
   },
 });
 
 const emit = defineEmits(["locked-click"]);
 
-// Debug: Observar cambios en isLocked
-watch(
-  () => props.isLocked,
-  (newVal) => {
-    console.log("🔒 PremiumLockWrapper - isLocked changed:", newVal);
-    console.log(
-      "🔒 contentClasses will be:",
-      newVal ? "blur-sm select-none" : "",
-    );
-  },
-  { immediate: true },
+// Clases CSS calculadas directamente desde las props
+const containerClasses = computed(
+  () => "relative overflow-hidden h-full flex flex-col",
 );
 
-// Clases CSS calculadas directamente desde las props
-const containerClasses = computed(() => "relative overflow-hidden");
-
-const contentClasses = computed(() => {
-  const classes = props.isLocked ? "blur-sm select-none" : "";
-  console.log(
-    "🎨 Computing contentClasses:",
-    classes,
-    "isLocked:",
-    props.isLocked,
-  );
-  return classes;
-});
+const contentClasses = computed(() =>
+  props.isLocked ? "blur-sm select-none" : "",
+);
 
 const showBadge = computed(() => props.isLocked);
 
@@ -118,7 +104,7 @@ const badgeOverlayClasses = computed(
 
 const badgeClasses = computed(
   () =>
-    "flex items-center gap-1.5 px-3 py-1.5 bg-white text-orange-600 text-xs font-semibold rounded-full shadow-lg",
+    "inline-flex items-center gap-1.5 px-3 py-1.5 bg-wala-primary text-white text-xs font-semibold rounded-full",
 );
 
 /**

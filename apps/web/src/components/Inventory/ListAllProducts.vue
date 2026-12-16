@@ -1,48 +1,23 @@
 <template>
-  <div class="list-all-products-container">
-    <!-- Header -->
-    <div class="header-section mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div>
-        <h1 class="text-2xl font-bold text-gray-900 mb-1">
-          Inventario de Productos
-        </h1>
-        <p class="text-sm text-gray-600">
-          Total de productos: {{ filteredProducts.length }}
-        </p>
-      </div>
-      <button
-        type="button"
-        @click="openWasteSummaryModal"
-        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-rose-600 text-rose-600 bg-white hover:bg-rose-600 hover:text-white text-xs font-semibold transition-all shadow-xs self-start sm:self-auto"
-      >
-        <span>📉</span>
-        <span>Resumen de Mermas (Mes)</span>
-      </button>
-    </div>
-
-    <!-- Barra de Cobertura de Costeo (Área 3 - Costos) -->
+  <div class="space-y-4">
+    <!-- Barra de Cobertura de Costeo -->
     <div
-      v-if="costingStats.total > 0"
-      class="mb-4 bg-white border border-gray-200 rounded-xl p-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      v-if="costingStats.total > 0 && costingStats.pct < 100"
+      class="bg-wala-surface border border-wala-divider rounded-xl px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
     >
-      <div class="flex-1 min-w-0">
-        <div class="flex items-center justify-between text-xs mb-1.5">
-          <span class="font-semibold text-gray-700">
-            Cobertura de costeo: {{ costingStats.complete }} de {{ costingStats.total }} productos completos
+      <div class="flex-1 min-w-0 space-y-2">
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-xs font-semibold text-wala-ink-secondary">
+            Cobertura de costeo: {{ costingStats.complete }} de
+            {{ costingStats.total }} productos vendibles completos
           </span>
-          <span
-            :class="[
-              'font-bold tabular-nums',
-              costingStats.pct >= 80 ? 'text-emerald-600' : 'text-amber-600',
-            ]"
-          >
+          <span class="font-mono text-xs font-bold text-wala-ink tabular-nums shrink-0">
             {{ costingStats.pct }}%
           </span>
         </div>
-        <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+        <div class="w-full h-2 rounded-full bg-wala-muted overflow-hidden">
           <div
-            class="h-full rounded-full transition-all duration-500"
-            :class="costingStats.pct >= 80 ? 'bg-emerald-500' : 'bg-amber-500'"
+            class="h-full rounded-full bg-wala-system transition-all duration-300"
             :style="{ width: `${costingStats.pct}%` }"
           ></div>
         </div>
@@ -51,138 +26,149 @@
         v-if="costingStats.incomplete > 0"
         type="button"
         @click="activeFilter = 'uncosted'"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-600 text-amber-700 bg-amber-50 hover:bg-amber-600 hover:text-white text-xs font-semibold transition-colors shrink-0"
+        class="bg-wala-surface border border-wala-divider hover:bg-wala-muted text-wala-ink text-xs font-semibold rounded-xl min-h-[38px] px-3.5 transition-colors wala-focus shrink-0 inline-flex items-center justify-center"
       >
-        <span>Completar costeo ({{ costingStats.incomplete }}) →</span>
+        Completar costeo ({{ costingStats.incomplete }}) →
       </button>
     </div>
 
-    <!-- Filtros rápidos (Mermas, Stock Mínimo, Costeo) -->
-    <div class="flex flex-wrap gap-2 mb-4">
-      <button
-        v-for="pill in quickFilters"
-        :key="pill.value"
-        type="button"
-        @click="activeFilter = pill.value"
-        :class="[
-          'px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all',
-          activeFilter === pill.value
-            ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-            : 'bg-white text-gray-700 border-gray-200 hover:border-blue-400 hover:text-blue-600',
-        ]"
-      >
-        {{ pill.label }}
-        <span
-          v-if="pill.count !== undefined"
+    <div
+      v-else-if="costingStats.total > 0 && costingStats.pct === 100"
+      class="bg-wala-in-soft/60 border border-wala-in/25 rounded-xl px-4 py-3 text-wala-in text-xs font-semibold flex items-center gap-2"
+    >
+      <CheckCircle class="w-4 h-4 shrink-0" stroke-width="2" />
+      <span>
+        Cobertura de costeo completa ({{ costingStats.total }}/{{
+          costingStats.total
+        }}
+        productos con margen calculado)
+      </span>
+    </div>
+
+    <!-- Toolbar: Filtros rápidos + Buscador -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
+        <button
+          v-for="pill in quickFilters"
+          :key="pill.value"
+          type="button"
+          @click="activeFilter = pill.value"
           :class="[
-            'ml-1 px-1.5 py-0.5 rounded-full text-[10px]',
-            activeFilter === pill.value ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600',
+            activeFilter === pill.value
+              ? 'bg-wala-ink text-white font-semibold'
+              : 'bg-wala-surface border border-wala-divider text-wala-ink-secondary hover:bg-wala-muted font-medium',
+            'rounded-full px-3.5 min-h-[44px] text-xs inline-flex items-center gap-1.5 whitespace-nowrap transition-colors wala-focus shrink-0',
           ]"
         >
-          {{ pill.count }}
-        </span>
-      </button>
-    </div>
+          <span>{{ pill.label }}</span>
+          <span
+            v-if="pill.count !== undefined"
+            :class="[
+              'px-2 py-0.5 rounded-full text-xs font-mono tabular-nums',
+              getPillCountClass(pill),
+            ]"
+          >
+            {{ pill.count }}
+          </span>
+        </button>
+      </div>
 
-    <!-- Autocomplete Search -->
-    <div class="search-section mb-6">
-      <div class="autocomplete-wrapper">
+      <div class="w-full lg:w-80 shrink-0 relative">
+        <Search
+          class="w-4 h-4 text-wala-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+          stroke-width="1.8"
+        />
         <input
           ref="inputRef"
           v-model="searchQuery"
           type="text"
+          data-preserve-case="true"
           placeholder="Buscar producto por descripción..."
-          class="autocomplete-input"
+          class="w-full rounded-xl border border-wala-divider bg-wala-surface pl-10 pr-3.5 min-h-[44px] text-base sm:text-sm text-wala-ink placeholder:text-wala-ink-muted focus:border-wala-primary wala-focus"
           inputmode="search"
           autocomplete="off"
           autocorrect="off"
           autocapitalize="off"
           spellcheck="false"
           @input="handleInput"
-          @focus="showDropdown = true"
-          @blur="handleBlur"
         />
       </div>
-
-      <!-- Dropdown de sugerencias -->
-      <!-- <Transition name="dropdown">
-        <div
-          v-if="showDropdown && searchQuery && filteredProducts.length > 0"
-          class="autocomplete-dropdown"
-        >
-          <div
-            v-for="product in filteredProducts.slice(0, 5)"
-            :key="product.uuid"
-            class="autocomplete-item"
-            @mousedown.prevent="selectProduct(product)"
-          >
-            <div class="flex items-center justify-between w-full">
-              <div class="min-w-0 flex-1">
-                <p
-                  class="font-medium text-gray-900 text-base leading-tight truncate"
-                >
-                  {{ product.description }}
-                </p>
-                <p class="text-sm text-gray-500 mt-1">
-                  Stock: {{ product.quantity || 0 }} {{ product.unit || "uni" }}
-                </p>
-              </div>
-              <div class="ml-4 flex-shrink-0">
-                <p class="text-base font-semibold text-blue-600">
-                  ${{ formatPrice(product.price) }}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </Transition> -->
     </div>
 
     <!-- Lista de productos -->
-    <div class="products-list-section">
-      <div v-if="loading" class="text-center py-8">
-        <div class="text-blue-500 mb-3">
-          <SpinnerIcon size="lg" />
-        </div>
-        <p class="text-sm text-gray-500">Cargando productos...</p>
+    <div>
+      <div
+        v-if="loading"
+        class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"
+      >
+        <AppSkeleton v-for="n in 3" :key="n" variant="card" />
       </div>
 
       <div
         v-else-if="filteredProducts.length === 0"
-        class="empty-state py-12 text-center"
+        class="bg-wala-surface border border-wala-divider rounded-xl p-8 text-center space-y-3"
       >
-        <div class="text-gray-400 mb-4">
-          <svg
-            class="w-16 h-16 mx-auto"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
+        <div class="doodle-multiply flex justify-center" aria-hidden="true">
+          <svg width="76" height="64" viewBox="0 0 220 190" fill="none">
+            <rect width="220" height="190" fill="#FFFFFF" />
             <path
-              stroke-linecap="round"
+              d="M 52 60 L 110 34 L 168 60 L 168 136 L 110 162 L 52 136 Z"
+              fill="#FFFFFF"
+              stroke="#111827"
+              stroke-width="6"
               stroke-linejoin="round"
-              stroke-width="2"
-              d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
-            ></path>
+            />
+            <path
+              d="M 52 60 L 110 86 L 168 60 M 110 86 L 110 162"
+              stroke="#2F6F73"
+              stroke-width="5"
+              stroke-linejoin="round"
+            />
+            <circle
+              cx="166"
+              cy="132"
+              r="22"
+              fill="#FFFFFF"
+              stroke="#E35336"
+              stroke-width="6"
+            />
+            <path
+              d="M 182 148 L 198 164"
+              stroke="#E35336"
+              stroke-width="6"
+              stroke-linecap="round"
+            />
           </svg>
         </div>
-        <h3 class="text-lg font-medium text-gray-900 mb-2">
+        <h3 class="font-display text-base font-bold text-wala-ink">
           {{
-            searchQuery
+            hasActiveFilters
               ? "No se encontraron productos"
               : "No hay productos en el inventario"
           }}
         </h3>
-        <p class="text-sm text-gray-500">
+        <p class="text-xs text-wala-ink-muted max-w-xs mx-auto">
           {{
-            searchQuery
-              ? "Intenta con otro término de búsqueda"
-              : "Agrega productos para comenzar"
+            hasActiveFilters
+              ? "Prueba otro término de búsqueda o limpia los filtros activos."
+              : "Agrega productos desde el botón inferior para comenzar."
           }}
         </p>
+        <div v-if="hasActiveFilters" class="pt-1">
+          <button
+            type="button"
+            @click="clearFilters"
+            class="min-h-[44px] px-4 rounded-xl border border-wala-divider bg-wala-paper hover:bg-wala-muted text-wala-ink text-xs font-semibold inline-flex items-center justify-center transition-colors wala-focus"
+          >
+            Limpiar filtros
+          </button>
+        </div>
       </div>
 
-      <div v-else class="products-grid">
+      <div
+        v-else
+        class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"
+      >
         <CardProduct
           v-for="product in filteredProducts"
           :key="product.uuid"
@@ -196,65 +182,116 @@
     <Teleport to="body">
       <div
         v-if="showWasteModal"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-wala-ink/40 backdrop-blur-xs"
         @click.self="showWasteModal = false"
       >
-        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+        <div
+          class="bg-wala-surface border border-wala-divider rounded-2xl p-5 sm:p-6 max-w-lg w-full max-h-[85vh] overflow-y-auto space-y-4 wala-fade"
+        >
           <div class="flex items-start justify-between gap-3">
             <div>
-              <h3 class="text-lg font-bold text-gray-900">Resumen de Mermas del Mes</h3>
-              <p class="text-xs text-gray-500">
-                Pérdidas no monetarias registradas en Inventario y Conteos Físicos.
+              <h3 class="font-display text-lg font-bold text-wala-ink">
+                Resumen de Mermas del Mes
+              </h3>
+              <p class="text-xs text-wala-ink-muted mt-0.5">
+                Pérdidas no monetarias registradas en Inventario y Conteos
+                Físicos.
               </p>
             </div>
             <button
               type="button"
               @click="showWasteModal = false"
-              class="text-gray-400 hover:text-gray-600 text-sm font-bold px-2 py-1"
+              aria-label="Cerrar resumen de mermas"
+              class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-wala-ink-muted hover:text-wala-ink hover:bg-wala-muted transition-colors wala-focus shrink-0"
             >
-              ✕
+              <Xmark class="w-5 h-5" stroke-width="1.8" />
             </button>
           </div>
 
-          <div v-if="loadingWaste" class="py-8 text-center text-sm text-gray-500">
-            Cargando resumen de mermas...
+          <div v-if="loadingWaste" class="py-2">
+            <AppSkeleton variant="rows" :rows="3" />
           </div>
-          <div v-else-if="wasteSummary.count === 0" class="py-8 text-center text-sm text-gray-500">
+          <div
+            v-else-if="wasteSummary.count === 0"
+            class="py-8 text-center text-sm text-wala-ink-muted"
+          >
             No se registraron mermas ni bajas de inventario este mes.
           </div>
           <template v-else>
-            <div class="grid grid-cols-2 gap-3">
-              <div class="bg-rose-50 border border-rose-200 rounded-xl p-3">
-                <p class="text-[11px] font-semibold text-rose-700 uppercase">Pérdida Total</p>
-                <p class="text-xl font-black text-rose-800">S/ {{ wasteSummary.total.toFixed(2) }}</p>
+            <div
+              class="grid grid-cols-2 divide-x divide-wala-divider border border-wala-divider rounded-xl bg-wala-paper"
+            >
+              <div class="p-3.5">
+                <p
+                  class="text-xs font-semibold text-wala-ink-muted uppercase tracking-wide"
+                >
+                  Pérdida Total
+                </p>
+                <p
+                  class="font-display text-xl font-extrabold text-wala-out tabular-nums mt-0.5"
+                >
+                  S/ {{ wasteSummary.total.toFixed(2) }}
+                </p>
               </div>
-              <div class="bg-gray-50 border border-gray-200 rounded-xl p-3">
-                <p class="text-[11px] font-semibold text-gray-600 uppercase">Eventos</p>
-                <p class="text-xl font-black text-gray-900">{{ wasteSummary.count }}</p>
-              </div>
-            </div>
-
-            <div class="space-y-2">
-              <p class="text-xs font-bold text-gray-700 uppercase">Por Motivo</p>
-              <div
-                v-for="row in wasteSummary.byReason"
-                :key="row.reason"
-                class="flex items-center justify-between text-xs bg-gray-50 px-3 py-2 rounded-lg"
-              >
-                <span class="font-medium text-gray-700">{{ row.label }} ({{ row.count }})</span>
-                <span class="font-bold text-rose-700">S/ {{ row.amount.toFixed(2) }}</span>
+              <div class="p-3.5">
+                <p
+                  class="text-xs font-semibold text-wala-ink-muted uppercase tracking-wide"
+                >
+                  Eventos
+                </p>
+                <p
+                  class="font-display text-xl font-extrabold text-wala-ink tabular-nums mt-0.5"
+                >
+                  {{ wasteSummary.count }}
+                </p>
               </div>
             </div>
 
             <div class="space-y-1.5">
-              <p class="text-xs font-bold text-gray-700 uppercase">Últimos Registros</p>
-              <div
-                v-for="item in wasteSummary.items.slice(0, 8)"
-                :key="item.uuid"
-                class="flex items-center justify-between text-xs border-b border-gray-100 py-1.5"
+              <p
+                class="text-xs font-display font-bold text-wala-ink-muted uppercase tracking-wide"
               >
-                <span class="text-gray-700 truncate mr-2">{{ item.description }}</span>
-                <span class="font-bold text-gray-900 shrink-0">S/ {{ Number(item.amount || 0).toFixed(2) }}</span>
+                Por Motivo
+              </p>
+              <div
+                class="divide-y divide-wala-divider border-y border-wala-divider"
+              >
+                <div
+                  v-for="row in wasteSummary.byReason"
+                  :key="row.reason"
+                  class="flex items-center justify-between gap-3 py-2.5 text-xs"
+                >
+                  <span class="font-medium text-wala-ink-secondary">
+                    {{ row.label }} ({{ row.count }})
+                  </span>
+                  <span class="font-semibold text-wala-out tabular-nums shrink-0">
+                    S/ {{ row.amount.toFixed(2) }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <p
+                class="text-xs font-display font-bold text-wala-ink-muted uppercase tracking-wide"
+              >
+                Últimos Registros
+              </p>
+              <div
+                class="divide-y divide-wala-divider border-y border-wala-divider"
+              >
+                <div
+                  v-for="item in wasteSummary.items.slice(0, 8)"
+                  :key="item.uuid"
+                  class="flex items-center justify-between gap-3 py-2.5 text-xs"
+                >
+                  <span class="text-wala-ink-secondary truncate">
+                    {{ item.description }}
+                  </span>
+                  <span class="font-semibold text-wala-ink tabular-nums shrink-0">
+                    S/ {{ Number(item.amount || 0).toFixed(2) }}
+                  </span>
+                </div>
               </div>
             </div>
           </template>
@@ -268,20 +305,22 @@
 import { ref, computed, watch, onMounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { collection, query, where, getDocs } from "firebase/firestore";
+import { CheckCircle, Search, Xmark } from "@iconoir/vue";
 import { db } from "@/firebaseInit";
 import { useInventoryStore } from "@/stores/inventoryStore";
 import { useBusinessStore } from "@/stores/businessStore";
-import SpinnerIcon from "@/components/ui/SpinnerIcon.vue";
+import AppSkeleton from "@/components/ui/AppSkeleton.vue";
 import CardProduct from "@/components/Inventory/CardProduct.vue";
-import { useSubscription } from "@/composables/useSubscription";
-import { useToast } from "@/composables/useToast";
 import { WASTE_REASON_LABELS } from "@/utils/nonCashAccounting";
 
-// Suscripción
-const { isPremium } = useSubscription();
+const props = defineProps({
+  selectedType: {
+    type: String,
+    default: null,
+  },
+});
 
-// Toast
-const { premium } = useToast();
+const emit = defineEmits(["update:selectedType", "update:filterSummary"]);
 
 // Router
 const router = useRouter();
@@ -294,7 +333,6 @@ const businessStore = useBusinessStore();
 // State
 const inputRef = ref(null);
 const searchQuery = ref("");
-const showDropdown = ref(false);
 const loading = ref(true);
 const index = ref([]);
 const activeFilter = ref("all");
@@ -310,19 +348,27 @@ function normalize(s = "") {
     .replace(/\p{Diacritic}/gu, "");
 }
 
+function getEffectiveStock(p) {
+  return p.hasVariants && p.stockSummary
+    ? Number(p.stockSummary.totalStock ?? p.stock ?? 0)
+    : Number(p.stock || 0);
+}
+
 function buildIndex(items) {
-  index.value = items.map((p) => ({
+  index.value = (items || []).map((p) => ({
     uuid: p.uuid,
     description: p.description,
     description_lc: normalize(p.description || ""),
     price: p.price,
     cost: p.cost,
     stock: p.stock,
+    effectiveStock: getEffectiveStock(p),
     unit: p.unit || "uni",
     type: p.type ? p.type : "MERCH",
     trackStock: p.trackStock ? p.trackStock : false,
     minStock: p.minStock ?? null,
     safetyStock: p.safetyStock ?? null,
+    minMarginPct: p.minMarginPct ?? null,
     costStructure: p.costStructure || null,
     lastSaleAt: p.lastSaleAt || null,
     updatedAt: p.updatedAt || null,
@@ -336,19 +382,24 @@ function buildIndex(items) {
 }
 
 function isLowStockItem(item) {
-  if (!item.trackStock) return false;
+  if (!item.trackStock || item.type === "SERVICE") return false;
+  const effectiveStock = getEffectiveStock(item);
+  if (effectiveStock <= 0) return true;
   const threshold = item.safetyStock ?? item.minStock;
-  if (threshold === null || threshold === undefined || threshold === "") return false;
-  return Number(item.stock || 0) <= Number(threshold);
+  if (threshold === null || threshold === undefined || threshold === "") {
+    return false;
+  }
+  return effectiveStock <= Number(threshold);
 }
 
 function isStagnantItem(item) {
-  if (!item.trackStock || Number(item.stock || 0) <= 0) return false;
+  const effectiveStock = getEffectiveStock(item);
+  if (!item.trackStock || effectiveStock <= 0) return false;
   const refTs = item.lastSaleAt || item.updatedAt;
   if (!refTs) return false;
   const ms = refTs.toMillis ? refTs.toMillis() : new Date(refTs).getTime();
   if (!Number.isFinite(ms)) return false;
-  return (Date.now() - ms) > 14 * 24 * 60 * 60 * 1000;
+  return Date.now() - ms > 14 * 24 * 60 * 60 * 1000;
 }
 
 function hasCompleteCosting(item) {
@@ -378,11 +429,40 @@ const costingStats = computed(() => {
 
 const quickFilters = computed(() => [
   { value: "all", label: "Todos", count: index.value.length },
-  { value: "low_stock", label: "Bajo stock mínimo", count: index.value.filter(isLowStockItem).length },
-  { value: "stagnant_14d", label: "Sin movimiento >14d", count: index.value.filter(isStagnantItem).length },
-  { value: "uncosted", label: "Costeo incompleto", count: costingStats.value.incomplete },
-  { value: "costed", label: "Costeo completo", count: costingStats.value.complete },
+  {
+    value: "low_stock",
+    label: "Bajo stock / Sin stock",
+    count: index.value.filter(isLowStockItem).length,
+  },
+  {
+    value: "stagnant_14d",
+    label: "Sin movimiento >14d",
+    count: index.value.filter(isStagnantItem).length,
+  },
+  {
+    value: "uncosted",
+    label: "Costeo incompleto",
+    count: costingStats.value.incomplete,
+  },
+  {
+    value: "costed",
+    label: "Costeo completo",
+    count: costingStats.value.complete,
+  },
 ]);
+
+function getPillCountClass(pill) {
+  if (activeFilter.value === pill.value) {
+    return "bg-white/15 text-white";
+  }
+  if (pill.count > 0 && pill.value === "low_stock") {
+    return "bg-wala-out-soft text-wala-out font-semibold";
+  }
+  if (pill.count > 0 && pill.value === "uncosted") {
+    return "bg-wala-highlight text-wala-ink font-semibold";
+  }
+  return "bg-wala-muted text-wala-ink-muted";
+}
 
 const wasteSummary = computed(() => {
   const map = {};
@@ -418,7 +498,7 @@ async function openWasteSummaryModal() {
   try {
     const q = query(
       collection(db, "businesses", businessId, "transactions"),
-      where("category", "==", "inventory_loss")
+      where("category", "==", "inventory_loss"),
     );
     const snap = await getDocs(q);
     const now = new Date();
@@ -426,7 +506,9 @@ async function openWasteSummaryModal() {
     const items = [];
     snap.forEach((docSnap) => {
       const data = docSnap.data();
-      const ts = data.createdAt?.toMillis ? data.createdAt.toMillis() : new Date(data.createdAt || 0).getTime();
+      const ts = data.createdAt?.toMillis
+        ? data.createdAt.toMillis()
+        : new Date(data.createdAt || 0).getTime();
       if (ts >= startOfMonth) {
         items.push({ uuid: docSnap.id, ...data });
       }
@@ -441,7 +523,12 @@ async function openWasteSummaryModal() {
 
 // Cargar inventario inicial
 onMounted(async () => {
-  if (route.query.filter && ["all", "low_stock", "stagnant_14d", "uncosted", "costed"].includes(String(route.query.filter))) {
+  if (
+    route.query.filter &&
+    ["all", "low_stock", "stagnant_14d", "uncosted", "costed"].includes(
+      String(route.query.filter),
+    )
+  ) {
     activeFilter.value = String(route.query.filter);
   }
   loading.value = true;
@@ -475,6 +562,23 @@ function handleInput() {
   }, 150);
 }
 
+const hasActiveFilters = computed(() =>
+  Boolean(
+    searchQuery.value.trim() ||
+      debouncedQuery.value.trim() ||
+      activeFilter.value !== "all" ||
+      props.selectedType,
+  ),
+);
+
+function clearFilters() {
+  clearTimeout(debounceTimer);
+  searchQuery.value = "";
+  debouncedQuery.value = "";
+  activeFilter.value = "all";
+  emit("update:selectedType", null);
+}
+
 // Filtrar y ordenar productos alfabéticamente
 const filteredProducts = computed(() => {
   const q = normalize(debouncedQuery.value || "");
@@ -483,14 +587,22 @@ const filteredProducts = computed(() => {
     ? index.value.filter((i) => i.description_lc.includes(q))
     : index.value;
 
+  if (props.selectedType) {
+    filtered = filtered.filter((i) => i.type === props.selectedType);
+  }
+
   if (activeFilter.value === "low_stock") {
     filtered = filtered.filter(isLowStockItem);
   } else if (activeFilter.value === "stagnant_14d") {
     filtered = filtered.filter(isStagnantItem);
   } else if (activeFilter.value === "uncosted") {
-    filtered = filtered.filter((i) => i.type !== "RAW_MATERIAL" && !hasCompleteCosting(i));
+    filtered = filtered.filter(
+      (i) => i.type !== "RAW_MATERIAL" && !hasCompleteCosting(i),
+    );
   } else if (activeFilter.value === "costed") {
-    filtered = filtered.filter((i) => i.type !== "RAW_MATERIAL" && hasCompleteCosting(i));
+    filtered = filtered.filter(
+      (i) => i.type !== "RAW_MATERIAL" && hasCompleteCosting(i),
+    );
   }
 
   // Ordenar alfabéticamente por descripción
@@ -498,6 +610,18 @@ const filteredProducts = computed(() => {
     a.description.localeCompare(b.description, "es", { sensitivity: "base" }),
   );
 });
+
+watch(
+  [() => filteredProducts.value.length, () => index.value.length, hasActiveFilters],
+  ([filteredCount, totalCount, active]) => {
+    emit("update:filterSummary", {
+      filteredCount,
+      totalCount,
+      hasActiveFilters: active,
+    });
+  },
+  { immediate: true },
+);
 
 // ===== MANEJO DE SELECCIÓN =====
 function selectProduct(product) {
@@ -508,13 +632,6 @@ function selectProduct(product) {
     return;
   }
 
-  // if (!isPremium.value) {
-  //   premium(
-  //     "Encuentra, ordena y mejora tu inventario y más con Wala Pro. Actualiza tu plan, controla tu inventario"
-  //   );
-  //   return;
-  // }
-
   // Navegar a los detalles del producto
   router.push({
     name: "InventoryProductDetails",
@@ -524,191 +641,13 @@ function selectProduct(product) {
     },
   });
 
-  // Limpiar búsqueda y cerrar dropdown
+  // Limpiar búsqueda
   searchQuery.value = "";
   debouncedQuery.value = "";
-  showDropdown.value = false;
 }
 
-function handleBlur() {
-  setTimeout(() => {
-    showDropdown.value = false;
-  }, 150);
-}
-
-// ===== UTILIDADES =====
-function formatPrice(price) {
-  if (!price && price !== 0) return "0.00";
-  return Number(price).toFixed(2);
-}
+defineExpose({
+  openWasteSummaryModal,
+  clearFilters,
+});
 </script>
-
-<style scoped>
-/* Contenedor principal */
-.list-all-products-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 1rem;
-}
-
-/* Header section */
-.header-section {
-  padding-bottom: 1rem;
-  border-bottom: 2px solid #f3f4f6;
-}
-
-/* Search section */
-.search-section {
-  position: relative;
-}
-
-.autocomplete-wrapper {
-  position: relative;
-}
-
-/* Input styling */
-.autocomplete-input {
-  width: 100%;
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  box-shadow:
-    0 1px 3px 0 rgba(0, 0, 0, 0.1),
-    0 1px 2px 0 rgba(0, 0, 0, 0.06);
-  color: #111827;
-  font-size: 16px;
-  font-weight: 500;
-  padding: 14px 16px;
-  outline: none;
-  transition: all 0.2s ease;
-}
-
-.autocomplete-input::placeholder {
-  color: #9ca3af;
-  font-weight: 400;
-}
-
-.autocomplete-input:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-}
-
-/* Dropdown container */
-.autocomplete-dropdown {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  z-index: 50;
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  box-shadow:
-    0 10px 15px -3px rgba(0, 0, 0, 0.1),
-    0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  max-height: 300px;
-  overflow-y: auto;
-}
-
-/* Dropdown item */
-.autocomplete-item {
-  padding: 12px 16px;
-  border-bottom: 1px solid #f3f4f6;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-}
-
-.autocomplete-item:last-child {
-  border-bottom: none;
-}
-
-.autocomplete-item:hover {
-  background-color: #f9fafb;
-}
-
-.autocomplete-item:active {
-  background-color: #f3f4f6;
-}
-
-/* Products list */
-.products-list-section {
-  margin-top: 1.5rem;
-}
-
-.products-grid {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-}
-
-/* Empty state */
-.empty-state {
-  background: white;
-  border-radius: 12px;
-  border: 2px dashed #e5e7eb;
-}
-
-/* Dropdown transition */
-.dropdown-enter-active,
-.dropdown-leave-active {
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
-}
-
-.dropdown-enter-from,
-.dropdown-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
-}
-
-/* Custom scrollbar */
-.autocomplete-dropdown::-webkit-scrollbar {
-  width: 4px;
-}
-
-.autocomplete-dropdown::-webkit-scrollbar-track {
-  background: #f3f4f6;
-}
-
-.autocomplete-dropdown::-webkit-scrollbar-thumb {
-  background: #d1d5db;
-  border-radius: 2px;
-}
-
-.autocomplete-dropdown::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
-}
-
-/* Mobile optimizations */
-@media (max-width: 768px) {
-  .list-all-products-container {
-    padding: 0.75rem;
-  }
-
-  .products-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .autocomplete-input {
-    font-size: 16px; /* Prevent zoom on iOS */
-    padding: 12px 14px;
-  }
-}
-
-@media (max-width: 480px) {
-  .header-section h1 {
-    font-size: 1.5rem;
-  }
-}
-
-/* Utility classes */
-.truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-</style>

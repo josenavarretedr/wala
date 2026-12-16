@@ -1,190 +1,203 @@
 <template>
-  <div
-    v-if="isOpen"
-    class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
-    @click.self="closeModal"
-  >
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden">
-      <!-- Header -->
-      <div class="bg-white px-6 py-4 border-b border-gray-100">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div
-              class="w-10 h-10 bg-blue-50 rounded-lg flex items-center justify-center"
-            >
-              <IconoirEditPencil class="w-5 h-5 text-blue-600" />
-            </div>
-            <h3 class="text-xl font-bold text-gray-900">Editar Cliente</h3>
+  <Teleport to="body">
+    <div
+      v-if="isOpen"
+      class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-wala-ink/40"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="edit-client-title"
+      @click.self="closeModal"
+    >
+      <div
+        class="bg-wala-surface border border-wala-divider rounded-t-2xl sm:rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto wala-sheet sm:wala-slide"
+      >
+        <!-- Header -->
+        <div
+          class="sticky top-0 z-10 bg-wala-surface border-b border-wala-divider px-5 py-4 flex items-center justify-between"
+        >
+          <div class="flex items-center gap-2.5">
+            <EditPencil class="w-5 h-5 text-wala-ink shrink-0" />
+            <h3 id="edit-client-title" class="font-display text-xl font-bold text-wala-ink">
+              Editar Cliente
+            </h3>
           </div>
           <button
+            type="button"
             @click="closeModal"
-            class="text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded-lg p-2 transition-colors"
+            aria-label="Cerrar modal"
+            class="min-h-[44px] min-w-[44px] -mr-2 rounded-xl text-wala-ink-muted hover:text-wala-ink hover:bg-wala-muted inline-flex items-center justify-center transition-colors wala-focus"
           >
-            <IconoirXmark class="w-5 h-5" />
+            <Xmark class="w-5 h-5" />
+          </button>
+        </div>
+
+        <!-- Form Body -->
+        <div class="p-5 space-y-4">
+          <!-- Nombre (Requerido) -->
+          <div>
+            <label for="edit-client-name" class="block text-sm font-medium text-wala-ink mb-1.5">
+              Nombre Completo <span class="text-wala-out">*</span>
+            </label>
+            <input
+              id="edit-client-name"
+              v-model="formData.name"
+              type="text"
+              data-preserve-case="true"
+              placeholder="Ej: Juan Pérez"
+              class="w-full rounded-xl border border-wala-divider bg-wala-paper px-3.5 min-h-[44px] text-base sm:text-sm text-wala-ink placeholder:text-wala-ink-muted focus:border-wala-primary focus:outline-none wala-focus"
+              :class="{ 'border-wala-out bg-wala-out-soft/40': errors.name }"
+              @input="errors.name = ''"
+            />
+            <p v-if="errors.name" class="mt-1 text-xs text-wala-out">
+              {{ errors.name }}
+            </p>
+          </div>
+
+          <!-- Teléfono (Opcional) -->
+          <div>
+            <label for="edit-client-phone" class="block text-sm font-medium text-wala-ink mb-1.5">
+              Teléfono
+            </label>
+            <div class="flex items-center gap-2">
+              <span
+                class="min-h-[44px] px-3 rounded-xl bg-wala-paper border border-wala-divider text-sm font-mono font-medium text-wala-ink-secondary inline-flex items-center"
+              >
+                +51
+              </span>
+              <input
+                id="edit-client-phone"
+                v-model="formData.phone"
+                type="tel"
+                placeholder="987654321"
+                maxlength="15"
+                class="flex-1 rounded-xl border border-wala-divider bg-wala-paper px-3.5 min-h-[44px] text-base sm:text-sm text-wala-ink placeholder:text-wala-ink-muted tabular-nums focus:border-wala-primary focus:outline-none wala-focus"
+              />
+            </div>
+            <p class="mt-1 text-xs text-wala-ink-muted">
+              Formato: 9 dígitos sin espacios
+            </p>
+          </div>
+
+          <!-- DNI (Opcional) -->
+          <div>
+            <label for="edit-client-dni" class="block text-sm font-medium text-wala-ink mb-1.5">
+              DNI
+            </label>
+            <input
+              id="edit-client-dni"
+              v-model="formData.dni"
+              type="text"
+              inputmode="numeric"
+              placeholder="12345678"
+              maxlength="8"
+              @input="validateDni"
+              class="w-full rounded-xl border border-wala-divider bg-wala-paper px-3.5 min-h-[44px] text-base sm:text-sm text-wala-ink placeholder:text-wala-ink-muted font-mono tabular-nums focus:border-wala-primary focus:outline-none wala-focus"
+            />
+            <p class="mt-1 text-xs text-wala-ink-muted">
+              Documento de identidad (8 dígitos)
+            </p>
+          </div>
+
+          <!-- Canal de origen -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="edit-client-channel" class="block text-sm font-medium text-wala-ink mb-1.5">
+                ¿Cómo nos conoció?
+              </label>
+              <select
+                id="edit-client-channel"
+                v-model="formData.originChannel"
+                class="w-full rounded-xl border border-wala-divider bg-wala-paper px-3 min-h-[44px] text-base sm:text-sm text-wala-ink focus:border-wala-primary focus:outline-none wala-focus"
+              >
+                <option value="">Sin especificar</option>
+                <option value="whatsapp">WhatsApp</option>
+                <option value="instagram">Instagram</option>
+                <option value="tiktok">TikTok</option>
+                <option value="referral">Recomendación / Boca a boca</option>
+                <option value="walk_in">Local / Pasaba por aquí</option>
+                <option value="other">Otro canal</option>
+              </select>
+            </div>
+            <div>
+              <label for="edit-client-detail" class="block text-sm font-medium text-wala-ink mb-1.5">
+                Detalle / Campaña
+              </label>
+              <input
+                id="edit-client-detail"
+                v-model="formData.originDetail"
+                type="text"
+                data-preserve-case="true"
+                placeholder="Ej: Promo 2x1 / Vecino"
+                class="w-full rounded-xl border border-wala-divider bg-wala-paper px-3.5 min-h-[44px] text-base sm:text-sm text-wala-ink placeholder:text-wala-ink-muted focus:border-wala-primary focus:outline-none wala-focus"
+              />
+            </div>
+          </div>
+
+          <!-- Notas -->
+          <div>
+            <label for="edit-client-notes" class="block text-sm font-medium text-wala-ink mb-1.5">
+              Notas o Preferencias
+            </label>
+            <textarea
+              id="edit-client-notes"
+              v-model="formData.notes"
+              data-preserve-case="true"
+              rows="2"
+              placeholder="Preferencias del cliente"
+              class="w-full rounded-xl border border-wala-divider bg-wala-paper px-3.5 py-2.5 text-base sm:text-sm text-wala-ink placeholder:text-wala-ink-muted focus:border-wala-primary focus:outline-none resize-none wala-focus"
+            ></textarea>
+          </div>
+
+          <label class="inline-flex items-center gap-2.5 min-h-[44px] text-sm text-wala-ink cursor-pointer">
+            <input
+              v-model="formData.isKeyClient"
+              type="checkbox"
+              class="w-4 h-4 rounded border-wala-divider text-wala-primary accent-wala-primary wala-focus"
+            />
+            <Star class="w-4 h-4 text-wala-primary shrink-0" />
+            <span class="font-medium">Cliente clave / frecuente</span>
+          </label>
+
+          <!-- Error General -->
+          <div
+            v-if="errors.general"
+            class="bg-wala-out-soft border border-wala-out/30 rounded-xl p-3 text-xs sm:text-sm text-wala-out"
+          >
+            {{ errors.general }}
+          </div>
+        </div>
+
+        <!-- Footer Actions -->
+        <div
+          class="sticky bottom-0 bg-wala-surface border-t border-wala-divider px-5 py-4 flex items-center justify-end gap-3"
+        >
+          <button
+            type="button"
+            @click="closeModal"
+            :disabled="loading"
+            class="min-h-[44px] px-4 rounded-xl border border-wala-divider bg-wala-surface hover:bg-wala-muted text-wala-ink text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed wala-focus"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            @click="handleSubmit"
+            :disabled="loading || !isFormValid || !hasChanges"
+            class="min-h-[44px] px-5 rounded-xl bg-wala-primary hover:bg-wala-primary-hover text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2 wala-focus"
+          >
+            <Refresh v-if="loading" class="w-4 h-4 wala-spin" />
+            <Check v-else class="w-4 h-4" />
+            <span>{{ loading ? "Guardando..." : "Guardar" }}</span>
           </button>
         </div>
       </div>
-
-      <!-- Form Body -->
-      <div class="p-6 space-y-4 max-h-[calc(100vh-16rem)] overflow-y-auto">
-        <!-- Nombre (Requerido) -->
-        <div>
-          <label class="block text-sm font-semibold text-gray-700 mb-2">
-            Nombre Completo <span class="text-red-500">*</span>
-          </label>
-          <input
-            v-model="formData.name"
-            type="text"
-            placeholder="Ej: Juan Pérez"
-            class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-            :class="{
-              'border-red-300 bg-red-50 focus:ring-red-500 focus:border-red-500':
-                errors.name,
-            }"
-            @input="errors.name = ''"
-          />
-          <p v-if="errors.name" class="mt-1.5 text-sm text-red-600">
-            {{ errors.name }}
-          </p>
-        </div>
-
-        <!-- Teléfono (Opcional) -->
-        <div>
-          <label class="block text-sm font-semibold text-gray-700 mb-2">
-            Teléfono
-          </label>
-          <div class="flex items-center gap-2">
-            <span
-              class="text-gray-600 px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm font-medium"
-              >+51</span
-            >
-            <input
-              v-model="formData.phone"
-              type="tel"
-              placeholder="987654321"
-              class="flex-1 px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-              maxlength="15"
-            />
-          </div>
-          <p class="mt-1.5 text-xs text-gray-500">
-            Formato: 9 dígitos sin espacios
-          </p>
-        </div>
-
-        <!-- DNI (Opcional) -->
-        <div>
-          <label class="block text-sm font-semibold text-gray-700 mb-2">
-            DNI
-          </label>
-          <input
-            v-model="formData.dni"
-            type="text"
-            placeholder="12345678"
-            class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-            maxlength="8"
-            @input="validateDni"
-          />
-          <p class="mt-1.5 text-xs text-gray-500">
-            Documento de identidad (8 dígitos)
-          </p>
-        </div>
-
-        <!-- Canal de origen (Área 2 - Marketing) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-1.5">
-              ¿Cómo nos conoció?
-            </label>
-            <select
-              v-model="formData.originChannel"
-              class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            >
-              <option value="">Sin especificar</option>
-              <option value="whatsapp">WhatsApp</option>
-              <option value="instagram">Instagram</option>
-              <option value="tiktok">TikTok</option>
-              <option value="referral">Recomendación / Boca a boca</option>
-              <option value="walk_in">Local / Pasaba por aquí</option>
-              <option value="other">Otro canal</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-1.5">
-              Detalle / Campaña
-            </label>
-            <input
-              v-model="formData.originDetail"
-              type="text"
-              placeholder="Ej: Promo 2x1 / Vecino"
-              class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-sm font-semibold text-gray-700 mb-1.5">
-            Notas o Preferencias
-          </label>
-          <textarea
-            v-model="formData.notes"
-            rows="2"
-            placeholder="Preferencias del cliente"
-            class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-          ></textarea>
-        </div>
-        <label class="inline-flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-          <input
-            v-model="formData.isKeyClient"
-            type="checkbox"
-            class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
-          />
-          <span class="font-medium">Cliente clave / frecuente ⭐</span>
-        </label>
-
-        <!-- Error General -->
-        <div
-          v-if="errors.general"
-          class="bg-red-50 border border-red-200 rounded-lg p-3"
-        >
-          <p class="text-sm text-red-700">{{ errors.general }}</p>
-        </div>
-      </div>
-
-      <!-- Footer Actions -->
-      <div
-        class="bg-gray-50 px-6 py-4 border-t border-gray-100 flex items-center justify-end gap-3"
-      >
-        <button
-          @click="closeModal"
-          :disabled="loading"
-          class="px-4 py-2 text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          Cancelar
-        </button>
-        <button
-          @click="handleSubmit"
-          :disabled="loading || !isFormValid || !hasChanges"
-          class="px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-        >
-          <Check v-if="!loading" class="w-4 h-4" />
-          <div
-            v-else
-            class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"
-          ></div>
-          <span>{{ loading ? "Guardando..." : "Guardar Cambios" }}</span>
-        </button>
-      </div>
     </div>
-  </div>
+  </Teleport>
 </template>
 
 <script setup>
 import { ref, computed, watch } from "vue";
-import {
-  EditPencil as IconoirEditPencil,
-  Xmark as IconoirXmark,
-  Check as Check,
-} from "@iconoir/vue";
+import { Check, EditPencil, Refresh, Star, Xmark } from "@iconoir/vue";
 import { useClients } from "@/composables/useClients";
 
 const props = defineProps({
@@ -228,14 +241,11 @@ const errors = ref({
   general: "",
 });
 
-/**
- * Inicializar formulario con datos del cliente
- */
 watch(
   () => props.client,
   (newClient) => {
     if (newClient) {
-      formData.value = {
+      const normalized = {
         name: newClient.name || "",
         phone: newClient.phone || "",
         dni: newClient.dni || "",
@@ -244,39 +254,23 @@ watch(
         notes: newClient.notes || "",
         isKeyClient: Boolean(newClient.isKeyClient),
       };
-      originalData.value = {
-        name: newClient.name || "",
-        phone: newClient.phone || "",
-        dni: newClient.dni || "",
-        originChannel: newClient.originChannel || "",
-        originDetail: newClient.originDetail || "",
-        notes: newClient.notes || "",
-        isKeyClient: Boolean(newClient.isKeyClient),
-      };
+      formData.value = { ...normalized };
+      originalData.value = { ...normalized };
     }
   },
   { immediate: true }
 );
 
-/**
- * Validar DNI (solo números, 8 dígitos)
- */
 function validateDni() {
   if (formData.value.dni) {
     formData.value.dni = formData.value.dni.replace(/\D/g, "").slice(0, 8);
   }
 }
 
-/**
- * Verificar si el formulario es válido
- */
 const isFormValid = computed(() => {
   return formData.value.name.trim().length > 0;
 });
 
-/**
- * Verificar si hay cambios respecto a los datos originales
- */
 const hasChanges = computed(() => {
   return (
     formData.value.name.trim() !== originalData.value.name ||
@@ -289,9 +283,6 @@ const hasChanges = computed(() => {
   );
 });
 
-/**
- * Validar formulario antes de enviar
- */
 function validateForm() {
   errors.value = { name: "", general: "" };
   let isValid = true;
@@ -299,9 +290,7 @@ function validateForm() {
   if (!formData.value.name.trim()) {
     errors.value.name = "El nombre es obligatorio";
     isValid = false;
-  }
-
-  if (formData.value.name.trim().length < 2) {
+  } else if (formData.value.name.trim().length < 2) {
     errors.value.name = "El nombre debe tener al menos 2 caracteres";
     isValid = false;
   }
@@ -309,13 +298,8 @@ function validateForm() {
   return isValid;
 }
 
-/**
- * Manejar envío del formulario
- */
 async function handleSubmit() {
-  if (!validateForm() || !hasChanges.value) {
-    return;
-  }
+  if (!validateForm() || !hasChanges.value) return;
 
   loading.value = true;
   errors.value.general = "";
@@ -331,8 +315,6 @@ async function handleSubmit() {
       isKeyClient: Boolean(formData.value.isKeyClient),
     });
 
-    console.log("✅ Cliente actualizado exitosamente");
-
     emit("updated", props.client.uuid);
     closeModal();
   } catch (error) {
@@ -343,9 +325,6 @@ async function handleSubmit() {
   }
 }
 
-/**
- * Cerrar modal
- */
 function closeModal() {
   if (!loading.value) {
     emit("close");

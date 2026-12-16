@@ -3,34 +3,65 @@
     :is-premium="isPremium"
     :is-locked="isLocked"
     @locked-click="$emit('locked-click')"
+    class="h-full rounded-xl"
   >
     <template #content="{ contentClasses }">
       <div
-        class="w-full h-full bg-white rounded-2xl border border-gray-200 p-4 transition-all duration-200 hover:border-gray-300 hover:shadow-sm flex flex-col"
+        class="w-full h-full bg-wala-surface border border-wala-divider rounded-xl p-5 flex flex-col"
       >
-        <!-- Header (sin blur) -->
-        <div class="flex items-center justify-between mb-3 border-b border-gray-50 pb-2">
-          <div class="flex flex-col gap-0.5">
-            <span
-              class="text-[10px] text-gray-400 uppercase tracking-wider font-bold"
-            >
-              Análisis Financiero de Egresos
-            </span>
-            <h2 class="text-sm font-bold text-gray-800">Distribución de Gastos</h2>
+        <!-- Header unificado (sin blur en título) -->
+        <div
+          class="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-wala-divider shrink-0"
+        >
+          <div class="flex items-start gap-2.5 min-w-0">
+            <StatsReport
+              class="w-4 h-4 text-wala-out mt-0.5 shrink-0"
+              stroke-width="1.8"
+            />
+            <div class="min-w-0">
+              <p
+                class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted"
+              >
+                Egresos
+              </p>
+              <h2
+                class="font-display text-base font-bold text-wala-ink leading-snug"
+              >
+                Distribución de Gastos
+              </h2>
+            </div>
+          </div>
+
+          <div
+            v-if="hasData && !isLoading"
+            class="text-right shrink-0"
+            :class="contentClasses"
+          >
+            <p class="text-xs text-wala-ink-muted">Total</p>
+            <p class="font-display text-sm font-bold text-wala-ink tabular-nums">
+              {{ formatCurrency(totalExpensesAmount) }}
+            </p>
           </div>
         </div>
 
-        <!-- Selector de Pestañas Interactivas -->
-        <div class="flex border-b border-gray-100 mb-4 pb-2 shrink-0">
-          <button 
-            v-for="tab in tabs" 
+        <!-- Selector de pestañas segmentado editorial -->
+        <div
+          role="tablist"
+          aria-label="Vistas de distribución de gastos"
+          class="bg-wala-paper border border-wala-divider rounded-xl p-1 inline-flex flex-wrap gap-1 mb-4 self-start max-w-full shrink-0"
+        >
+          <button
+            v-for="tab in tabs"
             :key="tab.value"
-            @click="activeTab = tab.value"
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === tab.value"
+            @click="!isLocked && (activeTab = tab.value)"
             :class="[
-              'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-200 mr-2 flex items-center gap-1.5 border',
-              activeTab === tab.value 
-                ? 'bg-red-50 text-red-600 border-red-100 shadow-xs' 
-                : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50 border-transparent'
+              'min-h-[44px] px-3 py-2 text-xs rounded-lg transition-colors wala-focus whitespace-nowrap',
+              activeTab === tab.value
+                ? 'bg-wala-ink text-white font-semibold'
+                : 'text-wala-ink-secondary hover:text-wala-ink hover:bg-wala-muted/60 font-medium',
             ]"
           >
             {{ tab.label }}
@@ -38,123 +69,221 @@
         </div>
 
         <!-- Contenido principal (con blur cuando locked) -->
-        <div class="relative flex-1 min-h-0" :class="contentClasses">
+        <div
+          class="relative flex-1 min-h-0 flex flex-col"
+          :class="[contentClasses, { 'pointer-events-none': isLocked }]"
+        >
           <!-- Loading State -->
           <div
             v-if="isLoading"
-            class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-90 z-20"
+            class="flex-1 min-h-[180px] flex items-center justify-center"
+            role="status"
+            aria-label="Cargando distribución de gastos"
           >
-            <SpinnerIcon size="md" class="text-red-500" />
+            <SpinnerIcon size="md" class="text-wala-out" />
           </div>
 
           <!-- Estado vacío -->
           <div
             v-else-if="!hasData"
-            class="absolute inset-0 flex items-center justify-center text-xs text-gray-400 z-10"
+            class="flex-1 min-h-[180px] flex items-center justify-center text-sm text-wala-ink-muted text-center px-4"
           >
             Sin egresos registrados en este período
           </div>
 
           <!-- Vistas de Pestañas -->
-          <div v-show="hasData" class="w-full h-full">
-            <!-- PESTAÑA: Categorías Principales (Gráfico + Lista) -->
-            <div v-show="activeTab === 'categories'" class="w-full">
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+          <div v-show="!isLoading && hasData" class="w-full flex-1 flex flex-col">
+            <!-- PESTAÑA 1: Categorías Principales (Doughnut + Lista abierta) -->
+            <div
+              v-show="activeTab === 'categories'"
+              class="w-full flex-1 flex items-center"
+            >
+              <div
+                class="w-full grid grid-cols-1 md:grid-cols-12 gap-5 items-center"
+              >
                 <!-- Doughnut Chart Container -->
-                <div class="relative h-[180px] w-full flex items-center justify-center">
+                <div
+                  class="md:col-span-5 relative h-44 sm:h-48 w-full max-w-[200px] mx-auto flex items-center justify-center"
+                >
                   <canvas ref="chartCanvas"></canvas>
-                </div>
-                <!-- Categorías List -->
-                <div class="space-y-2.5">
-                  <div 
-                    v-for="cat in categoriesData" 
-                    :key="cat.type" 
-                    class="p-2.5 rounded-xl border border-gray-100 hover:border-gray-200 transition-all duration-150 flex items-center justify-between"
+                  <div
+                    v-if="dominantCategory"
+                    class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6"
                   >
-                    <div class="flex items-center gap-2.5">
-                      <div class="p-2 rounded-full flex items-center justify-center" :style="{ backgroundColor: cat.color + '12' }">
-                        <component :is="getCategoryIcon(cat.type)" class="w-4 h-4" :style="{ color: cat.color }" />
-                      </div>
-                      <div>
-                        <span class="text-xs font-bold text-gray-800 block leading-tight">{{ cat.name }}</span>
-                        <span class="text-[10px] text-gray-400 font-semibold">{{ cat.percentage.toFixed(1) }}% del total</span>
+                    <span
+                      class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink tabular-nums leading-none"
+                    >
+                      {{ Math.round(dominantCategory.percentage) }}%
+                    </span>
+                    <span
+                      class="text-xs text-wala-ink-muted truncate max-w-[100px] mt-1"
+                    >
+                      {{ dominantCategory.shortName }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Lista lateral abierta sin cajas anidadas -->
+                <div class="md:col-span-7 min-w-0 divide-y divide-wala-divider">
+                  <div
+                    v-for="cat in categoriesData"
+                    :key="cat.type"
+                    class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                  >
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span
+                        class="w-2.5 h-2.5 rounded-full shrink-0"
+                        :style="{ backgroundColor: cat.color }"
+                        aria-hidden="true"
+                      ></span>
+                      <div class="min-w-0">
+                        <p
+                          class="text-sm font-medium text-wala-ink truncate leading-snug"
+                        >
+                          {{ cat.name }}
+                        </p>
+                        <p
+                          class="text-xs font-mono text-wala-ink-muted tabular-nums"
+                        >
+                          {{ cat.percentage.toFixed(1) }}% del total
+                        </p>
                       </div>
                     </div>
-                    <div class="text-right">
-                      <span class="text-sm font-extrabold text-gray-900 block leading-tight">{{ formatCurrency(cat.amount) }}</span>
-                    </div>
+
+                    <span
+                      class="font-display text-sm font-bold text-wala-ink tabular-nums shrink-0"
+                    >
+                      {{ formatCurrency(cat.amount) }}
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- PESTAÑA: Subcategorías Detalladas -->
-            <div v-show="activeTab === 'subcategories'" class="w-full max-h-[320px] overflow-y-auto pr-1">
-              <div class="space-y-2.5">
-                <div v-for="sub in visibleSubcategories" :key="sub.name" class="p-3 bg-white rounded-xl border border-gray-100 hover:border-gray-200 hover:shadow-xs transition-all duration-200 flex flex-col gap-2">
-                  <div class="flex items-center justify-between">
-                    <div>
-                      <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider mb-1" :style="{ backgroundColor: sub.color + '15', color: sub.color }">
+            <!-- PESTAÑA 2: Subcategorías Detalladas (Lista abierta) -->
+            <div
+              v-show="activeTab === 'subcategories'"
+              class="w-full max-h-[320px] overflow-y-auto"
+            >
+              <div class="divide-y divide-wala-divider">
+                <div
+                  v-for="sub in visibleSubcategories"
+                  :key="`${sub.parent}:${sub.name}`"
+                  class="py-3 first:pt-0 last:pb-0 space-y-2"
+                >
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <span class="text-xs font-medium text-wala-ink-muted block">
                         {{ sub.parent }}
                       </span>
-                      <h4 class="text-xs font-bold text-gray-800 leading-tight">{{ sub.name }}</h4>
+                      <h3
+                        class="text-sm font-medium text-wala-ink truncate leading-snug"
+                      >
+                        {{ sub.name }}
+                      </h3>
                     </div>
-                    <div class="text-right">
-                      <span class="text-sm font-extrabold text-gray-900 block leading-tight">{{ formatCurrency(sub.amount) }}</span>
-                      <span class="text-[10px] text-gray-400 font-semibold">{{ sub.percentage.toFixed(1) }}%</span>
+
+                    <div class="text-right shrink-0">
+                      <span
+                        class="font-display text-sm font-bold text-wala-ink tabular-nums block leading-snug"
+                      >
+                        {{ formatCurrency(sub.amount) }}
+                      </span>
+                      <span
+                        class="text-xs font-mono text-wala-ink-muted tabular-nums"
+                      >
+                        {{ sub.percentage.toFixed(1) }}%
+                      </span>
                     </div>
                   </div>
-                  
-                  <!-- Progress Bar -->
-                  <div class="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                    <div class="h-full rounded-full transition-all duration-500" :style="{ width: `${sub.percentage}%`, backgroundColor: sub.color }"></div>
+
+                  <!-- Barra delgada de proporción -->
+                  <div
+                    class="w-full h-2 bg-wala-muted rounded-full overflow-hidden"
+                  >
+                    <div
+                      class="h-full rounded-full transition-all duration-300"
+                      :style="{
+                        width: `${Math.min(100, sub.percentage)}%`,
+                        backgroundColor: sub.color,
+                      }"
+                    ></div>
                   </div>
                 </div>
-                
-                <!-- Toggle Button -->
-                <div v-if="subcategoriesData.length > 5" class="text-center pt-2">
-                  <button @click="showAllSubcategories = !showAllSubcategories" class="px-4 py-1.5 text-[11px] font-bold text-red-600 bg-red-50 hover:bg-red-100 rounded-full transition-colors duration-150">
-                    {{ showAllSubcategories ? "Ver menos subcategorías" : `Ver ${subcategoriesData.length - 5} más...` }}
-                  </button>
-                </div>
+              </div>
+
+              <!-- Botón ver más / menos -->
+              <div
+                v-if="subcategoriesData.length > 5"
+                class="mt-3 pt-3 border-t border-wala-divider text-center"
+              >
+                <button
+                  type="button"
+                  @click="!isLocked && (showAllSubcategories = !showAllSubcategories)"
+                  class="min-h-[44px] px-4 py-2 text-xs font-semibold text-wala-ink bg-wala-paper hover:bg-wala-muted border border-wala-divider rounded-xl transition-colors wala-focus"
+                >
+                  {{
+                    showAllSubcategories
+                      ? "Ver menos subcategorías"
+                      : `Ver ${subcategoriesData.length - 5} más`
+                  }}
+                </button>
               </div>
             </div>
 
-            <!-- PESTAÑA: Impacto en el Negocio -->
-            <div v-show="activeTab === 'impact'" class="w-full max-h-[320px] overflow-y-auto pr-1">
-              <div class="grid grid-cols-1 gap-3.5">
-                <div v-for="imp in impactData" :key="imp.id" :class="['p-4 rounded-2xl border transition-all duration-200 flex flex-col sm:flex-row gap-3 items-start', imp.bgClass, imp.borderClass]">
-                  <!-- Icon Container -->
-                  <div :class="['p-3 rounded-full shrink-0 bg-white shadow-xs flex items-center justify-center']">
-                    <!-- Producción -->
-                    <svg v-if="imp.icon === 'produce'" class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-                    </svg>
-                    <!-- Gestión -->
-                    <svg v-else-if="imp.icon === 'admin'" class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                    </svg>
-                    <!-- Logística -->
-                    <svg v-else-if="imp.icon === 'logistics'" class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/>
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10M13 16h6l4-5v-1a1 1 0 00-1-1h-3M13 16H9m4-10H8m4 4H8"/>
-                    </svg>
-                  </div>
-                  
-                  <div class="flex-1 min-w-0 space-y-1">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                      <h4 class="text-sm font-bold text-gray-800">{{ imp.name }}</h4>
-                      <div class="text-left sm:text-right shrink-0">
-                        <span class="text-sm sm:text-base font-extrabold text-gray-900 block sm:inline">{{ formatCurrency(imp.amount) }}</span>
-                        <span class="text-xs text-gray-500 font-semibold ml-0.5 sm:ml-1">({{ imp.percentage.toFixed(1) }}%)</span>
+            <!-- PESTAÑA 3: Impacto en Negocio (Lista abierta, 100% Iconoir) -->
+            <div
+              v-show="activeTab === 'impact'"
+              class="w-full max-h-[320px] overflow-y-auto"
+            >
+              <div class="divide-y divide-wala-divider">
+                <div
+                  v-for="imp in impactData"
+                  :key="imp.id"
+                  class="py-3.5 first:pt-0 last:pb-0 space-y-2"
+                >
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                      <component
+                        :is="imp.iconComponent"
+                        :class="['w-5 h-5 shrink-0 mt-0.5', imp.iconColorClass]"
+                        stroke-width="1.8"
+                      />
+                      <div class="min-w-0">
+                        <h3 class="text-sm font-semibold text-wala-ink">
+                          {{ imp.name }}
+                        </h3>
+                        <p class="text-xs text-wala-ink-muted leading-relaxed">
+                          {{ imp.description }}
+                        </p>
                       </div>
                     </div>
-                    <p class="text-[11px] text-gray-400 font-semibold leading-relaxed mb-2">{{ imp.description }}</p>
-                    
-                    <!-- Premium Progress Bar -->
-                    <div class="w-full h-2 bg-white/60 rounded-full overflow-hidden border border-gray-100">
-                      <div :class="['h-full rounded-full transition-all duration-700', imp.colorClass]" :style="{ width: `${imp.percentage}%` }"></div>
+
+                    <div class="text-right shrink-0">
+                      <span
+                        class="font-display text-sm font-bold text-wala-ink tabular-nums block leading-snug"
+                      >
+                        {{ formatCurrency(imp.amount) }}
+                      </span>
+                      <span
+                        class="text-xs font-mono text-wala-ink-muted tabular-nums"
+                      >
+                        {{ imp.percentage.toFixed(1) }}%
+                      </span>
                     </div>
+                  </div>
+
+                  <!-- Barra de progreso editorial -->
+                  <div
+                    class="w-full h-2 bg-wala-muted rounded-full overflow-hidden"
+                  >
+                    <div
+                      :class="[
+                        'h-full rounded-full transition-all duration-300',
+                        imp.barColorClass,
+                      ]"
+                      :style="{ width: `${Math.min(100, imp.percentage)}%` }"
+                    ></div>
                   </div>
                 </div>
               </div>
@@ -168,8 +297,6 @@
 
 <script setup>
 import {
-  defineProps,
-  defineEmits,
   ref,
   onMounted,
   onBeforeUnmount,
@@ -180,7 +307,17 @@ import {
 import Chart from "chart.js/auto";
 import SpinnerIcon from "@/components/ui/SpinnerIcon.vue";
 import PremiumLockWrapper from "@/components/PremiumLockWrapper.vue";
-import { Package, Settings, User, HelpCircle, CoinsSwap } from "@iconoir/vue";
+import { Package, Building, DeliveryTruck, StatsReport } from "@iconoir/vue";
+
+// Paleta editorial fija WALA para el gráfico Doughnut y leyenda
+const WALA_CHART_PALETTE = [
+  "#DC2626",
+  "#E35336",
+  "#2F6F73",
+  "#111827",
+  "#6B7280",
+  "#D6CFC4",
+];
 
 // ---------- Props ----------
 const props = defineProps({
@@ -209,21 +346,13 @@ const formatCurrency = (value) =>
   new Intl.NumberFormat("es-PE", {
     style: "currency",
     currency: "PEN",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(Number(value) || 0);
 
-const getCategoryIcon = (type) => {
-  if (type === "materials") return Package;
-  if (type === "labor") return User;
-  if (type === "overhead") return Settings;
-  if (type === "owner_draw") return CoinsSwap;
-  return HelpCircle;
-};
-
 // ---------- Computeds de Datos ----------
-
 const hasData = computed(
-  () => Array.isArray(props.transactions) && props.transactions.length > 0
+  () => Array.isArray(props.transactions) && props.transactions.length > 0,
 );
 
 const totalExpensesAmount = computed(() => {
@@ -237,11 +366,19 @@ const categoriesData = computed(() => {
   const txs = props.transactions.filter((t) => t.type === "expense");
   const total = totalExpensesAmount.value || 1;
   const groups = {
-    materials: { name: "Materiales e Insumos", amount: 0, color: "#f97316", type: "materials" },
-    labor: { name: "Salarios del equipo", amount: 0, color: "#a855f7", type: "labor" },
-    overhead: { name: "Gastos Generales (Overhead)", amount: 0, color: "#3b82f6", type: "overhead" },
-    owner_draw: { name: "Retiros Personales (Dueño)", amount: 0, color: "#d97706", type: "owner_draw" },
-    otros: { name: "Otros", amount: 0, color: "#6b7280", type: "otros" },
+    materials: { name: "Materiales e Insumos", amount: 0, type: "materials" },
+    labor: { name: "Salarios del equipo", amount: 0, type: "labor" },
+    overhead: {
+      name: "Gastos Generales (Overhead)",
+      amount: 0,
+      type: "overhead",
+    },
+    owner_draw: {
+      name: "Retiros Personales (Dueño)",
+      amount: 0,
+      type: "owner_draw",
+    },
+    otros: { name: "Otros", amount: 0, type: "otros" },
   };
 
   for (const tx of txs) {
@@ -252,11 +389,39 @@ const categoriesData = computed(() => {
 
   return Object.values(groups)
     .filter((g) => g.amount > 0)
-    .map((g) => ({
+    .sort((a, b) => b.amount - a.amount)
+    .map((g, index) => ({
       ...g,
+      color: WALA_CHART_PALETTE[index % WALA_CHART_PALETTE.length],
       percentage: (g.amount / total) * 100,
-    }))
-    .sort((a, b) => b.amount - a.amount);
+    }));
+});
+
+// Etiquetas breves para el centro informativo del Doughnut
+const SHORT_CATEGORY_LABELS = {
+  materials: "Materiales",
+  labor: "Salarios",
+  overhead: "Overhead",
+  owner_draw: "Retiros",
+  otros: "Otros",
+};
+
+const dominantCategory = computed(() => {
+  const top = categoriesData.value[0];
+  if (!top) return null;
+  return {
+    ...top,
+    shortName: SHORT_CATEGORY_LABELS[top.type] || "Otros",
+  };
+});
+
+// Mapa de color por tipo de categoría según orden actual de la paleta WALA
+const categoryColorMap = computed(() => {
+  const map = {};
+  for (const cat of categoriesData.value) {
+    map[cat.type] = cat.color;
+  }
+  return map;
 });
 
 // Pestaña 2: Subcategorías Detalladas
@@ -264,74 +429,121 @@ const subcategoriesData = computed(() => {
   const txs = props.transactions.filter((t) => t.type === "expense");
   const total = totalExpensesAmount.value || 1;
   const map = new Map();
+  const colors = categoryColorMap.value;
 
   const getSubcategoryNameAndParent = (tx) => {
     const category = tx.category || "otros";
-    
+
     if (category === "owner_draw" || tx.subcategory === "personal_withdrawal") {
-      return { name: "Retiro personal del dueño", parent: "Negocio y Dueño", color: "#d97706" };
+      return {
+        name: "Retiro personal del dueño",
+        parent: "Negocio y Dueño",
+        color: colors.owner_draw || WALA_CHART_PALETTE[3],
+      };
     }
 
     if (category === "materials") {
-      return { name: "Insumos y Materiales", parent: "Materiales", color: "#f97316" };
+      return {
+        name: "Insumos y Materiales",
+        parent: "Materiales",
+        color: colors.materials || WALA_CHART_PALETTE[0],
+      };
     }
-    
+
     if (category === "labor") {
+      const laborColor = colors.labor || WALA_CHART_PALETTE[1];
       if (tx.subcategory === "owner_salary") {
-        return { name: "Salario del dueño", parent: "Salarios del equipo", color: "#10b981" };
+        return {
+          name: "Salario del dueño",
+          parent: "Salarios del equipo",
+          color: laborColor,
+        };
       }
       if (tx.subcategory === "family_salary") {
-        return { name: "Salario de los familiares", parent: "Salarios del equipo", color: "#14b8a6" };
+        return {
+          name: "Salario de los familiares",
+          parent: "Salarios del equipo",
+          color: laborColor,
+        };
       }
       const paylabor = tx.paylabor;
       if (paylabor === "DIRECT_SERVICE") {
-        return { name: "Atención y Servicio Directo", parent: "Salarios del equipo", color: "#a855f7" };
+        return {
+          name: "Atención y Servicio Directo",
+          parent: "Salarios del equipo",
+          color: laborColor,
+        };
       }
       if (paylabor === "PRODUCTION_SUPPORT") {
-        return { name: "Apoyo a la Producción", parent: "Salarios del equipo", color: "#c084fc" };
+        return {
+          name: "Apoyo a la Producción",
+          parent: "Salarios del equipo",
+          color: laborColor,
+        };
       }
       if (paylabor === "ADMIN_SUPPORT") {
-        return { name: "Personal Administrativo", parent: "Salarios del equipo", color: "#e9d5ff" };
+        return {
+          name: "Personal Administrativo",
+          parent: "Salarios del equipo",
+          color: laborColor,
+        };
       }
-      return { name: "Costos de Personal (Otros)", parent: "Salarios del equipo", color: "#a855f7" };
+      return {
+        name: "Costos de Personal (Otros)",
+        parent: "Salarios del equipo",
+        color: laborColor,
+      };
     }
-    
+
     if (category === "overhead") {
+      const overheadColor = colors.overhead || WALA_CHART_PALETTE[2];
       const subcat = tx.subsubcategory || tx.subcategory;
       if (subcat === "platform_commission") {
-        return { name: "Comisiones de Plataforma", parent: "Gastos Generales", color: "#6366f1" };
+        return {
+          name: "Comisiones de Plataforma",
+          parent: "Gastos Generales",
+          color: overheadColor,
+        };
       }
       if (subcat === "delivery_cost") {
-        return { name: "Logística y Delivery", parent: "Gastos Generales", color: "#06b6d4" };
+        return {
+          name: "Logística y Delivery",
+          parent: "Gastos Generales",
+          color: overheadColor,
+        };
       }
-      
+
       const namesMap = {
-        "Administración": "Administración y Gestión",
-        "Alquileres": "Alquileres y Espacios",
+        Administración: "Administración y Gestión",
+        Alquileres: "Alquileres y Espacios",
         "Servicios Públicos": "Servicios Públicos (Luz/Agua)",
-        "Comunicaciones": "Comunicaciones (Internet/Celular)",
+        Comunicaciones: "Comunicaciones (Internet/Celular)",
         "Insumos de Limpieza": "Insumos de Limpieza",
         "Servicios de Limpieza": "Servicios de Limpieza",
-        "Digital": "Marketing Digital y Ads",
-        "Físico": "Publicidad y Merchandising",
+        Digital: "Marketing Digital y Ads",
+        Físico: "Publicidad y Merchandising",
         "Finanzas y Legal": "Servicios Contables/Legales",
         "Consultoría y Soporte": "Consultorías y Soporte TI",
         "Software y Licencias": "Software y Licencias",
         "Banca y Cuentas": "Comisiones y Gastos Bancarios",
         "Municipal y Local": "Tasas e Impuestos Municipales",
-        "Seguros": "Seguros y Alarmas",
+        Seguros: "Seguros y Alarmas",
         "Útiles y Materiales": "Papelería y Útiles de Oficina",
-        "Infraestructura": "Mantenimiento y Reparación local",
-        "Movilidad y Gestión": "Movilidad Administrativa/Refrigerios"
+        Infraestructura: "Mantenimiento y Reparación local",
+        "Movilidad y Gestión": "Movilidad Administrativa/Refrigerios",
       };
-      return { 
-        name: namesMap[subcat] || subcat || "Gastos Operativos", 
-        parent: "Gastos Generales", 
-        color: "#3b82f6" 
+      return {
+        name: namesMap[subcat] || subcat || "Gastos Operativos",
+        parent: "Gastos Generales",
+        color: overheadColor,
       };
     }
 
-    return { name: "Otros", parent: "Otros", color: "#6b7280" };
+    return {
+      name: "Otros",
+      parent: "Otros",
+      color: colors.otros || WALA_CHART_PALETTE[4],
+    };
   };
 
   for (const tx of txs) {
@@ -378,7 +590,10 @@ const impactData = computed(() => {
     if (tx.category === "materials") {
       produceAmount += amount;
     } else if (tx.category === "labor") {
-      if (tx.paylabor === "DIRECT_SERVICE" || tx.paylabor === "PRODUCTION_SUPPORT") {
+      if (
+        tx.paylabor === "DIRECT_SERVICE" ||
+        tx.paylabor === "PRODUCTION_SUPPORT"
+      ) {
         produceAmount += amount;
       } else if (tx.paylabor === "ADMIN_SUPPORT") {
         adminAmount += amount;
@@ -410,7 +625,10 @@ const impactData = computed(() => {
           adminAmount += amount * 0.5;
         }
       } else {
-        if (tx.subcategory === "platform_commission" || tx.subcategory === "delivery_cost") {
+        if (
+          tx.subcategory === "platform_commission" ||
+          tx.subcategory === "delivery_cost"
+        ) {
           logisticsAmount += amount;
         } else if (tx.bucket === "MANUFACTURING_OH") {
           produceAmount += amount;
@@ -427,33 +645,33 @@ const impactData = computed(() => {
     {
       id: "produce",
       name: "Producción e Insumos",
-      description: "Materias primas, personal productivo, CIF y servicios directos.",
+      description:
+        "Materias primas, personal productivo, CIF y servicios directos.",
       amount: produceAmount,
-      colorClass: "bg-orange-600",
-      bgClass: "bg-orange-50/50",
-      borderClass: "border-orange-100",
-      icon: "produce"
+      barColorClass: "bg-wala-out",
+      iconColorClass: "text-wala-out",
+      iconComponent: Package,
     },
     {
       id: "admin",
       name: "Gestión y Operaciones",
-      description: "Alquileres, servicios base, administración, ventas y marketing.",
+      description:
+        "Alquileres, servicios base, administración, ventas y marketing.",
       amount: adminAmount,
-      colorClass: "bg-blue-600",
-      bgClass: "bg-blue-50/50",
-      borderClass: "border-blue-100",
-      icon: "admin"
+      barColorClass: "bg-wala-system",
+      iconColorClass: "text-wala-system",
+      iconComponent: Building,
     },
     {
       id: "logistics",
       name: "Logística y Delivery",
-      description: "Costos de despacho y comisiones de pasarelas/plataformas.",
+      description:
+        "Costos de despacho y comisiones de pasarelas/plataformas.",
       amount: logisticsAmount,
-      colorClass: "bg-indigo-600",
-      bgClass: "bg-indigo-50/50",
-      borderClass: "border-indigo-100",
-      icon: "logistics"
-    }
+      barColorClass: "bg-wala-ink",
+      iconColorClass: "text-wala-ink",
+      iconComponent: DeliveryTruck,
+    },
   ];
 
   return items
@@ -477,7 +695,6 @@ const renderChart = async () => {
 
   const dataForChart = categoriesData.value;
 
-  // Limpiar instancia previa
   if (chartInstance) {
     chartInstance.destroy();
     chartInstance = null;
@@ -495,7 +712,7 @@ const renderChart = async () => {
           data: dataForChart.map((c) => c.amount),
           backgroundColor: dataForChart.map((c) => c.color),
           borderWidth: 2,
-          borderColor: "#ffffff",
+          borderColor: "#FFFFFF",
         },
       ],
     },
@@ -504,7 +721,7 @@ const renderChart = async () => {
       maintainAspectRatio: false,
       plugins: {
         legend: {
-          display: false, // Ocultar leyenda nativa para usar nuestra leyenda personalizada con iconos
+          display: false,
         },
         tooltip: {
           callbacks: {
@@ -512,13 +729,13 @@ const renderChart = async () => {
               const label = ctx.label || "";
               const value = ctx.parsed || 0;
               const total = dataForChart.reduce((a, b) => a + b.amount, 0);
-              const pct = total ? ((value / total) * 100).toFixed(1) : 0;
+              const pct = total ? ((value / total) * 100).toFixed(1) : "0.0";
               return ` ${label}: ${formatCurrency(value)} (${pct}%)`;
             },
           },
         },
       },
-      cutout: "70%",
+      cutout: "68%",
     },
   });
 
@@ -526,7 +743,6 @@ const renderChart = async () => {
 };
 
 // ---------- Ciclo de vida y Watchers ----------
-
 onMounted(() => {
   if (hasData.value) {
     renderChart();
@@ -542,17 +758,20 @@ onBeforeUnmount(() => {
   }
 });
 
-// Redibujar al cambiar props o pestañas
 watch(
   () => props.transactions,
   () => {
     if (hasData.value && activeTab.value === "categories") {
       renderChart();
     } else if (!hasData.value) {
+      if (chartInstance) {
+        chartInstance.destroy();
+        chartInstance = null;
+      }
       isLoading.value = false;
     }
   },
-  { deep: true }
+  { deep: true },
 );
 
 watch(activeTab, (newTab) => {
@@ -561,23 +780,3 @@ watch(activeTab, (newTab) => {
   }
 });
 </script>
-
-<style scoped>
-/* Scrollbar personalizado para lista de subcategorías */
-.overflow-y-auto::-webkit-scrollbar {
-  width: 4px;
-}
-
-.overflow-y-auto::-webkit-scrollbar-track {
-  background: #f9fafb;
-}
-
-.overflow-y-auto::-webkit-scrollbar-thumb {
-  background: #e5e7eb;
-  border-radius: 2px;
-}
-
-.overflow-y-auto::-webkit-scrollbar-thumb:hover {
-  background: #d1d5db;
-}
-</style>

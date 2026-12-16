@@ -23,12 +23,18 @@ export function useToast() {
       actionLink = null,
     } = options;
 
+    const effectiveDuration = actionLink
+      ? duration === 0
+        ? 0
+        : Math.max(duration, 4500)
+      : duration;
+
     const id = ++toastId;
     const toast = {
       id,
       message,
       type,
-      duration,
+      duration: effectiveDuration,
       closable,
       actionLink,
       show: true,
@@ -38,10 +44,10 @@ export function useToast() {
     toasts.value.push(toast);
 
     // Auto-cerrar después de la duración especificada
-    if (duration > 0) {
+    if (effectiveDuration > 0) {
       setTimeout(() => {
         removeToast(id);
-      }, duration);
+      }, effectiveDuration);
     }
 
     return id;

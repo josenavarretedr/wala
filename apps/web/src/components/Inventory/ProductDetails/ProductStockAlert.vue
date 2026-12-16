@@ -1,103 +1,61 @@
 <template>
   <!-- Stock Alert Block -->
   <div
-    class="w-full rounded-xl shadow-sm border p-4 sm:p-6 mb-4"
+    class="w-full rounded-xl border p-4 sm:p-5"
     :class="[bgColorClass, borderClass]"
   >
     <div class="flex items-center justify-between gap-4">
       <!-- Lado izquierdo: Ícono y estado -->
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-3 min-w-0">
         <div
-          class="w-10 h-10 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center shrink-0"
+          class="w-10 h-10 sm:w-11 sm:h-11 rounded-lg flex items-center justify-center shrink-0"
           :class="iconBgClass"
         >
-          <svg
+          <CheckCircle
             v-if="stockStatus === 'high'"
             class="w-5 h-5 sm:w-6 sm:h-6"
             :class="iconColorClass"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-            ></path>
-          </svg>
-          <svg
+          />
+          <WarningTriangle
             v-else-if="stockStatus === 'medium'"
             class="w-5 h-5 sm:w-6 sm:h-6"
             :class="iconColorClass"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-            ></path>
-          </svg>
-          <svg
+          />
+          <WarningCircle
             v-else
             class="w-5 h-5 sm:w-6 sm:h-6"
             :class="iconColorClass"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-            ></path>
-          </svg>
+          />
         </div>
-        <div>
-          <p class="text-xs sm:text-sm text-gray-500 mb-0.5">Stock Actual</p>
-          <p class="text-sm font-medium" :class="statusTextClass">
+        <div class="min-w-0">
+          <p class="text-xs text-wala-ink-muted mb-0.5">Stock Actual</p>
+          <p class="text-sm font-semibold" :class="statusTextClass">
             {{ stockStatusText }}
           </p>
           <!-- Stock mínimo configurado -->
-          <p v-if="minStock !== null" class="text-xs text-gray-400 mt-0.5">
+          <p v-if="minStock !== null" class="text-xs text-wala-ink-muted mt-0.5 tabular-nums">
             Mín. configurado: {{ minStock }} {{ unit || "uni" }}
           </p>
         </div>
       </div>
 
       <!-- Lado derecho: Cantidad + botón editar -->
-      <div class="flex items-center gap-3">
-        <div class="text-right">
-          <p class="text-2xl sm:text-3xl font-bold text-gray-900 tabular-nums">
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="text-right tabular-nums">
+          <p class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink leading-none">
             {{ stock || 0 }}
           </p>
-          <p class="text-xs sm:text-sm text-gray-500 mt-1">{{ unit || "uni" }}</p>
+          <p class="text-xs text-wala-ink-muted mt-1">{{ unit || "uni" }}</p>
         </div>
 
         <!-- Botón de edición → InventoryCount -->
         <router-link
           v-if="productId"
           :to="inventoryCountRoute"
-          class="p-2.5 bg-white hover:bg-teal-50 rounded-xl shadow-sm border border-gray-200 transition-all duration-200 hover:shadow-md hover:scale-105 group shrink-0"
+          class="p-2.5 bg-wala-surface hover:bg-wala-system-soft rounded-xl border border-wala-divider text-wala-system transition-colors shrink-0 wala-focus"
           title="Conteo de inventario / Editar stock"
         >
-          <svg
-            class="w-5 h-5 text-gray-500 group-hover:text-teal-600"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-            ></path>
-          </svg>
+          <BoxIso class="w-5 h-5" />
         </router-link>
       </div>
     </div>
@@ -107,6 +65,7 @@
 <script setup>
 import { computed } from "vue";
 import { useRoute } from "vue-router";
+import { CheckCircle, WarningTriangle, WarningCircle, BoxIso } from "@iconoir/vue";
 
 // Props
 const props = defineProps({
@@ -181,90 +140,79 @@ const stockStatusText = computed(() => {
   }
 });
 
-// Computed: Clases de estilo dinámicas
+// Computed: Clases de estilo dinámicas (5 roles semánticos)
 const bgColorClass = computed(() => {
   switch (stockStatus.value) {
     case "high":
-      return "bg-green-50";
+      return "bg-wala-in-soft/60";
     case "medium":
-      return "bg-amber-50";
+      return "bg-wala-highlight/70";
     case "low":
-      return "bg-red-50";
+      return "bg-wala-out-soft/60";
     case "empty":
-      return "bg-gray-50";
+      return "bg-wala-muted/60";
     default:
-      return "bg-white";
+      return "bg-wala-surface";
   }
 });
 
 const borderClass = computed(() => {
   switch (stockStatus.value) {
     case "high":
-      return "border-green-200";
+      return "border-wala-in/30";
     case "medium":
-      return "border-amber-200";
+      return "border-wala-divider";
     case "low":
-      return "border-red-200";
+      return "border-wala-out/30";
     case "empty":
-      return "border-gray-200";
+      return "border-wala-divider";
     default:
-      return "border-gray-100";
+      return "border-wala-divider";
   }
 });
 
 const iconBgClass = computed(() => {
   switch (stockStatus.value) {
     case "high":
-      return "bg-green-100";
+      return "bg-wala-in-soft";
     case "medium":
-      return "bg-amber-100";
+      return "bg-wala-surface";
     case "low":
-      return "bg-red-100";
+      return "bg-wala-out-soft";
     case "empty":
-      return "bg-gray-100";
+      return "bg-wala-surface";
     default:
-      return "bg-gray-100";
+      return "bg-wala-muted";
   }
 });
 
 const iconColorClass = computed(() => {
   switch (stockStatus.value) {
     case "high":
-      return "text-green-600";
+      return "text-wala-in";
     case "medium":
-      return "text-amber-600";
+      return "text-wala-primary";
     case "low":
-      return "text-red-600";
+      return "text-wala-out";
     case "empty":
-      return "text-gray-600";
+      return "text-wala-ink-muted";
     default:
-      return "text-gray-600";
+      return "text-wala-ink-muted";
   }
 });
 
 const statusTextClass = computed(() => {
   switch (stockStatus.value) {
     case "high":
-      return "text-green-800";
+      return "text-wala-in";
     case "medium":
-      return "text-amber-800";
+      return "text-wala-ink";
     case "low":
-      return "text-red-800";
+      return "text-wala-out";
     case "empty":
-      return "text-gray-800";
+      return "text-wala-ink-secondary";
     default:
-      return "text-gray-800";
+      return "text-wala-ink";
   }
 });
 </script>
-
-<style scoped>
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-}
-
-.shrink-0 {
-  flex-shrink: 0;
-}
-</style>

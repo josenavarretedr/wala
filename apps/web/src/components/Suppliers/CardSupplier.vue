@@ -1,72 +1,83 @@
 <template>
   <div
+    role="button"
+    tabindex="0"
     @click="$emit('click')"
-    class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-5 transition-all duration-200 hover:shadow-md hover:border-purple-200 cursor-pointer flex flex-col justify-between h-44 relative group"
+    @keydown.enter="$emit('click')"
+    @keydown.space.prevent="$emit('click')"
+    class="bg-wala-surface border border-wala-divider hover:border-wala-ink/35 rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-colors cursor-pointer wala-focus text-left"
   >
-    <!-- Top Section: Name and Badges -->
+    <!-- Zona Superior: Identidad y Estado -->
     <div>
       <div class="flex items-start justify-between gap-3">
-        <h3 class="font-bold text-gray-900 text-base sm:text-lg truncate flex-1 leading-tight group-hover:text-purple-700 transition-colors">
+        <h3 class="font-display text-base sm:text-lg font-bold text-wala-ink truncate flex-1 leading-tight">
           {{ supplier.name }}
         </h3>
-        
-        <!-- Action details indicator -->
-        <div class="text-gray-300 group-hover:text-purple-400 transition-colors flex-shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-          </svg>
-        </div>
+        <NavArrowRight class="w-5 h-5 text-wala-ink-muted shrink-0" aria-hidden="true" />
       </div>
 
-      <!-- Badges row -->
+      <!-- Pills de Tipo y Estado Financiero -->
       <div class="flex flex-wrap items-center gap-1.5 mt-2">
         <span
           v-if="supplier.isPartner"
-          class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-100 shrink-0"
+          class="bg-wala-system-soft text-wala-system rounded-full px-2.5 py-0.5 text-xs font-semibold"
         >
-          <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
-          Socio
-        </span>
-        <span
-          v-if="supplier.pendingBalance > 0"
-          class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-100 shrink-0 animate-pulse"
-        >
-          <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-          Debe
+          Socio de Acopio
         </span>
         <span
           v-else
-          class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-50 text-green-700 border border-green-100 shrink-0"
+          class="bg-wala-paper border border-wala-divider text-wala-ink-secondary rounded-full px-2.5 py-0.5 text-xs font-medium"
         >
-          <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span>
+          Proveedor
+        </span>
+
+        <span
+          v-if="(supplier.pendingBalance || 0) > 0"
+          class="bg-wala-out-soft text-wala-out rounded-full px-2.5 py-0.5 text-xs font-semibold"
+        >
+          Con deuda
+        </span>
+        <span
+          v-else
+          class="bg-wala-in-soft text-wala-in rounded-full px-2.5 py-0.5 text-xs font-semibold"
+        >
           Al día
         </span>
       </div>
 
-      <!-- Contact and Document details -->
-      <div class="mt-2.5 space-y-1">
-        <p v-if="supplier.rucOrDni" class="text-xs text-gray-500 flex items-center gap-1.5 font-medium">
-          <span class="text-[10px] uppercase font-bold text-gray-400">DOC:</span>
-          <span class="tabular-nums">{{ supplier.rucOrDni }}</span>
-        </p>
-        <p v-if="supplier.phone" class="text-xs text-gray-400 flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.94.725l.548 2.2a1 1 0 01-.321.988l-1.305.98a10.582 10.582 0 004.872 4.872l.98-1.305a1 1 0 01.988-.321l2.2.548a1 1 0 01.725.94V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-          </svg>
-          <span class="tabular-nums">{{ supplier.phone }}</span>
-        </p>
+      <!-- Contacto discreto -->
+      <div
+        v-if="supplier.rucOrDni || supplier.phone"
+        class="text-xs text-wala-ink-muted flex flex-wrap items-center gap-x-3 gap-y-1 mt-2.5"
+      >
+        <span v-if="supplier.rucOrDni" class="inline-flex items-center gap-1.5 font-mono tabular-nums">
+          <Page class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>{{ supplier.rucOrDni }}</span>
+        </span>
+        <span v-if="supplier.phone" class="inline-flex items-center gap-1.5 tabular-nums">
+          <Phone class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>{{ supplier.phone }}</span>
+        </span>
       </div>
     </div>
 
-    <!-- Bottom Section: Metrics -->
-    <div class="border-t border-gray-100 pt-3 mt-4 flex items-center justify-between text-xs sm:text-sm text-gray-600">
-      <div>
-        <span class="text-gray-400 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Total Comprado</span>
-        <span class="font-bold text-gray-800 tabular-nums">S/ {{ (supplier.totalExpenses || 0).toFixed(2) }}</span>
+    <!-- Zona Inferior Financiera (Protagonista en < 3s) -->
+    <div class="border-t border-wala-divider pt-3.5 grid grid-cols-2 divide-x divide-wala-divider">
+      <div class="pr-3">
+        <span class="block text-xs text-wala-ink-muted">Total comprado</span>
+        <span class="block font-display text-lg sm:text-xl font-extrabold text-wala-ink tabular-nums mt-0.5">
+          S/ {{ (supplier.totalExpenses || 0).toFixed(2) }}
+        </span>
       </div>
-      <div class="text-right">
-        <span class="text-gray-400 block text-[10px] uppercase font-bold tracking-wider mb-0.5">Saldo Pendiente</span>
-        <span :class="['font-extrabold tabular-nums', supplier.pendingBalance > 0 ? 'text-red-600' : 'text-gray-800']">
+
+      <div class="pl-3.5">
+        <span class="block text-xs text-wala-ink-muted">Saldo pendiente</span>
+        <span
+          :class="[
+            'block font-display text-lg sm:text-xl font-extrabold tabular-nums mt-0.5',
+            (supplier.pendingBalance || 0) > 0 ? 'text-wala-out' : 'text-wala-ink-muted'
+          ]"
+        >
           S/ {{ (supplier.pendingBalance || 0).toFixed(2) }}
         </span>
       </div>
@@ -75,18 +86,14 @@
 </template>
 
 <script setup>
+import { NavArrowRight, Page, Phone } from "@iconoir/vue";
+
 defineProps({
   supplier: {
     type: Object,
-    required: true
-  }
+    required: true,
+  },
 });
-defineEmits(['click']);
-</script>
 
-<style scoped>
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-}
-</style>
+defineEmits(["click"]);
+</script>

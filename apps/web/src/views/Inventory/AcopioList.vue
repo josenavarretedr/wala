@@ -1,290 +1,752 @@
 <template>
-  <div class="min-h-screen pb-20 bg-gray-50/50">
-    <!-- Header -->
-    <div class="bg-white border-b border-gray-100 sticky top-0 z-10 shadow-sm">
-      <div class="max-w-7xl mx-auto px-4 py-4 sm:py-6">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900 flex items-center gap-2">
-              <span>🌾</span> Acopio de Productos
-            </h1>
-            <p class="text-xs sm:text-sm text-gray-500 mt-1">
-              Registro histórico y liquidación de productos acopiados a socios
+  <div class="max-w-7xl mx-auto space-y-5 pb-12">
+    <!-- Cabecera editorial -->
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div class="flex flex-col items-start gap-0.5 min-w-0">
+        <router-link
+          :to="{
+            name: 'BusinessDashboard',
+            params: { businessId: route.params.businessId },
+          }"
+          class="min-h-[44px] inline-flex items-center gap-1.5 text-sm font-medium text-wala-ink-secondary hover:text-wala-ink wala-focus rounded-lg pr-2 transition-colors"
+        >
+          <NavArrowLeft class="w-4 h-4 shrink-0" stroke-width="1.8" />
+          <span>Inicio</span>
+        </router-link>
+        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink tracking-[-0.02em]">
+          Acopio
+        </h1>
+        <p class="text-xs sm:text-sm text-wala-ink-muted">
+          Control de entregas, kilos y liquidaciones de socios
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2.5 w-full sm:w-auto">
+        <button
+          type="button"
+          @click="handleAcopio"
+          :disabled="filteredAcopios.length === 0"
+          class="border border-wala-divider bg-wala-surface hover:bg-wala-muted text-wala-ink-secondary hover:text-wala-ink font-semibold text-sm rounded-xl min-h-[48px] px-4 inline-flex items-center justify-center gap-2 transition-colors wala-focus disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+        >
+          <Download class="w-4 h-4 shrink-0" stroke-width="1.8" />
+          <span>Exportar</span>
+        </button>
+
+        <button
+          type="button"
+          @click="goToWizard"
+          :disabled="isCheckingOpening"
+          class="bg-wala-primary hover:bg-wala-primary-hover text-white font-display font-bold text-sm rounded-xl min-h-[48px] px-5 flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 transition-colors wala-focus disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
+        >
+          <Plus class="w-4 h-4 shrink-0" stroke-width="2" />
+          <span>Registrar Acopio</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Banda KPI Unificada e Interactiva -->
+    <section
+      aria-label="Resumen de acopios"
+      class="bg-wala-surface border border-wala-divider rounded-xl overflow-hidden"
+    >
+      <div class="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-wala-divider">
+        <!-- 1. ACOPIOS (Reset / Ver todos) -->
+        <button
+          type="button"
+          :aria-pressed="statusFilter === 'all'"
+          @click="statusFilter = 'all'"
+          class="min-h-[44px] p-4 sm:p-5 flex flex-col justify-between gap-2 text-left transition-colors hover:bg-wala-paper cursor-pointer wala-focus"
+          :class="{ 'bg-wala-paper': statusFilter === 'all' }"
+        >
+          <div class="space-y-1 w-full min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span
+                  v-if="statusFilter === 'all'"
+                  class="w-2 h-2 rounded-full bg-wala-ink shrink-0"
+                  aria-hidden="true"
+                ></span>
+                <span class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted truncate">
+                  ACOPIOS
+                </span>
+              </div>
+            </div>
+            <p class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink tabular-nums">
+              {{ totalAcopiosCount }}
             </p>
           </div>
-          <button
-            @click="goToWizard"
-            class="py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg shadow-sm transition-colors text-sm flex items-center justify-center gap-2 self-start sm:self-auto"
-          >
-            <svg
-              class="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M12 4v16m8-8H4"
+          <p class="text-xs text-wala-ink-muted">Ver todos</p>
+        </button>
+
+        <!-- 2. TOTAL ACOPIADO -->
+        <button
+          type="button"
+          @click="statusFilter = 'all'"
+          class="min-h-[44px] p-4 sm:p-5 flex flex-col justify-between gap-2 text-left transition-colors hover:bg-wala-paper cursor-pointer wala-focus"
+        >
+          <div class="space-y-1 w-full min-w-0">
+            <span class="block font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted truncate">
+              TOTAL ACOPIADO
+            </span>
+            <p class="font-display text-2xl sm:text-3xl font-extrabold text-wala-system tabular-nums">
+              {{ formatQuantity(totalQuantityKg) }}
+              <span class="text-sm font-medium text-wala-ink-muted">kg / uni</span>
+            </p>
+          </div>
+          <p class="text-xs text-wala-ink-muted tabular-nums">
+            {{ activeSuppliersCount }} {{ activeSuppliersCount === 1 ? 'socio activo' : 'socios activos' }}
+          </p>
+        </button>
+
+        <!-- 3. DEUDA PENDIENTE (Filtro principal unpaid) -->
+        <button
+          type="button"
+          :aria-pressed="statusFilter === 'unpaid'"
+          @click="toggleStatusFilter('unpaid')"
+          class="min-h-[44px] p-4 sm:p-5 flex flex-col justify-between gap-2 text-left transition-colors hover:bg-wala-paper cursor-pointer wala-focus"
+          :class="{ 'bg-wala-paper': statusFilter === 'unpaid' }"
+        >
+          <div class="space-y-1 w-full min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span
+                  v-if="statusFilter === 'unpaid'"
+                  class="w-2 h-2 rounded-full bg-wala-out shrink-0"
+                  aria-hidden="true"
+                ></span>
+                <span class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted truncate">
+                  DEUDA PENDIENTE
+                </span>
+              </div>
+              <Xmark
+                v-if="statusFilter === 'unpaid'"
+                class="w-3.5 h-3.5 text-wala-ink-muted shrink-0"
+                stroke-width="1.8"
+                aria-hidden="true"
               />
-            </svg>
-            Registrar Acopio
+            </div>
+            <p
+              class="font-display text-2xl sm:text-3xl font-extrabold tabular-nums"
+              :class="pendingDebtTotal > 0 ? 'text-wala-out' : 'text-wala-in'"
+            >
+              S/ {{ formatCurrency(pendingDebtTotal) }}
+            </p>
+          </div>
+          <p class="text-xs text-wala-ink-muted tabular-nums">
+            {{ unpaidCount }} sin liquidar
+          </p>
+        </button>
+
+        <!-- 4. MONTO TOTAL (Filtro completed) -->
+        <button
+          type="button"
+          :aria-pressed="statusFilter === 'completed'"
+          @click="toggleStatusFilter('completed')"
+          class="min-h-[44px] p-4 sm:p-5 flex flex-col justify-between gap-2 text-left transition-colors hover:bg-wala-paper cursor-pointer wala-focus"
+          :class="{ 'bg-wala-paper': statusFilter === 'completed' }"
+        >
+          <div class="space-y-1 w-full min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span
+                  v-if="statusFilter === 'completed'"
+                  class="w-2 h-2 rounded-full bg-wala-in shrink-0"
+                  aria-hidden="true"
+                ></span>
+                <span class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted truncate">
+                  MONTO TOTAL
+                </span>
+              </div>
+              <Xmark
+                v-if="statusFilter === 'completed'"
+                class="w-3.5 h-3.5 text-wala-ink-muted shrink-0"
+                stroke-width="1.8"
+                aria-hidden="true"
+              />
+            </div>
+            <p class="font-display text-2xl sm:text-3xl font-extrabold text-wala-ink tabular-nums">
+              S/ {{ formatCurrency(totalHistoricalAmount) }}
+            </p>
+          </div>
+          <p class="text-xs text-wala-ink-muted tabular-nums">
+            {{ completedCount }} {{ completedCount === 1 ? 'liquidado' : 'liquidados' }}
+          </p>
+        </button>
+      </div>
+    </section>
+
+    <!-- Barra de Herramientas: Pills + Buscador + Toggle Tarjetas / Tabla -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <!-- Pills de filtro sincronizados con KPI -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
+        <button
+          type="button"
+          @click="statusFilter = 'all'"
+          class="inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-[38px] text-xs whitespace-nowrap transition-colors wala-focus shrink-0"
+          :class="
+            statusFilter === 'all'
+              ? 'bg-wala-ink text-white font-semibold'
+              : 'bg-wala-surface border border-wala-divider text-wala-ink-secondary hover:bg-wala-muted font-medium'
+          "
+        >
+          <span>Todos</span>
+          <span class="tabular-nums">({{ totalAcopiosCount }})</span>
+        </button>
+
+        <button
+          type="button"
+          @click="toggleStatusFilter('unpaid')"
+          class="inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-[38px] text-xs whitespace-nowrap transition-colors wala-focus shrink-0"
+          :class="
+            statusFilter === 'unpaid'
+              ? 'bg-wala-ink text-white font-semibold'
+              : 'bg-wala-surface border border-wala-divider text-wala-ink-secondary hover:bg-wala-muted font-medium'
+          "
+        >
+          <span>Deuda pendiente</span>
+          <span
+            class="px-1.5 py-0.5 rounded-full text-xs font-semibold tabular-nums"
+            :class="
+              statusFilter === 'unpaid'
+                ? 'bg-wala-surface/20 text-white'
+                : unpaidCount > 0
+                  ? 'bg-wala-out-soft text-wala-out'
+                  : 'bg-wala-muted text-wala-ink-muted'
+            "
+          >
+            {{ unpaidCount }}
+          </span>
+        </button>
+
+        <button
+          v-if="partialCount > 0"
+          type="button"
+          @click="toggleStatusFilter('partial')"
+          class="inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-[38px] text-xs whitespace-nowrap transition-colors wala-focus shrink-0"
+          :class="
+            statusFilter === 'partial'
+              ? 'bg-wala-ink text-white font-semibold'
+              : 'bg-wala-surface border border-wala-divider text-wala-ink-secondary hover:bg-wala-muted font-medium'
+          "
+        >
+          <span>Abono parcial</span>
+          <span class="tabular-nums">({{ partialCount }})</span>
+        </button>
+
+        <button
+          type="button"
+          @click="toggleStatusFilter('completed')"
+          class="inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-[38px] text-xs whitespace-nowrap transition-colors wala-focus shrink-0"
+          :class="
+            statusFilter === 'completed'
+              ? 'bg-wala-ink text-white font-semibold'
+              : 'bg-wala-surface border border-wala-divider text-wala-ink-secondary hover:bg-wala-muted font-medium'
+          "
+        >
+          <span>Liquidados</span>
+          <span class="tabular-nums">({{ completedCount }})</span>
+        </button>
+
+        <button
+          type="button"
+          @click="toggleStatusFilter('no_price')"
+          class="inline-flex items-center gap-1.5 rounded-full px-3.5 min-h-[38px] text-xs whitespace-nowrap transition-colors wala-focus shrink-0"
+          :class="
+            statusFilter === 'no_price'
+              ? 'bg-wala-ink text-white font-semibold'
+              : 'bg-wala-surface border border-wala-divider text-wala-ink-secondary hover:bg-wala-muted font-medium'
+          "
+        >
+          <span>Por definir precio</span>
+          <span
+            class="px-1.5 py-0.5 rounded-full text-xs font-semibold tabular-nums"
+            :class="
+              statusFilter === 'no_price'
+                ? 'bg-wala-surface/20 text-white'
+                : noPriceCount > 0
+                  ? 'bg-wala-highlight text-wala-ink'
+                  : 'bg-wala-muted text-wala-ink-muted'
+            "
+          >
+            {{ noPriceCount }}
+          </span>
+        </button>
+      </div>
+
+      <!-- Buscador + Toggle Tarjetas / Tabla -->
+      <div class="flex items-center gap-2.5 w-full lg:w-auto">
+        <div class="relative flex-1 lg:w-72">
+          <Search
+            class="w-4 h-4 text-wala-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            stroke-width="1.8"
+          />
+          <input
+            v-model="searchQuery"
+            type="text"
+            data-preserve-case="true"
+            placeholder="Buscar por producto o socio..."
+            class="w-full rounded-xl border border-wala-divider bg-wala-surface pl-9 pr-3.5 min-h-[44px] text-base sm:text-sm text-wala-ink placeholder:text-wala-ink-muted focus:border-wala-primary wala-focus transition-colors"
+          />
+        </div>
+
+        <div
+          class="inline-flex bg-wala-surface border border-wala-divider rounded-xl p-1 shrink-0"
+          role="group"
+          aria-label="Modo de vista"
+        >
+          <button
+            type="button"
+            @click="viewMode = 'cards'"
+            :aria-pressed="viewMode === 'cards'"
+            aria-label="Vista en tarjetas"
+            title="Vista en tarjetas"
+            class="min-h-[36px] px-2.5 rounded-lg inline-flex items-center justify-center transition-colors wala-focus"
+            :class="
+              viewMode === 'cards'
+                ? 'bg-wala-ink text-white'
+                : 'text-wala-ink-muted hover:text-wala-ink'
+            "
+          >
+            <ViewGrid class="w-4 h-4" stroke-width="1.8" />
+          </button>
+          <button
+            type="button"
+            @click="viewMode = 'table'"
+            :aria-pressed="viewMode === 'table'"
+            aria-label="Vista en tabla"
+            title="Vista en tabla"
+            class="min-h-[36px] px-2.5 rounded-lg inline-flex items-center justify-center transition-colors wala-focus"
+            :class="
+              viewMode === 'table'
+                ? 'bg-wala-ink text-white'
+                : 'text-wala-ink-muted hover:text-wala-ink'
+            "
+          >
+            <List class="w-4 h-4" stroke-width="1.8" />
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Contenido Principal -->
-    <div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
-      <!-- Tarjetas de Estadísticas -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Total Operaciones -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex items-center justify-between">
-          <div>
-            <p class="text-xs sm:text-sm text-gray-500 mb-1">Acopios registrados</p>
-            <p class="text-2xl sm:text-3xl font-extrabold text-gray-900 tabular-nums">
-              {{ totalAcopiosCount }}
-            </p>
-          </div>
-          <div class="w-12 h-12 bg-teal-50 rounded-xl flex items-center justify-center text-teal-600">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-            </svg>
-          </div>
-        </div>
-
-        <!-- Total Kg / Volumen Acopiado -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex items-center justify-between">
-          <div>
-            <p class="text-xs sm:text-sm text-gray-500 mb-1">Total Acopiado</p>
-            <p class="text-2xl sm:text-3xl font-extrabold text-teal-700 tabular-nums">
-              {{ totalQuantityKg.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }} <span class="text-sm font-semibold text-gray-500">Kg / Uni</span>
-            </p>
-          </div>
-          <div class="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
-            </svg>
-          </div>
-        </div>
-
-        <!-- Deuda Activa -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex items-center justify-between">
-          <div>
-            <p class="text-xs sm:text-sm text-gray-500 mb-1">Deuda Pendiente</p>
-            <p class="text-2xl sm:text-3xl font-extrabold text-red-600 tabular-nums">
-              S/ {{ pendingDebtTotal.toFixed(2) }}
-            </p>
-          </div>
-          <div class="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center text-red-600">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-        </div>
-
-        <!-- Total Historico -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 flex items-center justify-between">
-          <div>
-            <p class="text-xs sm:text-sm text-gray-500 mb-1">Monto Total Acopiado</p>
-            <p class="text-2xl sm:text-3xl font-extrabold text-teal-600 tabular-nums">
-              S/ {{ totalHistoricalAmount.toFixed(2) }}
-            </p>
-          </div>
-          <div class="w-12 h-12 bg-teal-50 rounded-xl flex items-center justify-center text-teal-600">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-            </svg>
-          </div>
-        </div>
+    <!-- Estado de carga -->
+    <div v-if="acopioStore.loading">
+      <div
+        v-if="viewMode === 'cards'"
+        class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"
+      >
+        <AppSkeleton v-for="n in 6" :key="n" variant="card" />
       </div>
+      <div
+        v-else
+        class="bg-wala-surface border border-wala-divider rounded-xl p-4 sm:p-5"
+      >
+        <AppSkeleton variant="rows" :rows="5" />
+      </div>
+    </div>
 
-      <!-- Buscador -->
-      <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex flex-col sm:flex-row gap-4 items-center justify-between">
-        <div class="relative w-full sm:max-w-md">
-          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
+    <!-- Vista Tarjetas -->
+    <div
+      v-else-if="filteredAcopios.length > 0 && viewMode === 'cards'"
+      class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"
+    >
+      <article
+        v-for="acopio in filteredAcopios"
+        :key="acopio.uuid"
+        class="bg-wala-surface border border-wala-divider hover:border-wala-ink/30 rounded-xl p-4 flex flex-col justify-between gap-3 transition-colors"
+      >
+        <div class="space-y-2.5">
+          <!-- Fila 1: Producto y Monto -->
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0 space-y-1">
+              <h3 class="font-display text-base font-bold text-wala-ink leading-snug break-words">
+                {{ acopio.productDescription }}
+              </h3>
+              <span class="inline-flex items-center bg-wala-system-soft text-wala-system rounded-lg px-2 py-0.5 text-xs font-semibold tabular-nums">
+                {{ formatQuantity(acopio.quantity) }} {{ acopio.unit || 'uni' }}
+              </span>
+            </div>
+
+            <div class="text-right shrink-0 space-y-0.5">
+              <p class="font-display text-base font-extrabold text-wala-ink tabular-nums">
+                {{ Number(acopio.agreedPrice || 0) === 0 ? '—' : `S/ ${formatCurrency(acopio.totalAmount)}` }}
+              </p>
+              <p class="font-mono text-xs text-wala-ink-muted tabular-nums">
+                {{ formatDate(acopio.createdAt) }}
+              </p>
+            </div>
           </div>
-          <input
-            v-model="searchQuery"
-            type="text"
-            placeholder="Buscar por producto o socio..."
-            class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-200 focus:border-teal-500 focus:outline-none text-sm transition-colors"
-          />
+
+          <!-- Fila 2: Socio y Precio pactado -->
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-1.5 min-w-0 text-wala-ink-secondary font-medium">
+              <User class="w-3.5 h-3.5 text-wala-ink-muted shrink-0" stroke-width="1.8" />
+              <router-link
+                v-if="acopio.supplierId"
+                :to="{
+                  name: 'SupplierDetails',
+                  params: {
+                    businessId: route.params.businessId,
+                    supplierId: acopio.supplierId,
+                  },
+                }"
+                class="truncate hover:text-wala-system hover:underline wala-focus rounded transition-colors"
+              >
+                {{ acopio.supplierName }}
+              </router-link>
+              <span v-else class="truncate">{{ acopio.supplierName }}</span>
+            </div>
+
+            <span
+              v-if="Number(acopio.agreedPrice || 0) > 0"
+              class="font-mono text-wala-ink-muted tabular-nums shrink-0"
+            >
+              S/ {{ formatCurrency(acopio.agreedPrice) }} / {{ acopio.unit || 'uni' }}
+            </span>
+            <span
+              v-else
+              class="inline-flex items-center h-6 px-2 rounded-md bg-wala-highlight text-wala-ink font-semibold shrink-0"
+            >
+              Por definir
+            </span>
+          </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <span class="text-xs text-gray-500">Filtrar:</span>
-          <select v-model="statusFilter" class="border border-gray-200 rounded-lg p-2 text-xs bg-white focus:outline-none focus:border-teal-500">
-            <option value="all">Todos los estados</option>
-            <option value="pending">Deuda Pendiente</option>
-            <option value="partial">Abono Parcial</option>
-            <option value="completed">Liquidado</option>
-          </select>
-        </div>
-      </div>
+        <!-- Fila 3: Pie (Estado + Acciones) -->
+        <div class="border-t border-wala-divider pt-3 flex items-center justify-between gap-2">
+          <span
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0"
+            :class="statusBadgeClass(acopio.status)"
+          >
+            {{ statusLabel(acopio.status) }}
+          </span>
 
-      <!-- Spinner de carga -->
-      <div v-if="acopioStore.loading" class="flex items-center justify-center py-20">
-        <div class="text-center">
-          <div class="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-teal-600 mb-4"></div>
-          <p class="text-sm text-gray-500">Cargando historial de acopios...</p>
-        </div>
-      </div>
+          <div class="flex items-center gap-1.5 flex-wrap justify-end">
+            <button
+              v-if="acopio.status !== 'completed'"
+              type="button"
+              @click="openEditPriceModal(acopio)"
+              class="px-2.5 min-h-[34px] rounded-lg border border-wala-divider text-wala-ink text-xs font-semibold transition-colors wala-focus"
+              :class="
+                Number(acopio.agreedPrice || 0) === 0
+                  ? 'bg-wala-highlight hover:bg-wala-highlight/80'
+                  : 'bg-wala-paper hover:bg-wala-muted'
+              "
+            >
+              Ajustar precio
+            </button>
 
-      <!-- Historial de Acopios -->
-      <div v-else-if="filteredAcopios.length > 0" class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="min-w-full divide-y divide-gray-100 text-left">
-            <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider font-semibold">
-              <tr>
-                <th class="px-6 py-4">Fecha</th>
-                <th class="px-6 py-4">Producto</th>
-                <th class="px-6 py-4">Cantidad</th>
-                <th class="px-6 py-4">Precio Pactado</th>
-                <th class="px-6 py-4">Monto Total</th>
-                <th class="px-6 py-4">Socio (Proveedor)</th>
-                <th class="px-6 py-4">Estado</th>
-                <th class="px-6 py-4 text-right">Acciones</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100 text-sm text-gray-700">
-              <tr v-for="acopio in filteredAcopios" :key="acopio.uuid" class="hover:bg-gray-50/50 transition-colors">
-                <td class="px-6 py-4 whitespace-nowrap text-xs text-gray-500">
-                  {{ formatDate(acopio.createdAt) }}
-                </td>
-                <td class="px-6 py-4 font-bold text-gray-900">
-                  {{ acopio.productDescription }}
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  {{ acopio.quantity.toFixed(2) }} {{ acopio.unit || 'uni' }}
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <span v-if="acopio.agreedPrice === 0" class="text-xs bg-yellow-100 text-yellow-800 font-semibold px-2 py-0.5 rounded">Por definir</span>
-                  <span v-else>S/ {{ acopio.agreedPrice.toFixed(2) }}</span>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap font-semibold">
-                  S/ {{ acopio.totalAmount.toFixed(2) }}
-                </td>
-                <td class="px-6 py-4 font-medium text-gray-800">
+            <button
+              v-if="acopio.status !== 'completed'"
+              type="button"
+              @click="goToPayDebt(acopio)"
+              class="px-3 min-h-[34px] rounded-lg bg-wala-system hover:bg-wala-system-hover text-white text-xs font-semibold transition-colors wala-focus"
+            >
+              Liquidar
+            </button>
+
+            <button
+              v-if="acopio.status === 'completed' || acopio.status === 'partial'"
+              type="button"
+              @click="openDeleteModal(acopio)"
+              title="Anular la liquidación y reabrir la cuenta por pagar"
+              class="px-2.5 min-h-[34px] rounded-lg border border-wala-divider text-wala-ink-secondary hover:bg-wala-highlight hover:text-wala-ink text-xs font-semibold transition-colors wala-focus"
+            >
+              Anular
+            </button>
+
+            <button
+              v-if="acopio.status === 'pending'"
+              type="button"
+              @click="openDeleteModal(acopio)"
+              aria-label="Eliminar acopio"
+              title="Eliminar este acopio y revertir registros"
+              class="w-8 h-8 rounded-lg text-wala-ink-muted hover:text-wala-out hover:bg-wala-out-soft inline-flex items-center justify-center transition-colors wala-focus"
+            >
+              <Trash class="w-4 h-4" stroke-width="1.8" />
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- Vista Tabla -->
+    <div
+      v-else-if="filteredAcopios.length > 0 && viewMode === 'table'"
+      class="bg-wala-surface border border-wala-divider rounded-xl overflow-hidden"
+    >
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-wala-divider text-left">
+          <thead class="bg-wala-paper border-b border-wala-divider text-xs font-display font-bold uppercase tracking-wider text-wala-ink-muted">
+            <tr>
+              <th class="px-5 py-3.5">Fecha</th>
+              <th class="px-5 py-3.5">Producto</th>
+              <th class="px-5 py-3.5">Cantidad</th>
+              <th class="px-5 py-3.5">Precio pactado</th>
+              <th class="px-5 py-3.5">Monto total</th>
+              <th class="px-5 py-3.5">Socio</th>
+              <th class="px-5 py-3.5">Estado</th>
+              <th class="px-5 py-3.5 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-wala-divider text-sm text-wala-ink">
+            <tr
+              v-for="acopio in filteredAcopios"
+              :key="acopio.uuid"
+              class="hover:bg-wala-paper/60 transition-colors"
+            >
+              <td class="px-5 py-3.5 whitespace-nowrap font-mono text-xs text-wala-ink-muted tabular-nums">
+                {{ formatDate(acopio.createdAt) }}
+              </td>
+              <td class="px-5 py-3.5 font-display font-bold text-wala-ink">
+                {{ acopio.productDescription }}
+              </td>
+              <td class="px-5 py-3.5 whitespace-nowrap tabular-nums">
+                <span class="inline-flex items-center bg-wala-system-soft text-wala-system rounded-lg px-2 py-0.5 text-xs font-semibold tabular-nums">
+                  {{ formatQuantity(acopio.quantity) }} {{ acopio.unit || 'uni' }}
+                </span>
+              </td>
+              <td class="px-5 py-3.5 whitespace-nowrap tabular-nums">
+                <span
+                  v-if="Number(acopio.agreedPrice || 0) === 0"
+                  class="inline-flex items-center h-6 px-2 rounded-md bg-wala-highlight text-wala-ink font-semibold text-xs"
+                >
+                  Por definir
+                </span>
+                <span v-else class="font-mono text-xs text-wala-ink-secondary">
+                  S/ {{ formatCurrency(acopio.agreedPrice) }}
+                </span>
+              </td>
+              <td class="px-5 py-3.5 whitespace-nowrap font-display font-bold text-wala-ink tabular-nums">
+                {{ Number(acopio.agreedPrice || 0) === 0 ? '—' : `S/ ${formatCurrency(acopio.totalAmount)}` }}
+              </td>
+              <td class="px-5 py-3.5 text-wala-ink-secondary font-medium">
+                <router-link
+                  v-if="acopio.supplierId"
+                  :to="{
+                    name: 'SupplierDetails',
+                    params: {
+                      businessId: route.params.businessId,
+                      supplierId: acopio.supplierId,
+                    },
+                  }"
+                  class="hover:text-wala-system hover:underline wala-focus rounded transition-colors"
+                >
                   {{ acopio.supplierName }}
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <span
-                    :class="[
-                       'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border',
-                      acopio.status === 'completed'
-                        ? 'bg-green-50 text-green-700 border-green-200'
-                        : acopio.status === 'partial'
-                          ? 'bg-amber-50 text-amber-700 border-amber-200'
-                          : 'bg-red-50 text-red-700 border-red-200'
-                    ]"
-                  >
-                    {{ acopio.status === 'completed' ? 'Liquidado' : (acopio.status === 'partial' ? 'Abono Parcial' : 'Deuda Pendiente') }}
-                  </span>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap text-right space-x-2">
-                  <!-- Editar Precio -->
+                </router-link>
+                <span v-else>{{ acopio.supplierName }}</span>
+              </td>
+              <td class="px-5 py-3.5 whitespace-nowrap">
+                <span
+                  class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                  :class="statusBadgeClass(acopio.status)"
+                >
+                  {{ statusLabel(acopio.status) }}
+                </span>
+              </td>
+              <td class="px-5 py-3.5 whitespace-nowrap text-right">
+                <div class="inline-flex items-center justify-end gap-1.5">
                   <button
                     v-if="acopio.status !== 'completed'"
+                    type="button"
                     @click="openEditPriceModal(acopio)"
-                    class="text-teal-600 hover:text-teal-800 font-semibold text-xs py-1 px-2 border border-teal-200 bg-teal-50 hover:bg-teal-100 rounded-lg transition-all"
+                    class="px-2.5 min-h-[34px] rounded-lg border border-wala-divider text-wala-ink text-xs font-semibold transition-colors wala-focus"
+                    :class="
+                      Number(acopio.agreedPrice || 0) === 0
+                        ? 'bg-wala-highlight hover:bg-wala-highlight/80'
+                        : 'bg-wala-paper hover:bg-wala-muted'
+                    "
                   >
-                    Ajustar Precio
+                    Ajustar precio
                   </button>
-                  <!-- Pagar Deuda / Liquidar -->
+
                   <button
                     v-if="acopio.status !== 'completed'"
+                    type="button"
                     @click="goToPayDebt(acopio)"
-                    class="text-purple-600 hover:text-purple-800 font-semibold text-xs py-1 px-2 border border-purple-200 bg-purple-50 hover:bg-purple-100 rounded-lg transition-all"
+                    class="px-3 min-h-[34px] rounded-lg bg-wala-system hover:bg-wala-system-hover text-white text-xs font-semibold transition-colors wala-focus"
                   >
                     Liquidar
                   </button>
-                  <!-- Acción: Anular Liquidación o Eliminar Acopio -->
+
                   <button
                     v-if="acopio.status === 'completed' || acopio.status === 'partial'"
+                    type="button"
                     @click="openDeleteModal(acopio)"
-                    class="text-amber-700 hover:text-amber-900 font-semibold text-xs py-1 px-2.5 border border-amber-300 bg-amber-50 hover:bg-amber-100 rounded-lg transition-all"
                     title="Anular la liquidación y reabrir la cuenta por pagar"
+                    class="px-2.5 min-h-[34px] rounded-lg border border-wala-divider text-wala-ink-secondary hover:bg-wala-highlight hover:text-wala-ink text-xs font-semibold transition-colors wala-focus"
                   >
-                    Anular Liquidación
+                    Anular
                   </button>
+
                   <button
-                    v-else
+                    v-if="acopio.status === 'pending'"
+                    type="button"
                     @click="openDeleteModal(acopio)"
-                    class="text-red-600 hover:text-red-800 font-semibold text-xs py-1 px-2 border border-red-200 bg-red-50 hover:bg-red-100 rounded-lg transition-all"
+                    aria-label="Eliminar acopio"
                     title="Eliminar este acopio y revertir registros"
+                    class="w-8 h-8 rounded-lg text-wala-ink-muted hover:text-wala-out hover:bg-wala-out-soft inline-flex items-center justify-center transition-colors wala-focus"
                   >
-                    Eliminar
+                    <Trash class="w-4 h-4" stroke-width="1.8" />
                   </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Estado vacío -->
+    <div
+      v-else
+      class="bg-wala-surface border border-wala-divider rounded-xl p-10 text-center space-y-4"
+    >
+      <!-- Doodle minimalista editorial en mix-blend-multiply -->
+      <svg
+        class="w-16 h-16 mx-auto text-wala-ink mix-blend-multiply"
+        viewBox="0 0 64 64"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M18 14h28a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4Z"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M22 10v8M32 10v8M42 10v8"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+        <path
+          d="M22 28h20M22 36h14"
+          stroke="#2F6F73"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+        <circle cx="42" cy="42" r="5" fill="#FBECC8" stroke="currentColor" stroke-width="1.8" />
+      </svg>
+
+      <div class="space-y-1">
+        <h3 class="font-display text-lg font-bold text-wala-ink">
+          No se encontraron acopios
+        </h3>
+        <p class="text-sm text-wala-ink-muted max-w-md mx-auto">
+          {{
+            hasActiveFilters
+              ? 'No hay entregas que coincidan con el filtro o búsqueda actual.'
+              : 'Registra tu primer acopio para llevar el control de kilos y liquidaciones de socios.'
+          }}
+        </p>
       </div>
 
-      <div v-else class="bg-white rounded-xl shadow-sm border border-gray-100 p-12 text-center text-gray-500">
-        <p class="text-lg font-bold mb-2">No se encontraron acopios</p>
-        <p class="text-sm">Registra un nuevo acopio para ver el historial aquí.</p>
+      <div class="pt-1">
+        <button
+          v-if="hasActiveFilters"
+          type="button"
+          @click="clearFilters"
+          class="min-h-[44px] px-4 rounded-xl border border-wala-divider bg-wala-surface hover:bg-wala-muted text-wala-ink text-sm font-semibold transition-colors wala-focus"
+        >
+          Limpiar filtros
+        </button>
+        <button
+          v-else
+          type="button"
+          @click="goToWizard"
+          class="min-h-[44px] px-4 rounded-xl border border-wala-divider bg-wala-surface hover:bg-wala-muted text-wala-ink text-sm font-semibold inline-flex items-center gap-2 transition-colors wala-focus"
+        >
+          <Plus class="w-4 h-4 shrink-0" stroke-width="1.8" />
+          <span>Registrar primer acopio</span>
+        </button>
       </div>
     </div>
 
     <!-- Modal Ajustar Precio Pactado -->
-    <div v-if="showEditPriceModal" class="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
-      <div class="bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden border border-gray-100 flex flex-col p-6 space-y-4">
-        <h3 class="font-bold text-gray-900 text-lg">Ajustar Precio Pactado</h3>
-        
-        <p class="text-sm text-gray-500">
-          Modifica el precio acordado para el acopio de <strong>{{ selectedAcopio.productDescription }}</strong> a cargo de <strong>{{ selectedAcopio.supplierName }}</strong>.
-        </p>
+    <div
+      v-if="showEditPriceModal && selectedAcopio"
+      class="fixed inset-0 z-50 overflow-y-auto bg-wala-ink/40 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-edit-price-title"
+    >
+      <div class="bg-wala-surface border border-wala-divider rounded-2xl max-w-md w-full p-6 space-y-4">
+        <div class="space-y-1">
+          <h3 id="modal-edit-price-title" class="font-display font-bold text-wala-ink text-lg">
+            Ajustar Precio Pactado
+          </h3>
+          <p class="text-sm text-wala-ink-secondary">
+            Modifica el precio acordado para el acopio de
+            <strong class="text-wala-ink">{{ selectedAcopio.productDescription }}</strong>
+            a cargo de
+            <strong class="text-wala-ink">{{ selectedAcopio.supplierName }}</strong>.
+          </p>
+        </div>
 
-        <div class="bg-teal-50 p-4 rounded-xl border border-teal-100 text-sm space-y-1">
-          <div class="flex justify-between text-gray-600">
+        <div class="bg-wala-paper border border-wala-divider rounded-xl p-4 text-sm space-y-1.5">
+          <div class="flex justify-between text-wala-ink-secondary">
             <span>Cantidad:</span>
-            <span class="font-bold">{{ selectedAcopio.quantity.toFixed(2) }} {{ selectedAcopio.unit }}</span>
+            <span class="font-semibold text-wala-ink tabular-nums">
+              {{ formatQuantity(selectedAcopio.quantity) }} {{ selectedAcopio.unit || 'uni' }}
+            </span>
           </div>
-          <div class="flex justify-between text-gray-600">
+          <div class="flex justify-between text-wala-ink-secondary">
             <span>Precio actual:</span>
-            <span class="font-bold">S/ {{ selectedAcopio.agreedPrice.toFixed(2) }}</span>
+            <span class="font-semibold text-wala-ink tabular-nums">
+              S/ {{ formatCurrency(selectedAcopio.agreedPrice) }}
+            </span>
           </div>
         </div>
 
         <div class="space-y-2">
-          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider">Nuevo Precio Pactado por Unidad</label>
+          <label
+            for="edit-price-input"
+            class="block text-xs font-display font-bold text-wala-ink-muted uppercase tracking-wider"
+          >
+            Nuevo Precio Pactado por Unidad
+          </label>
           <div class="relative">
-            <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">S/</span>
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-wala-ink-muted text-sm font-medium pointer-events-none">
+              S/
+            </span>
             <input
+              id="edit-price-input"
               v-model.number="newPriceInputValue"
               type="number"
               step="0.01"
               min="0"
-              class="w-full pl-8 pr-4 py-2 border-2 border-gray-200 rounded-lg focus:border-teal-500 focus:outline-none text-base font-bold"
+              class="w-full pl-9 pr-4 min-h-[44px] border border-wala-divider bg-wala-paper rounded-xl focus:border-wala-primary wala-focus text-base font-bold text-wala-ink tabular-nums transition-colors"
               placeholder="0.00"
             />
           </div>
-          <div class="flex justify-between text-xs text-gray-500 pt-1">
-            <span>Nuevo Monto Total:</span>
-            <span class="font-bold text-teal-700">S/ {{ (selectedAcopio.quantity * (newPriceInputValue || 0)).toFixed(2) }}</span>
+          <div class="flex justify-between text-xs text-wala-ink-muted pt-1">
+            <span>Nuevo monto total:</span>
+            <span class="font-display font-bold text-wala-system tabular-nums">
+              S/ {{ formatCurrency(selectedAcopio.quantity * (newPriceInputValue || 0)) }}
+            </span>
           </div>
         </div>
 
-        <div class="flex gap-3 pt-4">
+        <div class="flex gap-3 pt-2">
           <button
+            type="button"
             @click="closeEditPriceModal"
-            class="flex-1 py-2 px-4 border border-gray-300 rounded-lg text-gray-700 font-semibold hover:bg-gray-50 transition-colors"
+            class="flex-1 min-h-[44px] px-4 border border-wala-divider bg-wala-surface hover:bg-wala-muted rounded-xl text-wala-ink font-semibold text-sm transition-colors wala-focus"
           >
             Cancelar
           </button>
           <button
+            type="button"
             @click="saveNewPrice"
             :disabled="isSubmittingPrice || newPriceInputValue === null || newPriceInputValue < 0"
-            class="flex-1 py-2 px-4 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+            class="flex-1 min-h-[44px] px-4 bg-wala-system hover:bg-wala-system-hover text-white font-semibold text-sm rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center gap-2 wala-focus"
           >
-            <span v-if="isSubmittingPrice" class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></span>
+            <span
+              v-if="isSubmittingPrice"
+              class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"
+            ></span>
             <span>Guardar Ajuste</span>
           </button>
         </div>
@@ -292,109 +754,141 @@
     </div>
 
     <!-- Modal Confirmar Anulación de Liquidación o Eliminación de Acopio -->
-    <div v-if="showDeleteModal" class="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
-      <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-100 flex flex-col p-6 space-y-4">
-        <div class="flex items-center gap-3">
-          <!-- Icono dinámico según la acción -->
+    <div
+      v-if="showDeleteModal && selectedAcopioForDelete"
+      class="fixed inset-0 z-50 overflow-y-auto bg-wala-ink/40 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-delete-title"
+    >
+      <div class="bg-wala-surface border border-wala-divider rounded-2xl max-w-md w-full p-6 space-y-4">
+        <div class="flex items-start gap-3">
           <div
-            v-if="isRevertingLiquidation"
-            class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0"
+            class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
+            :class="isRevertingLiquidation ? 'bg-wala-highlight text-wala-ink' : 'bg-wala-out-soft text-wala-out'"
           >
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
+            <WarningTriangle v-if="isRevertingLiquidation" class="w-5 h-5" stroke-width="1.8" />
+            <Trash v-else class="w-5 h-5" stroke-width="1.8" />
           </div>
-          <div
-            v-else
-            class="w-12 h-12 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0"
-          >
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
-          </div>
-          <div>
-            <h3 class="font-bold text-gray-900 text-lg">
-              {{ isRevertingLiquidation ? '¿Anular Liquidación de este Acopio?' : '¿Eliminar este Acopio?' }}
+          <div class="space-y-0.5">
+            <h3 id="modal-delete-title" class="font-display font-bold text-wala-ink text-lg leading-snug">
+              {{ isRevertingLiquidation ? '¿Anular liquidación de este acopio?' : '¿Eliminar este acopio?' }}
             </h3>
-            <p class="text-xs text-gray-500">
-              {{ isRevertingLiquidation ? 'Se revertirá la salida de dinero y se reabrirá la deuda con el socio' : 'Se revertirán todos los registros vinculados' }}
+            <p class="text-xs text-wala-ink-muted">
+              {{
+                isRevertingLiquidation
+                  ? 'Se revertirá la salida de dinero y se reabrirá la deuda con el socio'
+                  : 'Se revertirán todos los registros vinculados'
+              }}
             </p>
           </div>
         </div>
 
         <!-- Ficha de detalles -->
-        <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 text-sm space-y-2">
-          <div class="flex justify-between text-gray-600">
+        <div class="bg-wala-paper border border-wala-divider rounded-xl p-4 text-sm space-y-2">
+          <div class="flex justify-between gap-2 text-wala-ink-secondary">
             <span>Producto:</span>
-            <span class="font-bold text-gray-900">{{ selectedAcopioForDelete?.productDescription }}</span>
-          </div>
-
-          <div v-if="isRevertingLiquidation" class="flex justify-between text-gray-600">
-            <span>Stock en inventario:</span>
-            <span class="font-bold text-teal-700">
-              {{ selectedAcopioForDelete?.quantity.toFixed(2) }} {{ selectedAcopioForDelete?.unit || 'uni' }} (Intacto)
+            <span class="font-semibold text-wala-ink text-right">
+              {{ selectedAcopioForDelete.productDescription }}
             </span>
           </div>
-          <div v-else class="flex justify-between text-gray-600">
+
+          <div v-if="isRevertingLiquidation" class="flex justify-between gap-2 text-wala-ink-secondary">
+            <span>Stock en inventario:</span>
+            <span class="font-semibold text-wala-system tabular-nums">
+              {{ formatQuantity(selectedAcopioForDelete.quantity) }} {{ selectedAcopioForDelete.unit || 'uni' }} (Intacto)
+            </span>
+          </div>
+          <div v-else class="flex justify-between gap-2 text-wala-ink-secondary">
             <span>Stock a descontar:</span>
-            <span class="font-bold text-red-600">-{{ selectedAcopioForDelete?.quantity.toFixed(2) }} {{ selectedAcopioForDelete?.unit || 'uni' }}</span>
+            <span class="font-semibold text-wala-out tabular-nums">
+              -{{ formatQuantity(selectedAcopioForDelete.quantity) }} {{ selectedAcopioForDelete.unit || 'uni' }}
+            </span>
           </div>
 
-          <div class="flex justify-between text-gray-600">
+          <div class="flex justify-between gap-2 text-wala-ink-secondary">
             <span>Socio / Productor:</span>
-            <span class="font-bold text-gray-900">{{ selectedAcopioForDelete?.supplierName }}</span>
+            <span class="font-semibold text-wala-ink text-right">
+              {{ selectedAcopioForDelete.supplierName }}
+            </span>
           </div>
 
-          <div class="flex justify-between text-gray-600">
-            <span>{{ isRevertingLiquidation ? 'Monto a reintegrar:' : 'Monto del Acopio:' }}</span>
-            <span :class="['font-bold', isRevertingLiquidation ? 'text-amber-700' : 'text-gray-900']">
-              S/ {{ selectedAcopioForDelete?.totalAmount.toFixed(2) }}
+          <div class="flex justify-between gap-2 text-wala-ink-secondary">
+            <span>{{ isRevertingLiquidation ? 'Monto a reintegrar:' : 'Monto del acopio:' }}</span>
+            <span class="font-display font-bold text-wala-ink tabular-nums">
+              S/ {{ formatCurrency(selectedAcopioForDelete.totalAmount) }}
             </span>
           </div>
         </div>
 
         <!-- Explicación según acción -->
-        <div v-if="isRevertingLiquidation" class="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-2">
-          <p class="font-bold flex items-center gap-1.5">
-            <span>ℹ️</span> Al anular la liquidación:
+        <div
+          v-if="isRevertingLiquidation"
+          class="p-3.5 bg-wala-quote border border-wala-divider rounded-xl text-xs text-wala-ink-secondary space-y-2"
+        >
+          <p class="font-semibold text-wala-ink flex items-center gap-1.5">
+            <InfoCircle class="w-4 h-4 text-wala-ink shrink-0" stroke-width="1.8" />
+            <span>Al anular la liquidación:</span>
           </p>
-          <ul class="list-disc list-inside space-y-1 text-amber-800">
-            <li><strong>El inventario no se modificará:</strong> Los <strong>{{ selectedAcopioForDelete?.quantity.toFixed(2) }} {{ selectedAcopioForDelete?.unit || 'uni' }}</strong> se mantienen en tu almacén.</li>
-            <li><strong>Reversión del dinero:</strong> La salida de dinero se anulará y los fondos retornarán a tu Caja o Banco.</li>
-            <li><strong>Reapertura de la deuda:</strong> El acopio volverá a figurar con <strong>Deuda Pendiente</strong> para liquidarlo correctamente.</li>
+          <ul class="list-disc list-inside space-y-1">
+            <li>
+              <strong class="text-wala-ink">El inventario no se modificará:</strong>
+              Los <strong class="tabular-nums">{{ formatQuantity(selectedAcopioForDelete.quantity) }} {{ selectedAcopioForDelete.unit || 'uni' }}</strong> se mantienen en tu almacén.
+            </li>
+            <li>
+              <strong class="text-wala-ink">Reversión del dinero:</strong>
+              La salida de dinero se anulará y los fondos retornarán a tu Caja o Banco.
+            </li>
+            <li>
+              <strong class="text-wala-ink">Reapertura de la deuda:</strong>
+              El acopio volverá a figurar con <strong class="text-wala-ink">Deuda Pendiente</strong>.
+            </li>
           </ul>
         </div>
-        <div v-else class="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-800">
+        <div
+          v-else
+          class="p-3.5 bg-wala-quote border border-wala-divider rounded-xl text-xs text-wala-ink-secondary flex items-start gap-2"
+        >
+          <InfoCircle class="w-4 h-4 text-wala-ink shrink-0 mt-0.5" stroke-width="1.8" />
           <p>
-            ℹ️ Se descontará la cantidad del inventario y se anulará la cuenta por pagar registrada a nombre del socio.
+            Se descontará la cantidad del inventario y se anulará la cuenta por pagar registrada a nombre del socio.
           </p>
         </div>
 
         <!-- Botones de Acción -->
         <div class="flex gap-3 pt-2">
           <button
+            type="button"
             @click="closeDeleteModal"
             :disabled="isProcessingAction"
-            class="flex-1 py-2.5 px-4 border border-gray-300 rounded-xl text-gray-700 font-semibold hover:bg-gray-50 transition-colors"
+            class="flex-1 min-h-[44px] px-4 border border-wala-divider bg-wala-surface hover:bg-wala-muted rounded-xl text-wala-ink font-semibold text-sm transition-colors wala-focus disabled:opacity-50"
           >
             Cancelar
           </button>
           <button
             v-if="isRevertingLiquidation"
+            type="button"
             @click="confirmAction"
             :disabled="isProcessingAction"
-            class="flex-1 py-2.5 px-4 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+            class="flex-1 min-h-[44px] px-4 bg-wala-ink hover:bg-wala-ink/90 text-white font-semibold text-sm rounded-xl disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-2 wala-focus"
           >
-            <span v-if="isProcessingAction" class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></span>
+            <span
+              v-if="isProcessingAction"
+              class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"
+            ></span>
             <span>{{ isProcessingAction ? 'Anulando...' : 'Sí, anular liquidación' }}</span>
           </button>
           <button
             v-else
+            type="button"
             @click="confirmAction"
             :disabled="isProcessingAction"
-            class="flex-1 py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+            class="flex-1 min-h-[44px] px-4 bg-wala-out hover:bg-wala-out/90 text-white font-semibold text-sm rounded-xl disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-2 wala-focus"
           >
-            <span v-if="isProcessingAction" class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></span>
+            <span
+              v-if="isProcessingAction"
+              class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"
+            ></span>
             <span>{{ isProcessingAction ? 'Eliminando...' : 'Sí, eliminar' }}</span>
           </button>
         </div>
@@ -406,10 +900,24 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
+import {
+  NavArrowLeft,
+  Plus,
+  Xmark,
+  Search,
+  ViewGrid,
+  List,
+  User,
+  Trash,
+  InfoCircle,
+  WarningTriangle,
+  Download,
+} from '@iconoir/vue';
 import { useAcopioStore } from '@/stores/acopioStore';
 import { useInventoryStore } from '@/stores/inventoryStore';
 import { useToast } from '@/composables/useToast';
 import { useCashOpeningValidation } from '@/composables/useCashOpeningValidation';
+import AppSkeleton from '@/components/ui/AppSkeleton.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -421,6 +929,9 @@ const { checkCashOpening, showOpeningRequiredToast } = useCashOpeningValidation(
 // State
 const searchQuery = ref('');
 const statusFilter = ref('all');
+const viewMode = ref(
+  typeof window !== 'undefined' && window.innerWidth >= 768 ? 'table' : 'cards'
+);
 
 const showEditPriceModal = ref(false);
 const selectedAcopio = ref(null);
@@ -433,7 +944,10 @@ const isProcessingAction = ref(false);
 const isCheckingOpening = ref(false);
 
 const isRevertingLiquidation = computed(() => {
-  return selectedAcopioForDelete.value?.status === 'completed' || selectedAcopioForDelete.value?.status === 'partial';
+  return (
+    selectedAcopioForDelete.value?.status === 'completed' ||
+    selectedAcopioForDelete.value?.status === 'partial'
+  );
 });
 
 onMounted(() => {
@@ -451,14 +965,44 @@ const totalQuantityKg = computed(() => {
   return acopioStore.acopios.reduce((sum, a) => sum + (Number(a.quantity) || 0), 0);
 });
 
+const activeSuppliersCount = computed(() => {
+  const ids = new Set(
+    acopioStore.acopios
+      .map((a) => a.supplierId || a.supplierName)
+      .filter(Boolean)
+  );
+  return ids.size;
+});
+
+// Conserva el cálculo actual: en Firestore acopios no almacena pendingAmount ni paidAmount
 const pendingDebtTotal = computed(() => {
   return acopioStore.acopios
-    .filter(a => a.status !== 'completed')
+    .filter((a) => a.status !== 'completed')
     .reduce((sum, a) => sum + (a.totalAmount || 0), 0);
 });
 
 const totalHistoricalAmount = computed(() => {
   return acopioStore.acopios.reduce((sum, a) => sum + (a.totalAmount || 0), 0);
+});
+
+const unpaidCount = computed(
+  () => acopioStore.acopios.filter((a) => a.status !== 'completed').length
+);
+
+const partialCount = computed(
+  () => acopioStore.acopios.filter((a) => a.status === 'partial').length
+);
+
+const completedCount = computed(
+  () => acopioStore.acopios.filter((a) => a.status === 'completed').length
+);
+
+const noPriceCount = computed(
+  () => acopioStore.acopios.filter((a) => Number(a.agreedPrice || 0) === 0).length
+);
+
+const hasActiveFilters = computed(() => {
+  return statusFilter.value !== 'all' || searchQuery.value.trim() !== '';
 });
 
 const filteredAcopios = computed(() => {
@@ -467,19 +1011,74 @@ const filteredAcopios = computed(() => {
   // Filtrado por búsqueda
   if (searchQuery.value.trim() !== '') {
     const q = searchQuery.value.toLowerCase().trim();
-    list = list.filter(a => 
-      a.productDescription.toLowerCase().includes(q) || 
-      a.supplierName.toLowerCase().includes(q)
+    list = list.filter(
+      (a) =>
+        (a.productDescription || '').toLowerCase().includes(q) ||
+        (a.supplierName || '').toLowerCase().includes(q)
     );
   }
 
   // Filtrado por estado
-  if (statusFilter.value !== 'all') {
-    list = list.filter(a => a.status === statusFilter.value);
+  if (statusFilter.value === 'unpaid') {
+    list = list.filter((a) => a.status !== 'completed');
+  } else if (statusFilter.value === 'no_price') {
+    list = list.filter((a) => Number(a.agreedPrice || 0) === 0);
+  } else if (statusFilter.value !== 'all') {
+    list = list.filter((a) => a.status === statusFilter.value);
   }
 
   return list;
 });
+
+const toggleStatusFilter = (target) => {
+  statusFilter.value = statusFilter.value === target ? 'all' : target;
+};
+
+const clearFilters = () => {
+  statusFilter.value = 'all';
+  searchQuery.value = '';
+};
+
+// Formatters
+const formatCurrency = (val) => {
+  const num = Number(val) || 0;
+  return num.toLocaleString('es-PE', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+};
+
+const formatQuantity = (val) => {
+  const num = Number(val) || 0;
+  return num.toLocaleString('es-PE', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+};
+
+const formatDate = (timestamp) => {
+  if (!timestamp) return '';
+  const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+  return date.toLocaleDateString('es-PE', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+const statusBadgeClass = (status) => {
+  if (status === 'completed') return 'bg-wala-in-soft text-wala-in';
+  if (status === 'partial') return 'bg-wala-highlight text-wala-ink';
+  return 'bg-wala-out-soft text-wala-out';
+};
+
+const statusLabel = (status) => {
+  if (status === 'completed') return 'Liquidado';
+  if (status === 'partial') return 'Abono Parcial';
+  return 'Deuda Pendiente';
+};
 
 // Navigation
 const goToWizard = async () => {
@@ -494,7 +1093,7 @@ const goToWizard = async () => {
     }
     router.push({
       name: 'InventoryAcopioWizard',
-      params: { businessId }
+      params: { businessId },
     });
   } catch (err) {
     console.error('Error al verificar apertura de caja:', err);
@@ -508,21 +1107,61 @@ const goToPayDebt = (acopio) => {
   router.push({
     name: 'AccountsPayable',
     params: { businessId: route.params.businessId },
-    query: acopio?.transactionId ? { transactionId: acopio.transactionId } : {}
+    query: acopio?.transactionId ? { transactionId: acopio.transactionId } : {},
   });
 };
 
-// Date Formatter
-const formatDate = (timestamp) => {
-  if (!timestamp) return '';
-  const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
-  return date.toLocaleDateString('es-PE', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+const handleAcopio = () => {
+  if (!filteredAcopios.value.length) return;
+
+  const headers = [
+    'Fecha',
+    'Producto',
+    'Cantidad',
+    'Unidad',
+    'Precio Pactado (S/)',
+    'Monto Total (S/)',
+    'Socio',
+    'Estado',
+  ];
+
+  const escapeCsv = (value) => {
+    const str = String(value ?? '');
+    if (str.includes('"') || str.includes(',') || str.includes('\n')) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+
+  const rows = filteredAcopios.value.map((a) => [
+    formatDate(a.createdAt),
+    a.productDescription || '',
+    (Number(a.quantity) || 0).toFixed(2),
+    a.unit || 'uni',
+    (Number(a.agreedPrice) || 0).toFixed(2),
+    (Number(a.totalAmount) || 0).toFixed(2),
+    a.supplierName || '',
+    statusLabel(a.status),
+  ]);
+
+  const csvContent =
+    '\uFEFF' +
+    [headers, ...rows]
+      .map((row) => row.map(escapeCsv).join(','))
+      .join('\n');
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  const today = new Date().toISOString().slice(0, 10);
+  link.href = url;
+  link.setAttribute('download', `acopios-${today}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  success('Historial de acopios exportado');
 };
 
 // Edit Price Modal functions
@@ -543,7 +1182,10 @@ const saveNewPrice = async () => {
   isSubmittingPrice.value = true;
 
   try {
-    await acopioStore.updateAcopioPrice(selectedAcopio.value.uuid, newPriceInputValue.value);
+    await acopioStore.updateAcopioPrice(
+      selectedAcopio.value.uuid,
+      newPriceInputValue.value
+    );
     success('Precio pactado ajustado con éxito');
     closeEditPriceModal();
   } catch (err) {
@@ -570,7 +1212,8 @@ const confirmAction = async () => {
 
   try {
     const businessId = route.params.businessId;
-    const acopioId = selectedAcopioForDelete.value.uuid || selectedAcopioForDelete.value.id;
+    const acopioId =
+      selectedAcopioForDelete.value.uuid || selectedAcopioForDelete.value.id;
 
     if (isRevertingLiquidation.value) {
       // 1. Validar apertura de caja obligatoria antes de anular liquidación
@@ -582,7 +1225,9 @@ const confirmAction = async () => {
 
       // 2. Anular liquidación (reintegra dinero a caja/banco y reabre deuda sin tocar stock)
       await acopioStore.revertLiquidation(acopioId);
-      success('Liquidación anulada exitosamente. El dinero fue reintegrado a caja/banco y la deuda quedó reabierta.');
+      success(
+        'Liquidación anulada exitosamente. El dinero fue reintegrado a caja/banco y la deuda quedó reabierta.'
+      );
     } else {
       // 1. Eliminar acopio pendiente (descuenta stock y elimina registros)
       await acopioStore.deleteAcopio(acopioId);
@@ -591,7 +1236,10 @@ const confirmAction = async () => {
       try {
         await inventoryStore.getItemsInInventory();
       } catch (invErr) {
-        console.warn('Advertencia al refrescar inventario tras eliminar acopio:', invErr);
+        console.warn(
+          'Advertencia al refrescar inventario tras eliminar acopio:',
+          invErr
+        );
       }
 
       success('Acopio eliminado y registros revertidos exitosamente');

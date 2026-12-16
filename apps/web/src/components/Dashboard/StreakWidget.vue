@@ -1,83 +1,73 @@
 <template>
-  <!-- Widget minimalista con click para abrir modal -->
+  <!-- Widget de racha editorial -->
   <div
     data-tour="main-buttons"
+    role="button"
+    tabindex="0"
     :class="[
-      'w-full h-full transition-shadow duration-200 cursor-pointer flex flex-col justify-center',
+      'w-full transition-colors cursor-pointer flex flex-col justify-center wala-focus',
       compact
-        ? 'p-3 sm:p-4 lg:p-4'
-        : 'bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-5 hover:shadow-md',
+        ? 'p-4 sm:p-5'
+        : 'bg-wala-surface rounded-xl border border-wala-divider p-4 sm:p-5 hover:border-wala-ink/30',
     ]"
     @click="goToStreakView"
+    @keydown.enter.prevent="goToStreakView"
+    @keydown.space.prevent="goToStreakView"
   >
     <!-- Grid de 2 columnas: [Icono+Número] | [Estados] -->
-    <div class="grid grid-cols-[auto_1fr] gap-3 lg:gap-4 items-center">
+    <div class="grid grid-cols-[auto_1fr] gap-4 items-center">
       <!-- Columna 1: Icono + Número -->
       <div
-        class="flex flex-row justify-center items-center gap-2 lg:gap-3 min-w-[90px] lg:min-w-[110px]"
+        class="flex items-center gap-2.5 min-w-[96px] pr-3 border-r border-wala-divider"
       >
-        <!-- Icono de fuego -->
-        <div class="relative">
-          <SnowFlake
-            v-if="!isStreakActiveToday"
-            class="w-7 h-7 sm:w-9 sm:h-9 lg:w-10 lg:h-10 text-gray-300"
-          />
-          <FireFlame
-            v-else
-            :class="[
-              'transition-all duration-300 w-7 h-7 sm:w-9 sm:h-9 lg:w-10 lg:h-10',
-              isStreakActiveToday
-                ? 'text-red-500 animate-flame'
-                : 'text-gray-300',
-            ]"
-          />
+        <SnowFlake
+          v-if="!isStreakActiveToday"
+          class="w-8 h-8 text-wala-ink-muted shrink-0"
+        />
+        <FireFlame
+          v-else
+          class="w-8 h-8 text-wala-primary shrink-0"
+        />
 
-          <!-- Pulso sutil cuando está activa -->
-          <div
-            v-if="isStreakActiveToday"
-            class="absolute inset-0 rounded-full bg-red-400 opacity-20 animate-ping-slow"
-          ></div>
-        </div>
-
-        <!-- Número de días -->
-        <div class="text-center">
+        <div>
           <p
             :class="[
-              'font-extrabold tabular-nums transition-all duration-300 text-2xl sm:text-3xl lg:text-4xl',
-              isStreakActiveToday ? 'text-red-500' : 'text-gray-300',
+              'font-display text-3xl font-extrabold tabular-nums leading-none',
+              isStreakActiveToday ? 'text-wala-ink' : 'text-wala-ink-muted',
             ]"
           >
             {{ streakData?.current || 0 }}
           </p>
-          <p class="text-xs text-gray-400 mt-0.5">
+          <p class="text-xs text-wala-ink-muted mt-0.5">
             {{ (streakData?.current || 0) === 1 ? "día" : "días" }}
           </p>
         </div>
       </div>
 
       <!-- Columna 2: Estados del día -->
-      <div class="space-y-1.5 lg:space-y-2">
+      <div class="space-y-1.5 text-xs sm:text-sm">
         <!-- Apertura -->
         <div class="flex items-center gap-2">
           <SpinnerIcon
             v-if="updating"
             :class="[
-              'w-3 h-3',
-              hasOpeningToday ? 'text-red-400' : 'text-gray-300',
+              'w-3 h-3 shrink-0',
+              hasOpeningToday ? 'text-wala-primary' : 'text-wala-divider',
             ]"
           />
-          <div
+          <span
             v-else
             :class="[
-              'w-2 h-2 rounded-full',
-              hasOpeningToday ? 'bg-red-500' : 'bg-gray-300',
+              'w-2 h-2 rounded-full shrink-0',
+              hasOpeningToday ? 'bg-wala-primary' : 'bg-wala-divider',
             ]"
-          ></div>
+          ></span>
           <span
-            :class="[
-              'text-sm',
-              hasOpeningToday ? 'text-gray-800 font-medium' : 'text-gray-400',
-            ]"
+            :class="
+              hasOpeningToday
+                ? 'text-wala-ink font-medium'
+                : 'text-wala-ink-muted'
+            "
           >
             {{ hasOpeningToday ? "Día aperturado." : "Día aún no aperturado." }}
           </span>
@@ -87,20 +77,24 @@
         <div class="flex items-center gap-2">
           <SpinnerIcon
             v-if="updating"
-            :class="['w-3 h-3', hasTxnToday ? 'text-red-400' : 'text-gray-300']"
+            :class="[
+              'w-3 h-3 shrink-0',
+              hasTxnToday ? 'text-wala-primary' : 'text-wala-divider',
+            ]"
           />
-          <div
+          <span
             v-else
             :class="[
-              'w-2 h-2 rounded-full',
-              hasTxnToday ? 'bg-red-500' : 'bg-gray-300',
+              'w-2 h-2 rounded-full shrink-0',
+              hasTxnToday ? 'bg-wala-primary' : 'bg-wala-divider',
             ]"
-          ></div>
+          ></span>
           <span
-            :class="[
-              'text-sm',
-              hasTxnToday ? 'text-gray-800 font-medium' : 'text-gray-400',
-            ]"
+            :class="
+              hasTxnToday
+                ? 'text-wala-ink font-medium'
+                : 'text-wala-ink-muted'
+            "
           >
             {{
               hasTxnToday ? "Transacción hecha." : "Registra algún movimiento."
@@ -113,22 +107,23 @@
           <SpinnerIcon
             v-if="updating"
             :class="[
-              'w-3 h-3',
-              hasClosureToday ? 'text-red-400' : 'text-gray-300',
+              'w-3 h-3 shrink-0',
+              hasClosureToday ? 'text-wala-primary' : 'text-wala-divider',
             ]"
           />
-          <div
+          <span
             v-else
             :class="[
-              'w-2 h-2 rounded-full',
-              hasClosureToday ? 'bg-red-500' : 'bg-gray-300',
+              'w-2 h-2 rounded-full shrink-0',
+              hasClosureToday ? 'bg-wala-primary' : 'bg-wala-divider',
             ]"
-          ></div>
+          ></span>
           <span
-            :class="[
-              'text-sm',
-              hasClosureToday ? 'text-gray-800 font-medium' : 'text-gray-400',
-            ]"
+            :class="
+              hasClosureToday
+                ? 'text-wala-ink font-medium'
+                : 'text-wala-ink-muted'
+            "
           >
             {{ hasClosureToday ? "Cierre completado." : "Día aún no cerrado." }}
           </span>
@@ -136,23 +131,23 @@
       </div>
     </div>
 
-    <!-- ✨ NUEVO: Línea de Copilot Assistance -->
+    <!-- Línea de Copilot Assistance -->
     <div
       v-if="!compact && streakData && streakData.copilotAssistedSessions > 0"
-      class="mt-3 pt-3 border-t border-gray-100"
+      class="mt-3 pt-3 border-t border-wala-divider"
     >
       <div class="flex items-center justify-between text-xs">
-        <span class="text-gray-500"> 🤖 Copilot te ayudó </span>
-        <span class="font-medium text-blue-600">
+        <span class="text-wala-ink-secondary">Sesiones asistidas</span>
+        <span class="font-semibold text-wala-system tabular-nums">
           {{ streakData.copilotAssistedSessions }}
           {{ streakData.copilotAssistedSessions === 1 ? "vez" : "veces" }}
         </span>
       </div>
     </div>
 
-    <!-- Línea dinámica adicional (contexto motivador) -->
-    <div v-if="!compact && streakData" class="mt-2 text-center">
-      <p class="text-xs text-gray-500">💪 {{ motivationalText }}</p>
+    <!-- Línea dinámica adicional -->
+    <div v-if="!compact && streakData" class="mt-2.5 text-center">
+      <p class="text-xs text-wala-ink-muted">{{ motivationalText }}</p>
     </div>
   </div>
 </template>
@@ -383,79 +378,3 @@ const motivationalText = computed(() => {
   return "¡Leyenda absoluta!";
 });
 </script>
-
-<style scoped>
-/* Animación de llama (sutil movimiento) */
-@keyframes flame {
-  0%,
-  100% {
-    transform: scale(1) translateY(0);
-  }
-  25% {
-    transform: scale(1.05) translateY(-2px);
-  }
-  50% {
-    transform: scale(1.1) translateY(-3px);
-  }
-  75% {
-    transform: scale(1.05) translateY(-2px);
-  }
-}
-
-.animate-flame {
-  animation: flame 2s ease-in-out infinite;
-}
-
-/* Animación de ping más lenta y sutil */
-@keyframes ping-slow {
-  0% {
-    transform: scale(1);
-    opacity: 0.3;
-  }
-  75%,
-  100% {
-    transform: scale(1.8);
-    opacity: 0;
-  }
-}
-
-.animate-ping-slow {
-  animation: ping-slow 3s cubic-bezier(0, 0, 0.2, 1) infinite;
-}
-
-/* Fuentes tabulares para números */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Transición del modal */
-.modal-fade-enter-active,
-.modal-fade-leave-active {
-  transition: opacity 0.3s ease;
-}
-
-.modal-fade-enter-active > div,
-.modal-fade-leave-active > div {
-  transition:
-    transform 0.3s ease,
-    opacity 0.3s ease;
-}
-
-.modal-fade-enter-from,
-.modal-fade-leave-to {
-  opacity: 0;
-}
-
-.modal-fade-enter-from > div,
-.modal-fade-leave-to > div {
-  transform: scale(0.9);
-  opacity: 0;
-}
-
-/* Responsive adjustments */
-@media (max-width: 640px) {
-  .text-4xl {
-    font-size: 2.5rem;
-  }
-}
-</style>

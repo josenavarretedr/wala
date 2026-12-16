@@ -30,6 +30,7 @@ import {
   getPresentations,
   getBasePresentation,
   isFractionalUnit,
+  normalizePresentationFactor,
 } from '@/utils/presentationMath';
 
 const db = getFirestore(appFirebase);
@@ -186,24 +187,19 @@ const normalizePresentations = (presentations = [], baseUnit = 'uni', basePrice 
   }
 
   const normalized = [];
-  const factors = new Set();
   const names = new Set();
 
   for (const pres of presentations) {
     if (!pres || pres.isActive === false) continue;
-    const factor = Math.max(1, Math.round(Number(pres.factor) || 1));
+    const factor = normalizePresentationFactor(pres.factor || 1);
     const name = String(pres.name || '').trim();
     if (!name) continue;
 
     const lowerName = name.toLowerCase();
-    if (factors.has(factor)) {
-      throw new Error(`Factor de presentación duplicado: ${factor}`);
-    }
     if (names.has(lowerName)) {
       throw new Error(`Nombre de presentación duplicado: ${name}`);
     }
 
-    factors.add(factor);
     names.add(lowerName);
 
     normalized.push({
@@ -219,14 +215,14 @@ const normalizePresentations = (presentations = [], baseUnit = 'uni', basePrice 
       isBase: Boolean(pres.isBase) || factor === 1,
       isActive: pres.isActive !== false,
       sku: (pres.sku || '').trim() || null,
-      allowSellByAmount: Boolean(pres.allowSellByAmount),
+      allowSellByAmount: factor === 1 ? isFractionalUnit(baseUnit) : Boolean(pres.allowSellByAmount),
     });
   }
 
-  let basePres = normalized.find((p) => p.factor === 1);
+  let basePres = normalized.find((p) => p.isBase && p.factor === 1) || normalized.find((p) => p.factor === 1);
   if (!basePres) {
     basePres = {
-      id: createLocalId('pres'),
+      id: 'pres_base',
       name: (baseUnit || 'Unidad').toUpperCase(),
       factor: 1,
       price: Number(basePrice) || 0,
@@ -240,6 +236,7 @@ const normalizePresentations = (presentations = [], baseUnit = 'uni', basePrice 
     normalized.unshift(basePres);
   } else {
     basePres.isBase = true;
+    basePres.allowSellByAmount = isFractionalUnit(baseUnit);
     if (basePrice !== undefined && basePrice !== null) {
       basePres.price = Number(basePrice);
     }
@@ -288,24 +285,37 @@ export function useInventory() {
         return null;
       }
 
-      // const productRef = doc(db, 'business', businessId, 'products', item.uuid);
-      let trackStock = false;
+      let trackStock = item.trackStock !== undefined ? Boolean(item.trackStock) : false;
 
       if (type === 'MERCH' || type === 'RAW_MATERIAL') {
         trackStock = true;
+      } else if (type === 'SERVICE') {
+        trackStock = false;
       }
 
       const productRef = doc(collection(db, `businesses/${businessId}/products`), item.uuid);
       const itemDescriptionNormalized = item.description.trim().toUpperCase();
+      const unit = item.unit || 'uni';
+      const initialPrice = item.price !== undefined && item.price !== null ? Number(item.price) : 0;
+      const initialCost = item.cost !== undefined && item.cost !== null ? Number(item.cost) : null;
+      const initialStock = item.stock !== undefined && item.stock !== null ? Number(item.stock) : Number(item.quantity || 0);
+      const hasPresentations = Boolean(item.hasPresentations);
+      const presentations = hasPresentations
+        ? normalizePresentations(item.presentations, unit, initialPrice)
+        : [];
+
       await setDoc(productRef, {
         description: itemDescriptionNormalized,
-        price: item.price,
-        cost: null,
-        stock: item.quantity || 0,
+        price: initialPrice,
+        cost: initialCost,
+        stock: initialStock,
         createdAt: serverTimestamp(),
-        unit: item.unit || 'uni',
+        unit,
         type,
         trackStock,
+        hasPresentations,
+        presentations,
+        costMethod: 'weighted_average',
       });
       await adjustProductCount(businessId, 1);
       console.log('BusinessId', businessId);
@@ -563,14 +573,24 @@ export function useInventory() {
           });
 
           // Crear el producto antes de registrar el stockLog
+          const resolvedType = item.productType || 'MERCH';
+          const resolvedTrackStock =
+            resolvedType === 'SERVICE'
+              ? false
+              : resolvedType === 'MERCH'
+                ? true
+                : (item.trackStock !== undefined ? Boolean(item.trackStock) : false);
+          const resolvedUnit = resolvedType === 'SERVICE' ? 'service' : (item.unit || 'uni');
+
           const productPayload = {
             description: (item.description || '').trim().toUpperCase(),
             price: item.price !== undefined && item.price !== null ? Number(item.price) : 0,
             cost: item.cost !== undefined && item.cost !== null ? Number(item.cost) : 0,
             stock: 0, // Stock inicial es 0, se ajustará con el stockLog
-            unit: item.unit || 'uni',
-            type: item.productType || 'MERCH',
-            trackStock: item.trackStock !== undefined ? item.trackStock : true,
+            unit: resolvedUnit,
+            type: resolvedType,
+            trackStock: resolvedTrackStock,
+            costMethod: 'weighted_average',
             stockLog: [],
             createdAt: serverTimestamp(),
           };
@@ -1145,7 +1165,33 @@ export function useInventory() {
       if (updatedData.presentations !== undefined) {
         const unitForPres = updatedData.unit || productDoc.data()?.unit || 'uni';
         const priceForPres = updatedData.price !== undefined ? Number(updatedData.price) : (productDoc.data()?.price || 0);
-        updatePayload.presentations = normalizePresentations(updatedData.presentations, unitForPres, priceForPres);
+        const normalizedPres = Array.isArray(updatedData.presentations) && updatedData.presentations.length > 0
+          ? normalizePresentations(updatedData.presentations, unitForPres, priceForPres)
+          : [];
+        updatePayload.presentations = normalizedPres;
+        if (updatedData.hasPresentations === undefined) {
+          updatePayload.hasPresentations = normalizedPres.some((p) => !p.isBase && p.factor !== 1);
+        }
+      } else if (updatedData.unit !== undefined) {
+        // Sincronizar la presentación base si cambió la unidad mínima sin enviar presentaciones
+        const existingData = productDoc.data() || {};
+        if (Array.isArray(existingData.presentations) && existingData.presentations.length > 0) {
+          const oldUnitUpper = String(existingData.unit || 'uni').toUpperCase();
+          const newUnit = updatedData.unit || 'uni';
+          const syncedPresentations = existingData.presentations.map((pres) => {
+            if (pres && (pres.isBase || Number(pres.factor) === 1)) {
+              const currentNameUpper = String(pres.name || '').trim().toUpperCase();
+              const shouldRename = currentNameUpper === oldUnitUpper || currentNameUpper === 'UNIDAD';
+              return {
+                ...pres,
+                name: shouldRename ? newUnit.toUpperCase() : pres.name,
+                allowSellByAmount: isFractionalUnit(newUnit),
+              };
+            }
+            return pres;
+          });
+          updatePayload.presentations = syncedPresentations;
+        }
       }
 
       // Actualizar si tiene variantes

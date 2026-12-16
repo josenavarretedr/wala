@@ -61,7 +61,9 @@ export function useAccountsReceivable() {
           t.type === 'income' &&
           t.status !== 'refunded' &&
           t.paymentStatus !== PaymentStatuses.REFUNDED &&
-          t.paymentStatus !== 'written_off'
+          t.paymentStatus !== 'written_off' &&
+          t.status !== 'written_off' &&
+          t.writtenOff !== true
       )
       .map(t => ({
         ...t,
@@ -80,7 +82,11 @@ export function useAccountsReceivable() {
     const transactions = transactionStore.transactionsInStore?.value || [];
     if (!Array.isArray(transactions)) return [];
     return transactions
-      .filter(t => t.type === 'income' && t.paymentStatus === 'written_off')
+      .filter(
+        t =>
+          t.type === 'income' &&
+          (t.paymentStatus === 'written_off' || t.status === 'written_off' || t.writtenOff === true)
+      )
       .sort((a, b) => {
         const da = a.writtenOffAt?.toMillis ? a.writtenOffAt.toMillis() : 0;
         const dbMs = b.writtenOffAt?.toMillis ? b.writtenOffAt.toMillis() : 0;

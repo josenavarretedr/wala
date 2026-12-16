@@ -1,13 +1,13 @@
 <template>
-  <div class="autocomplete-local-wrapper my-5">
+  <div class="relative w-full my-3">
     <!-- Input de búsqueda -->
-    <div class="autocomplete-input-container">
+    <div class="relative">
       <input
         ref="inputRef"
         v-model="searchQuery"
         type="text"
         :placeholder="placeholder"
-        class="autocomplete-input"
+        class="w-full px-4 py-3 rounded-xl border border-wala-divider bg-wala-surface text-base sm:text-sm text-wala-ink placeholder:text-wala-ink-muted focus:border-wala-primary wala-focus transition-colors"
         inputmode="search"
         autocomplete="off"
         autocorrect="off"
@@ -23,46 +23,44 @@
     <Transition name="dropdown">
       <div
         v-if="showDropdown && filteredItems.length > 0"
-        class="autocomplete-dropdown"
+        class="absolute left-0 right-0 top-[calc(100%+4px)] z-50 bg-wala-surface border border-wala-divider rounded-xl shadow-sm max-h-64 overflow-y-auto divide-y divide-wala-divider"
       >
-        <div
-          v-for="(item, idx) in filteredItems"
+        <button
+          v-for="item in filteredItems"
           :key="item.isNewProduct ? 'new' : item.productId"
-          class="autocomplete-item"
-          :class="{ 'is-new-product': item.isNewProduct }"
+          type="button"
+          class="w-full px-4 py-3 text-left min-h-[48px] flex items-center transition-colors wala-focus"
+          :class="
+            item.isNewProduct
+              ? 'bg-wala-primary-soft/60 hover:bg-wala-primary-soft text-wala-ink'
+              : 'hover:bg-wala-muted/60 text-wala-ink'
+          "
           @mousedown.prevent="selectItem(item)"
         >
           <!-- Nuevo producto -->
           <template v-if="item.isNewProduct">
-            <div class="flex flex-col">
-              <span class="font-medium text-gray-900 text-base leading-tight">
-                {{ item.productDescription }}
-              </span>
-            </div>
+            <span class="font-medium text-wala-primary text-sm leading-tight">
+              {{ item.productDescription }}
+            </span>
           </template>
 
           <!-- Producto existente -->
           <template v-else>
-            <div class="flex items-center justify-between w-full">
-              <div class="min-w-0 flex-1">
-                <span
-                  class="font-medium text-gray-900 text-base leading-tight truncate"
-                >
+            <div class="flex items-center justify-between w-full gap-3">
+              <div class="min-w-0 flex-1 flex items-center gap-1.5">
+                <span class="font-medium text-wala-ink text-sm leading-tight truncate">
                   {{ item.productDescription }}
                 </span>
-                <span class="text-sm text-gray-600 font-medium"> • </span>
-                <span class="text-sm text-gray-600 font-medium">
-                  {{ item.productUnit || "uni" }}
+                <span class="text-xs text-wala-ink-muted shrink-0">
+                  • {{ item.productUnit || "uni" }}
                 </span>
               </div>
-              <div class="ml-3 text-right flex-shrink-0">
-                <span class="text-base font-semibold text-gray-700">
-                  S/ {{ item.productPrice?.toFixed(2) || "0.00" }}
-                </span>
-              </div>
+              <span class="font-display text-sm font-bold text-wala-ink tabular-nums shrink-0">
+                S/ {{ item.productPrice?.toFixed(2) || "0.00" }}
+              </span>
             </div>
           </template>
-        </div>
+        </button>
       </div>
     </Transition>
   </div>
@@ -219,145 +217,6 @@ function handleBlur() {
 </script>
 
 <style scoped>
-/* Contenedor principal */
-.autocomplete-local-wrapper {
-  position: relative;
-  width: 100%;
-}
-
-/* Input container */
-.autocomplete-input-container {
-  position: relative;
-}
-
-/* Input styling */
-.autocomplete-input {
-  width: 100%;
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
-  color: #111827;
-  font-size: 16px;
-  font-weight: 500;
-  padding: 14px 16px;
-  outline: none;
-  transition: all 0.2s ease;
-}
-
-.autocomplete-input::placeholder {
-  color: #9ca3af;
-  font-weight: 400;
-}
-
-.autocomplete-input:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-}
-
-/* Dropdown container */
-.autocomplete-dropdown {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  z-index: 50;
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
-    0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  max-height: 300px;
-  overflow-y: auto;
-}
-
-/* Item styling */
-.autocomplete-item {
-  padding: 12px 16px;
-  border-bottom: 1px solid #f3f4f6;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-}
-
-.autocomplete-item:last-child {
-  border-bottom: none;
-}
-
-.autocomplete-item:hover {
-  background-color: #f9fafb;
-}
-
-.autocomplete-item:active {
-  background-color: #f3f4f6;
-}
-
-.autocomplete-item.is-new-product:hover {
-  background-color: #eff6ff;
-}
-
-.autocomplete-item.is-new-product:active {
-  background-color: #dbeafe;
-}
-
-/* Dropdown transition */
-.dropdown-enter-active,
-.dropdown-leave-active {
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.dropdown-enter-from,
-.dropdown-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
-}
-
-/* Custom scrollbar */
-.autocomplete-dropdown::-webkit-scrollbar {
-  width: 4px;
-}
-
-.autocomplete-dropdown::-webkit-scrollbar-track {
-  background: #f3f4f6;
-}
-
-.autocomplete-dropdown::-webkit-scrollbar-thumb {
-  background: #d1d5db;
-  border-radius: 2px;
-}
-
-.autocomplete-dropdown::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
-}
-
-/* Mobile optimizations */
-@media (max-width: 480px) {
-  .autocomplete-input {
-    font-size: 16px; /* Prevent zoom on iOS */
-    padding: 12px 14px;
-  }
-
-  .autocomplete-dropdown {
-    max-height: 250px;
-  }
-
-  .autocomplete-item {
-    min-height: 48px; /* Enhanced touch target */
-  }
-}
-
-/* Focus styles for accessibility */
-.autocomplete-item:focus {
-  outline: 2px solid #3b82f6;
-  outline-offset: -2px;
-}
-
-/* Utility classes */
-.truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.dropdown-enter-active, .dropdown-leave-active { transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+.dropdown-enter-from, .dropdown-leave-to { opacity: 0; transform: translateY(-4px); }
 </style>

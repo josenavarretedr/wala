@@ -3,85 +3,113 @@
     :is-premium="isPremium"
     :is-locked="isLocked"
     @locked-click="$emit('locked-click')"
+    class="h-full rounded-xl"
   >
     <template #content="{ contentClasses }">
       <div
-        class="w-full h-full bg-white rounded-2xl border border-gray-200 p-4 transition-all duration-200 hover:border-gray-300 hover:shadow-sm flex flex-col"
+        class="w-full h-full bg-wala-surface border border-wala-divider rounded-xl p-5 flex flex-col"
       >
-        <!-- Header (sin blur) -->
-        <div class="flex items-center justify-between mb-3 border-b border-gray-50 pb-2 shrink-0">
-          <div class="flex flex-col gap-0.5">
-            <span
-              class="text-[10px] text-gray-400 uppercase tracking-wider font-bold"
-            >
-              Flujo de Egresos
-            </span>
-            <h2 class="text-sm font-bold text-gray-800">{{ title }}</h2>
+        <!-- Header unificado (sin blur en título) -->
+        <div
+          class="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-wala-divider shrink-0"
+        >
+          <div class="flex items-start gap-2.5 min-w-0">
+            <Wallet
+              class="w-4 h-4 text-wala-ink-secondary mt-0.5 shrink-0"
+              stroke-width="1.8"
+            />
+            <div class="min-w-0">
+              <p
+                class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted"
+              >
+                Flujo de egresos
+              </p>
+              <h2
+                class="font-display text-base font-bold text-wala-ink leading-snug"
+              >
+                {{ title }}
+              </h2>
+            </div>
           </div>
-          <div v-if="hasData && !isLoading" class="bg-gray-50 px-2.5 py-1 rounded-lg border border-gray-100">
-            <span class="text-[9px] text-gray-400 uppercase tracking-wider font-bold mr-1">Total Analizado</span>
-            <span class="text-xs font-extrabold text-gray-900 block sm:inline-block tabular-nums">{{ formatCurrency(totalAmount) }}</span>
+
+          <div
+            v-if="hasData && !isLoading"
+            class="text-right shrink-0"
+            :class="contentClasses"
+          >
+            <p class="text-xs text-wala-ink-muted">Total</p>
+            <p class="font-display text-sm font-bold text-wala-ink tabular-nums">
+              {{ formatCurrency(totalAmount) }}
+            </p>
           </div>
         </div>
 
         <!-- Contenido principal (con blur cuando locked) -->
-        <div class="relative flex-1 min-h-0" :class="contentClasses">
+        <div
+          class="relative flex-1 min-h-[12rem] flex flex-col"
+          :class="contentClasses"
+        >
           <!-- Loading State -->
-          <div
-            v-if="isLoading"
-            class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-90 z-20"
-          >
-            <SpinnerIcon size="md" class="text-red-500" />
+          <div v-if="isLoading" class="py-2 flex-1">
+            <AppSkeleton variant="rows" :rows="3" />
           </div>
 
           <!-- Estado vacío -->
           <div
-            v-else-if="!hasData"
-            class="absolute inset-0 flex items-center justify-center text-xs text-gray-400 z-10"
+            v-else-if="!hasData || paymentMethodsData.length === 0"
+            class="flex-1 flex items-center justify-center text-xs text-wala-ink-muted text-center py-8"
           >
-            Sin egresos en el periodo
+            Sin egresos en el período
           </div>
 
-          <!-- Cards View -->
-          <div v-else class="w-full max-h-[320px] overflow-y-auto pr-1 space-y-2.5">
+          <!-- Lista abierta con divide-y divide-wala-divider (cero sub-tarjetas) -->
+          <div
+            v-else
+            class="w-full max-h-[340px] overflow-y-auto divide-y divide-wala-divider"
+          >
             <div
               v-for="item in paymentMethodsData"
               :key="item.method"
-              class="p-3 bg-white rounded-xl border border-gray-100 hover:border-gray-200 hover:shadow-xs transition-all duration-200 flex flex-col gap-2"
+              class="py-3.5 first:pt-0 last:pb-0 space-y-2"
             >
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                  <div
-                    class="p-2 rounded-full flex items-center justify-center"
-                    :style="{ backgroundColor: item.color + '15' }"
-                  >
-                    <component
-                      :is="getPaymentMethodIcon(item.method)"
-                      class="w-4 h-4"
-                      :style="{ color: item.color }"
-                    />
-                  </div>
-                  <div>
-                    <span class="text-xs font-bold text-gray-800 block leading-tight">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <component
+                    :is="item.iconComponent"
+                    :class="['w-4 h-4 shrink-0', item.iconColorClass]"
+                    stroke-width="1.8"
+                  />
+                  <div class="min-w-0">
+                    <p
+                      class="text-sm font-medium text-wala-ink truncate leading-snug"
+                    >
                       {{ item.name }}
-                    </span>
-                    <span class="text-[10px] text-gray-400 font-semibold">
+                    </p>
+                    <p
+                      class="font-mono text-xs text-wala-ink-muted tabular-nums"
+                    >
                       {{ item.percentage.toFixed(1) }}% del total
-                    </span>
+                    </p>
                   </div>
                 </div>
-                <div class="text-right">
-                  <span class="text-sm font-extrabold text-gray-900 block leading-tight tabular-nums">
-                    {{ formatCurrency(item.amount) }}
-                  </span>
-                </div>
+
+                <span
+                  class="font-display text-sm font-bold text-wala-ink tabular-nums shrink-0"
+                >
+                  {{ formatCurrency(item.amount) }}
+                </span>
               </div>
 
-              <!-- Progress Bar -->
-              <div class="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+              <!-- Barra semántica delgada -->
+              <div
+                class="w-full h-2 rounded-full bg-wala-muted overflow-hidden"
+              >
                 <div
-                  class="h-full rounded-full transition-all duration-500"
-                  :style="{ width: `${item.percentage}%`, backgroundColor: item.color }"
+                  :class="[
+                    'h-full rounded-full transition-all duration-300',
+                    item.barColorClass,
+                  ]"
+                  :style="{ width: `${Math.min(100, item.percentage)}%` }"
                 ></div>
               </div>
             </div>
@@ -93,17 +121,16 @@
 </template>
 
 <script setup>
-import {
-  defineProps,
-  defineEmits,
-  ref,
-  onMounted,
-  watch,
-  computed,
-} from "vue";
-import SpinnerIcon from "@/components/ui/SpinnerIcon.vue";
+import { ref, onMounted, watch, computed } from "vue";
+import AppSkeleton from "@/components/ui/AppSkeleton.vue";
 import PremiumLockWrapper from "@/components/PremiumLockWrapper.vue";
-import { Coins, SmartphoneDevice, CreditCard, HelpCircle } from "@iconoir/vue";
+import {
+  Coins,
+  SmartphoneDevice,
+  CreditCard,
+  HelpCircle,
+  Wallet,
+} from "@iconoir/vue";
 
 // ---------- Props ----------
 const props = defineProps({
@@ -124,7 +151,8 @@ const formatCurrency = (value) =>
   new Intl.NumberFormat("es-PE", {
     style: "currency",
     currency: "PEN",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(Number(value) || 0);
 
 const getAmount = (tx) => Number(tx?.amount ?? 0);
@@ -135,40 +163,54 @@ const getMethod = (tx) =>
 const getFriendlyName = (method) => {
   const methodLower = method.toLowerCase();
   if (methodLower === "cash") return "Efectivo";
-  if (methodLower === "bank") return "Yape/Plin";
+  if (methodLower === "bank") return "Yape / Plin";
   return method;
 };
 
-// Mapeo de métodos a colores fijos
-const getColorForMethod = (method) => {
-  const methodLower = method.toLowerCase();
-  if (methodLower === "cash") return "#22c55e"; // verde
-  if (methodLower === "bank") return "#3b82f6"; // azul
-  // Para otros métodos, usar colores de la paleta
-  const palette = [
-    "#f59e0b", // ámbar
-    "#ef4444", // rojo
-    "#a855f7", // violeta
-    "#14b8a6", // teal
-    "#f97316", // naranja
-    "#06b6d4", // cyan
-  ];
-  // Generar un índice basado en el hash del nombre para consistencia
-  let hash = 0;
-  for (let i = 0; i < method.length; i++) {
-    hash = method.charCodeAt(i) + ((hash << 5) - hash);
+// Mapeo semántico WALA por método de pago
+const getMethodStyle = (method) => {
+  const m = method.toLowerCase();
+  if (m === "cash" || m.includes("efectivo")) {
+    return {
+      barColorClass: "bg-wala-in",
+      iconColorClass: "text-wala-in",
+      iconComponent: Coins,
+    };
   }
-  return palette[Math.abs(hash) % palette.length];
+  if (
+    m === "bank" ||
+    m.includes("yape") ||
+    m.includes("plin") ||
+    m.includes("billetera") ||
+    m.includes("banco") ||
+    m.includes("transfer")
+  ) {
+    return {
+      barColorClass: "bg-wala-system",
+      iconColorClass: "text-wala-system",
+      iconComponent: SmartphoneDevice,
+    };
+  }
+  if (m === "card" || m.includes("tarjeta") || m.includes("pos")) {
+    return {
+      barColorClass: "bg-wala-ink",
+      iconColorClass: "text-wala-ink",
+      iconComponent: CreditCard,
+    };
+  }
+  return {
+    barColorClass: "bg-wala-ink",
+    iconColorClass: "text-wala-ink-secondary",
+    iconComponent: HelpCircle,
+  };
 };
 
 // Agrupar montos por método
 const buildPie = (txs) => {
-  // Filtrar por tipo si aplica
   const rows = props.filterType
     ? txs.filter((t) => t?.type === props.filterType)
     : txs;
 
-  // Reducir a mapa método -> monto
   const map = new Map();
   for (const tx of rows) {
     const method = getMethod(tx);
@@ -177,7 +219,6 @@ const buildPie = (txs) => {
     map.set(method, (map.get(method) || 0) + amount);
   }
 
-  // Ordenar desc por monto
   const entries = Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
 
   return {
@@ -189,7 +230,7 @@ const buildPie = (txs) => {
 
 // ---------- Derivados ----------
 const hasData = computed(
-  () => Array.isArray(props.transactions) && props.transactions.length > 0
+  () => Array.isArray(props.transactions) && props.transactions.length > 0,
 );
 
 const totalAmount = computed(() => {
@@ -204,24 +245,16 @@ const paymentMethodsData = computed(() => {
     const name = labels[index];
     const amount = data[index];
     const percentage = total ? (amount / total) * 100 : 0;
-    const color = getColorForMethod(method);
+    const style = getMethodStyle(method);
     return {
       method,
       name,
       amount,
       percentage,
-      color,
+      ...style,
     };
   });
 });
-
-const getPaymentMethodIcon = (method) => {
-  const methodLower = method.toLowerCase();
-  if (methodLower === "cash") return Coins;
-  if (methodLower === "bank") return SmartphoneDevice;
-  if (methodLower === "card" || methodLower.includes("tarjeta")) return CreditCard;
-  return HelpCircle;
-};
 
 // ---------- Ciclo de vida y watch ----------
 onMounted(() => {
@@ -233,33 +266,6 @@ watch(
   () => {
     isLoading.value = false;
   },
-  { deep: true }
+  { deep: true },
 );
 </script>
-
-<style scoped>
-/* Scrollbar personalizado para la lista */
-.overflow-y-auto::-webkit-scrollbar {
-  width: 4px;
-}
-
-.overflow-y-auto::-webkit-scrollbar-track {
-  background: #f9fafb;
-}
-
-.overflow-y-auto::-webkit-scrollbar-thumb {
-  background: #e5e7eb;
-  border-radius: 2px;
-}
-
-.overflow-y-auto::-webkit-scrollbar-thumb:hover {
-  background: #d1d5db;
-}
-
-/* Números tabulares para mejor alineación numérica */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-}
-</style>
-

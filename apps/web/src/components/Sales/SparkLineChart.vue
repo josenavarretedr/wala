@@ -6,46 +6,61 @@
   >
     <template #content="{ contentClasses }">
       <div
-        class="w-full bg-white rounded-lg border border-gray-200 p-4 transition-all duration-200 hover:border-gray-300 hover:shadow-sm"
+        class="w-full h-full bg-wala-surface border border-wala-divider rounded-xl p-5 flex flex-col"
       >
-        <!-- Header compacto (sin blur) -->
-        <div class="flex items-center justify-between mb-3">
-          <div class="flex items-center gap-2">
-            <div
-              class="w-7 h-7 rounded-lg bg-gray-50 flex items-center justify-center"
-            >
-              <GraphUp class="w-4 h-4 text-gray-600" />
+        <!-- Header unificado (sin blur) -->
+        <div
+          class="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-wala-divider shrink-0"
+        >
+          <div class="flex items-start gap-2.5 min-w-0">
+            <GraphUp
+              class="w-4 h-4 text-wala-in mt-0.5 shrink-0"
+              stroke-width="1.8"
+            />
+            <div class="min-w-0">
+              <p
+                class="font-display text-xs font-bold uppercase tracking-wider text-wala-ink-muted"
+              >
+                Evolución
+              </p>
+              <h2
+                class="font-display text-base font-bold text-wala-ink leading-snug"
+              >
+                Tendencia de ingresos
+              </h2>
             </div>
-            <span
-              class="text-[10px] text-gray-500 uppercase tracking-wider font-medium"
-            >
-              Tendencia
-            </span>
           </div>
 
-          <span v-if="maxSale > 0" class="text-xs text-gray-500 tabular-nums">
+          <span
+            v-if="maxSale > 0"
+            class="font-mono text-xs text-wala-ink-muted tabular-nums shrink-0 text-right"
+            :class="contentClasses"
+          >
             Máx: {{ formatCurrency(maxSale) }}
           </span>
         </div>
 
-        <!-- Gráfico compacto (con blur cuando locked) -->
-        <div class="relative h-32" :class="contentClasses">
+        <!-- Gráfico (con blur cuando locked) -->
+        <div
+          class="relative flex-1 min-h-[12rem] h-48 sm:h-56 w-full"
+          :class="contentClasses"
+        >
           <canvas ref="chartCanvas"></canvas>
 
-          <!-- Loading State -->
+          <!-- Estado de carga -->
           <div
             v-if="isLoading"
-            class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-90"
+            class="absolute inset-0 flex items-center justify-center bg-wala-surface/90"
           >
-            <SpinnerIcon size="md" class="text-blue-500" />
+            <SpinnerIcon size="md" class="text-wala-system" />
           </div>
 
           <!-- Estado vacío -->
           <div
             v-else-if="!hasData"
-            class="absolute inset-0 flex items-center justify-center text-xs text-gray-400"
+            class="absolute inset-0 flex items-center justify-center text-xs text-wala-ink-muted text-center px-4"
           >
-            Sin datos en el periodo
+            Sin datos en el período
           </div>
         </div>
       </div>
@@ -55,8 +70,6 @@
 
 <script setup>
 import {
-  defineProps,
-  defineEmits,
   ref,
   onMounted,
   onBeforeUnmount,
@@ -80,7 +93,7 @@ const props = defineProps({
   },
   type: {
     type: String,
-    default: "income", // "income" o "expense"
+    default: "income",
   },
   isPremium: {
     type: Boolean,
@@ -98,26 +111,21 @@ const chartCanvas = ref(null);
 let chartInstance = null;
 const isLoading = ref(true);
 
-// ----- Utils -----
-const formatCurrency = (value) => {
-  return new Intl.NumberFormat("es-PE", {
+const formatCurrency = (value) =>
+  new Intl.NumberFormat("es-PE", {
     style: "currency",
     currency: "PEN",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(Number(value) || 0);
-};
 
 // Firestore Timestamp | Date | string -> ms
 const toMs = (v) => {
   try {
     if (!v) return null;
-    // Firestore Timestamp
     if (typeof v?.toDate === "function") return v.toDate().getTime();
-    // JS Date
     if (v instanceof Date) return v.getTime();
-    // number (ms)
     if (typeof v === "number") return v;
-    // string
     const d = new Date(v);
     return isNaN(d.getTime()) ? null : d.getTime();
   } catch {
@@ -127,7 +135,6 @@ const toMs = (v) => {
 
 const getAmount = (tx) => Number(tx.amount ?? 0);
 
-// ¿todas en el mismo día?
 const isSameDayRange = (msList) => {
   if (msList.length === 0) return true;
   const d0 = new Date(msList[0]);
@@ -158,30 +165,29 @@ const buildSeries = (txs) => {
   for (const { ms, amount } of normalized) {
     const d = new Date(ms);
     const key = sameDay
-      ? `${d.getHours().toString().padStart(2, "0")}:00` // HH:00
+      ? `${d.getHours().toString().padStart(2, "0")}:00`
       : `${d.getFullYear()}-${(d.getMonth() + 1)
           .toString()
-          .padStart(2, "0")}-${d.getDate().toString().padStart(2, "0")}`; // YYYY-MM-DD
+          .padStart(2, "0")}-${d.getDate().toString().padStart(2, "0")}`;
 
     bucketMap.set(key, (bucketMap.get(key) || 0) + amount);
   }
 
-  const labels = Array.from(bucketMap.keys());
-  const data = Array.from(bucketMap.values());
-
-  return { labels, data };
+  return {
+    labels: Array.from(bucketMap.keys()),
+    data: Array.from(bucketMap.values()),
+  };
 };
 
-// ----- Estado derivado -----
 const hasData = computed(
-  () => Array.isArray(props.transactions) && props.transactions.length > 0
+  () => Array.isArray(props.transactions) && props.transactions.length > 0,
 );
+
 const maxSale = computed(() => {
   const { data } = buildSeries(props.transactions || []);
   return data.length ? Math.max(...data) : 0;
 });
 
-// ----- Chart -----
 const renderChart = async () => {
   isLoading.value = true;
   await nextTick();
@@ -194,7 +200,6 @@ const renderChart = async () => {
   const currentData = buildSeries(props.transactions || []);
   const previousData = buildSeries(props.previousTransactions || []);
 
-  // destruir si existe
   if (chartInstance) {
     chartInstance.destroy();
     chartInstance = null;
@@ -202,38 +207,33 @@ const renderChart = async () => {
 
   const ctx = el.getContext("2d");
 
-  // Gradiente suave
-  const gradient = ctx.createLinearGradient(0, 0, 0, el.height);
-  const mainColor =
+  // Colores semánticos WALA para canvas Chart.js (wala-in / wala-out / wala-divider)
+  const strokeColor = props.type === "income" ? "#059669" : "#DC2626";
+  const fillColor =
     props.type === "income"
-      ? "rgba(59, 130, 246, 0.25)"
-      : "rgba(239, 68, 68, 0.25)";
-  gradient.addColorStop(0, mainColor);
-  gradient.addColorStop(1, "rgba(16, 185, 129, 0.02)");
+      ? "rgba(5, 150, 105, 0.08)"
+      : "rgba(220, 38, 38, 0.08)";
 
-  // Configurar datasets
   const datasets = [
     {
       label: "Período actual",
       data: currentData.data,
-      borderColor:
-        props.type === "income"
-          ? "rgba(59, 130, 246, 1)"
-          : "rgba(239, 68, 68, 1)",
-      backgroundColor: gradient,
+      borderColor: strokeColor,
+      backgroundColor: fillColor,
       borderWidth: 2,
       tension: 0.35,
       pointRadius: 0,
+      pointHoverRadius: 4,
+      pointHoverBackgroundColor: strokeColor,
       fill: true,
     },
   ];
 
-  // Agregar línea comparativa si hay datos previos
   if (props.previousTransactions && props.previousTransactions.length > 0) {
     datasets.push({
       label: "Período anterior",
       data: previousData.data,
-      borderColor: "rgba(156, 163, 175, 0.8)", // gray-400
+      borderColor: "#D6CFC4",
       backgroundColor: "transparent",
       borderWidth: 1.5,
       borderDash: [5, 5],
@@ -259,7 +259,8 @@ const renderChart = async () => {
           position: "top",
           align: "end",
           labels: {
-            font: { size: 9 },
+            color: "#6B7280",
+            font: { size: 12 },
             usePointStyle: true,
             pointStyle: "line",
             boxWidth: 20,
@@ -270,9 +271,9 @@ const renderChart = async () => {
           mode: "index",
           intersect: false,
           callbacks: {
-            label: (ctx) => {
-              const label = ctx.dataset.label || "";
-              return ` ${label}: ${formatCurrency(ctx.parsed.y)}`;
+            label: (context) => {
+              const label = context.dataset.label || "";
+              return ` ${label}: ${formatCurrency(context.parsed.y)}`;
             },
           },
         },
@@ -280,21 +281,22 @@ const renderChart = async () => {
       scales: {
         x: {
           grid: { display: false },
+          border: { color: "#D6CFC4" },
           ticks: {
             maxTicksLimit: 6,
-            color: "#6b7280", // gris-500
-            font: { size: 10 },
+            color: "#6B7280",
+            font: { size: 12 },
           },
         },
         y: {
           beginAtZero: true,
-          grid: { color: "rgba(107,114,128,0.1)" }, // gris-500 con alpha
+          border: { display: false },
+          grid: { color: "rgba(214, 207, 196, 0.45)" },
           ticks: {
             maxTicksLimit: 4,
-            color: "#6b7280",
-            font: { size: 10 },
+            color: "#6B7280",
+            font: { size: 12 },
             callback: (v) => {
-              // etiquetas compactas
               const n = Number(v);
               if (n >= 1000) return `S/ ${(n / 1000).toFixed(1)}k`;
               return `S/ ${n}`;
@@ -320,12 +322,11 @@ onBeforeUnmount(() => {
   }
 });
 
-// Redibujar cuando cambien las transacciones
 watch(
   () => [props.transactions, props.previousTransactions],
   () => {
     renderChart();
   },
-  { deep: true }
+  { deep: true },
 );
 </script>
