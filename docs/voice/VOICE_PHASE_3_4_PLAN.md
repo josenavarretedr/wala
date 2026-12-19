@@ -2,7 +2,7 @@
 
 **Última actualización:** 2026-12-19  
 **Versión:** 1.0.1  
-**Estado:** 🔄 En ejecución — Etapa 4A completada (listo para iniciar Etapa 4B)  
+**Estado:** 🔄 En ejecución — Etapa 4B completada (listo para iniciar Etapa 4C)  
 **Rama de trabajo:** `feat/voice-phase3-4-ui` *(partiendo de `feat/voice-phase1-2-gemini`)*  
 **Referencias clave:**
 - [TRANSACTION_FLOW_BLUEPRINT.md](../transactions/TRANSACTION_FLOW_BLUEPRINT.md) — Fuente única de verdad del flujo de transacciones WALA.
@@ -32,7 +32,7 @@ Este documento define la arquitectura frontend, la normalización de errores, la
 - [x] **Etapa 3A** — Cliente Callable, Normalización de Errores y Motor de Hidratación/Semáforo (Fase 3)
 - [x] **Etapa 3B** — Composable Orquestador `useVoiceTransactionHydrator` + Guardado Real y Puentes al Wizard (Fase 3)
 - [x] **Etapa 4A** — Grabador Multiplataforma `useVoiceRecorder` + Validación en `/pruebasvoz` (Fase 4)
-- [ ] **Etapa 4B** — Componentes UI de Confirmación 1-Tap y Bandeja de Multisolicitudes (Fase 4)
+- [x] **Etapa 4B** — Componentes UI de Confirmación 1-Tap y Bandeja de Multisolicitudes (Fase 4)
 - [ ] **Etapa 4C** — Integración en Producción con Feature Flag + Checklist Móvil + Cierre Documental (Fase 4)
 
 ---
@@ -365,25 +365,25 @@ Los componentes vivirán en `apps/web/src/components/voice/` usando estrictament
 **Objetivo:** Implementar la experiencia editorial mobile-first de captura, revisión 1-tap, resolución inline de ambigüedades y bandeja de multisolicitudes bajo `apps/web/src/components/voice/`.
 
 #### Checklist de tareas
-- [ ] Crear `apps/web/src/components/voice/VoiceCaptureModal.vue`:
+- [x] Crear `apps/web/src/components/voice/VoiceCaptureModal.vue`:
   - Bottom sheet mobile-first (`wala-sheet`) / modal centrado desktop sobre `bg-wala-paper` / `bg-wala-surface`.
   - Modo Audio: botón grande táctil (tocar para grabar / tocar para detener), indicador de nivel de voz, contador `00:00 / 01:00` en `font-mono tabular-nums`, alerta desde `00:50`, botón cancelar.
   - Switch rápido **"O escribe rápido"** (modo `text`, `data-preserve-case="true"`, contador `0 / 2000` y 3 chips de ejemplo en español peruano).
   - Estados visuales claros: `processing` (*"Escuchando y ordenando tus registros..."*), `inaudible`, `no_operations`, error recuperable con botón **"Reintentar"** y cambio directo a texto si falla micrófono.
-- [ ] Crear `apps/web/src/components/voice/VoiceOperationCard.vue`:
+- [x] Crear `apps/web/src/components/voice/VoiceOperationCard.vue`:
   - Header con checkbox en multisolicitudes, badge de tipo (`Venta` / `Gasto` / `Transferencia`), pill de semáforo (Verde `Lista` / Ámbar `Falta un dato` / Rojo `Bloqueada`) y total autoritativo en `font-mono tabular-nums`.
   - Resumen editorial limpio: ítems (cantidad, presentación/granel, variante, descuento), envases (`packagingCost`) y delivery/comisión si aplica, detracción SPOT si aplica, cuenta y cliente/proveedor.
   - Bloque de **resolución rápida inline** (solo visible si `inlineFixes.length > 0` o bloqueado): chips de cuenta, canal/plataforma, `paylabor`, `overheadUsage` (+ presets `MIXED`), dirección de transferencia, input numérico de precio/monto, input de dirección (`data-preserve-case="true"`), selector top-3 de producto/cliente/proveedor/variante (con acceso explícito **"¿No está en catálogo? Abrir en flujo completo"** cuando no haya coincidencia) y toggle explícito `proceedAnyway` para stock insuficiente.
   - Pie con acción secundaria discreta **"Editar en flujo completo"** y descartar.
-- [ ] Crear `apps/web/src/components/voice/VoiceUnsupportedCard.vue`:
+- [x] Crear `apps/web/src/components/voice/VoiceUnsupportedCard.vue`:
   - Explicación clara para operaciones fuera de v1 (`materials_purchase_manual_only`, `unsupported_operation_type`), resumen del `prefillHint` y CTA **"Completar manualmente"**.
-- [ ] Crear `apps/web/src/components/voice/VoiceBatchReview.vue`:
+- [x] Crear `apps/web/src/components/voice/VoiceBatchReview.vue`:
   - Encabezado con `transcript` (y aviso si `globalAmbiguities` o `overallConfidence < 0.65`).
   - Lista de `VoiceOperationCard` + `VoiceUnsupportedCard`.
   - Alerta de **saldo acumulado insuficiente en el lote** cuando varios gastos/transferencias al contado seleccionados superan en conjunto el saldo disponible de `cash` o `bank`, indicando qué cuenta se queda corta y cuánto falta.
   - Dock inferior con botón único principal (**"Confirmar y guardar"** / **"Guardar N registros"**) habilitado solo si hay seleccionados, todos están en `ready` y el saldo acumulado del lote es válido.
   - Vista de resultado `done`: resumen de registros guardados y manejo aislado de fallos parciales con **"Reintentar fallidos"** sin duplicar los ya guardados.
-- [ ] Agregar pruebas de lógica/presentación de tarjetas y revisión (`apps/web/src/services/voice/voiceUiHelpers.test.js` o pruebas de estado/interacción) y verificar build de Vite.
+- [x] Agregar pruebas de lógica/presentación de tarjetas y revisión (`apps/web/src/services/voice/voiceUiHelpers.test.js` o pruebas de estado/interacción) y verificar build de Vite.
 
 #### Criterios de aceptación
 - `npm test -w web` pasa al 100%.
