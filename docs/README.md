@@ -108,7 +108,8 @@ docs/
 
 | Archivo | Descripción | Estado |
 |---------|-------------|--------|
-| [VOICE_PHASE_1_2_PLAN.md](voice/VOICE_PHASE_1_2_PLAN.md) | Plan técnico vivo de las Fases 1 y 2 del Motor de Transacciones por Voz (Gemini API + Structured Outputs + Cloud Function `processVoiceTransaction`) | 📋 Planificación |
+| [VOICE_PHASE_1_2_PLAN.md](voice/VOICE_PHASE_1_2_PLAN.md) | Plan técnico y contrato de entrega (Fases 1 y 2 completadas — Gemini API + Structured Outputs + Cloud Function `processVoiceTransaction`) | ✅ Activo |
+| [VOICE_PHASE_3_4_PLAN.md](voice/VOICE_PHASE_3_4_PLAN.md) | Plan técnico vivo de las Fases 3 y 4 (cliente callable, hidratador/semáforo 1-tap, grabador multiplataforma y UX en producción con feature flag) | 📋 Planificación |
 
 ---
 
