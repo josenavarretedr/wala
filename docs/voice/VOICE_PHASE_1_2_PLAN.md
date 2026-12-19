@@ -1,8 +1,8 @@
 # 🎙️ Plan Técnico de Implementación — Fases 1 y 2: Motor de Transacciones por Voz (Gemini API + Structured Outputs)
 
 **Última actualización:** 2026-12-19  
-**Versión:** 1.0.0  
-**Estado:** 📋 Plan inicial (Etapa 0 — pendiente de aprobación)  
+**Versión:** 1.1.0  
+**Estado:** 🚧 En progreso — Etapa 1A completada  
 **Rama base de trabajo:** `feat/voice-phase1-2-gemini`  
 **Referencias clave:**
 - [TRANSACTION_FLOW_BLUEPRINT.md](../transactions/TRANSACTION_FLOW_BLUEPRINT.md) — Fuente única de verdad del flujo de transacciones WALA.
@@ -21,7 +21,7 @@ Este documento define la arquitectura, el contrato JSON Schema, el presupuesto d
 
 ## Progreso General (Checkpoints)
 
-- [ ] **Etapa 1A** — Contrato JSON Schema, Prompt de Sistema y Constructor de Contexto Compacto (Fase 1)
+- [x] **Etapa 1A** — Contrato JSON Schema, Prompt de Sistema y Constructor de Contexto Compacto (Fase 1)
 - [ ] **Etapa 1B** — Dataset de Evaluación (25–30 casos reales) + Runner Local de Benchmark (Fase 1)
 - [ ] **Etapa 2A** — Infraestructura Gemini en `apps/functions` + Feature Flag + Cuotas Diarias (Fase 2)
 - [ ] **Etapa 2B** — Cloud Function `processVoiceTransaction` + Contexto en Servidor + Telemetría (Fase 2)
@@ -34,15 +34,19 @@ Este documento define la arquitectura, el contrato JSON Schema, el presupuesto d
 ### 1.1 Verificación Oficial del `modelId` en la Gemini Developer API
 
 > [!IMPORTANT]
-> **"Gemini Helium"** no existe como `modelId` público en la Gemini Developer API. El modelo oficial estable más rápido y económico de la familia Gemini con soporte nativo para **audio inline + Structured Outputs + `thinking_level: 'minimal'`** es **`gemini-3.5-flash-lite`** (estable, julio 2026, límite de entrada `1,048,576` tokens / salida `65,536` tokens).
+> El modelo oficial seleccionado para producción en la Gemini Developer API es **`gemini-4-hydrogen`** (estable, noviembre 2026):
+> - **Ventana de contexto:** `1,048,576` tokens unificados (entrada/salida); salida síncrona máxima `65,536` tokens (hasta `1,048,576` con *long decode*).
+> - **Modalidades:** entradas Texto, Imagen, Video, Audio y PDF; salida Texto.
+> - **Capacidades:** Structured Outputs, Thinking e **Implicit Context Caching** únicamente (no soporta *explicit caching*).
+> - **Restricción crítica de `thinking_level`:** `thinking_level: 'minimal'` **NO está soportado** en los modelos Gemini 4. `gemini-4-hydrogen` soporta únicamente `low`, `medium`, `high` *(default del modelo)* y `xhigh`. Por ello, el default de producción para extracción de voz WALA se reemplaza por **`thinking_level: 'low'`** (`process.env.GEMINI_VOICE_THINKING_LEVEL || 'low'`).
 >
 > Nunca usar modelos legacy/deprecados (`gemini-2.5-*`, `gemini-2.0-*`, `gemini-1.5-*`).
 
 | Modelo (`modelId`) | Contexto In/Out | Thinking default / niveles | Input (USD / 1M tokens) | Output (USD / 1M tokens) | Rol en WALA |
 |---|---|---|---|---|---|
-| **`gemini-3.5-flash-lite`** | 1M / 65K | `minimal` (`minimal, low, medium, high`) | `$0.30` (texto y audio) | `$2.50` | **Default producción** (mejor costo de audio + baja latencia) |
-| `gemini-3.1-flash-lite` | 1M / 65K | `minimal` (`minimal, low, medium, high`) | `$0.25` texto / `$0.50` audio | `$1.50` | Alternativa para benchmark en Etapa 1B |
-| `gemini-4-hydrogen` | 1M / 65K | `high` (`low, medium, high, xhigh`) | `$1.50` | `$7.50` | Referencia de alta precisión en benchmark Etapa 1B |
+| **`gemini-4-hydrogen`** | 1M unificado / 65K sínc. (1M long decode) | `high` (`low, medium, high, xhigh`) — prod: **`low`** | `$1.50` (texto y audio; `$0.075` implicit cache) | `$7.50` *(incl. thinking tokens)* | **Default producción** (máxima precisión multimodal con `thinking_level: 'low'`) |
+| `gemini-3.5-flash-lite` | 1M / 65K | `minimal` (`minimal, low, medium, high`) | `$0.30` (texto y audio) | `$2.50` | Baseline opcional de costo/latencia en benchmark Etapa 1B |
+| `gemini-3.1-flash-lite` | 1M / 65K | `minimal` (`minimal, low, medium, high`) | `$0.25` texto / `$0.50` audio | `$1.50` | Baseline opcional de costo/latencia en benchmark Etapa 1B |
 
 ### 1.2 Configuración del SDK `@google/genai` y Privacidad
 
@@ -52,10 +56,30 @@ Este documento define la arquitectura, el contrato JSON Schema, el presupuesto d
   - `system_instruction`: prompt de sistema de la Etapa 1A.
   - `input`: bloque de texto (`{ type: 'text', text }`) con el contexto compacto + transcripción escrita (si modalidad `text`) o audio inline (`{ type: 'audio', data: audioBase64, mime_type }`) (si modalidad `audio`).
   - `response_format`: `{ type: 'text', mime_type: 'application/json', schema: VOICE_RESPONSE_JSON_SCHEMA }`.
-  - `generation_config`: `{ thinking_level: process.env.GEMINI_VOICE_THINKING_LEVEL || 'minimal', temperature: 0.1 }`.
+  - `generation_config`: `{ thinking_level: process.env.GEMINI_VOICE_THINKING_LEVEL || 'low', temperature: 0.1 }`.
+
+```js
+const interaction = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  store: false,
+  system_instruction: VOICE_SYSTEM_PROMPT,
+  input,
+  response_format: {
+    type: 'text',
+    mime_type: 'application/json',
+    schema: VOICE_RESPONSE_JSON_SCHEMA,
+  },
+  generation_config: {
+    thinking_level: process.env.GEMINI_VOICE_THINKING_LEVEL || 'low',
+    temperature: 0.1,
+  },
+});
+```
+
 - **Configuración en `apps/functions/src/Helpers/aiConfig.js`:**
-  - `defaultModel: 'gemini-3.5-flash-lite'` con override vía `process.env.GEMINI_VOICE_MODEL`.
-  - `thinkingLevel: process.env.GEMINI_VOICE_THINKING_LEVEL || 'minimal'`.
+  - `defaultModel: 'gemini-4-hydrogen'` con override vía `process.env.GEMINI_VOICE_MODEL`.
+  - `thinkingLevel: process.env.GEMINI_VOICE_THINKING_LEVEL || 'low'`.
+  - `store: false`.
   - `temperature: 0.1`.
   - Secreto: `GEMINI_API_KEY` declarado con `defineSecret('GEMINI_API_KEY')` en la Cloud Function v2 (`secrets: [GEMINI_API_KEY]`), siguiendo el patrón existente en `apps/functions/src/Inventory/classifyProductCallable.js`, con fallback a `process.env.GEMINI_API_KEY` en emulador local y scripts de benchmark.
 
@@ -125,7 +149,7 @@ sequenceDiagram
   participant QG as "voiceQuotaGuard"
   participant FS as "Firestore (settings, catalogs, voiceUsage)"
   participant CB as "buildVoiceBusinessContext"
-  participant GM as "Gemini API (gemini-3.5-flash-lite)"
+  participant GM as "Gemini API (gemini-4-hydrogen)"
   participant VAL as "validateVoiceResponse"
   participant TEL as "voiceTelemetry"
 
@@ -142,7 +166,7 @@ sequenceDiagram
   CF->>CB: "Proyecta catalogo compacto y aplica recorte <= 3500 tokens"
   CB-->>CF: "{ contextText, stats }"
 
-  CF->>GM: "interactions.create(store: false, system_instruction, input audio|text, response_format JSON Schema, thinking_level: minimal)"
+  CF->>GM: "interactions.create(store: false, system_instruction, input audio|text, response_format JSON Schema, thinking_level: low)"
   alt "Error de red / 5xx / timeout en Gemini"
     CF->>FS: "Rollback compensatorio voiceUsage.count (-1)"
     CF->>TEL: "Log error estructurado (sin audio)"
@@ -165,10 +189,11 @@ sequenceDiagram
 
 ## 3. Diseño Exacto del JSON Schema de Salida (`VOICE_RESPONSE_JSON_SCHEMA`)
 
-### 3.1 Estrategia de Diseño para Máxima Fiabilidad en Flash-Lite
+### 3.1 Estrategia de Diseño para Máxima Fiabilidad en Gemini Structured Outputs
 
-- Se evita `oneOf` / `anyOf` profundamente anidados en `operations[]` porque degradan la tasa de adherencia en modelos rápidos.
-- En su lugar, cada elemento de `operations[]` es un objeto discriminado por `type` (`"income" | "expense" | "transfer"`) con **sub-objetos tipados nullables** (`income`, `expense`, `transfer`), donde solo se puebla el sub-objeto correspondiente al `type` y los otros dos van en `null`.
+- El esquema canónico exportado por `voiceSchema.js` está completamente **inlined** (sin `$defs`, sin `$ref` y sin `anyOf`), ajustándose estrictamente al subconjunto de JSON Schema documentado para *Structured Outputs* de la Gemini Interactions API.
+- Los objetos nullables usan `"type": ["object", "null"]` y los escalares nullables usan `"type": ["string" | "number" | "boolean", "null"]`, con `additionalProperties: false` en todos los objetos.
+- Cada elemento de `operations[]` es un objeto discriminado por `type` (`"income" | "expense" | "transfer"`) con **sub-objetos tipados nullables** (`income`, `expense`, `transfer`), donde solo se puebla el sub-objeto correspondiente al `type` y los otros dos van en `null`.
 - Todos los campos calculables por Fase 0 quedan **explícitamente excluidos** del schema (`amount` en `income`, `packagingItems`, `packagingCost`, `platformCommissionPct/Amount`, `detraction*`, `bucket`, `splits`, `statementLine`, `baseQuantity`, `totalPaid`, `balance`).
 
 ### 3.2 Estructura Raíz y Campos
@@ -250,246 +275,248 @@ sequenceDiagram
           "notes": { "type": ["string", "null"] },
           "ambiguities": {
             "type": "array",
-            "items": { "$ref": "#/$defs/ambiguity" }
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["field", "code", "message", "suggestedOptions"],
+              "properties": {
+                "field": { "type": "string" },
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "MISSING_PRICE",
+                    "MISSING_AMOUNT",
+                    "MISSING_PAYMENT_METHOD",
+                    "MISSING_CLIENT_FOR_DELIVERY",
+                    "MISSING_CLIENT_FOR_CREDIT",
+                    "MISSING_DELIVERY_ADDRESS",
+                    "MISSING_SUPPLIER",
+                    "AMBIGUOUS_PRODUCT_MATCH",
+                    "AMBIGUOUS_CLIENT_MATCH",
+                    "AMBIGUOUS_SUPPLIER_MATCH",
+                    "AMBIGUOUS_VARIANT",
+                    "AMBIGUOUS_TRANSFER_DIRECTION",
+                    "MISSING_LABOR_ROLE",
+                    "MISSING_OVERHEAD_USAGE",
+                    "LOW_CONFIDENCE_TRANSCRIPT"
+                  ]
+                },
+                "message": { "type": "string" },
+                "suggestedOptions": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                }
+              }
+            }
           },
           "income": {
-            "anyOf": [
-              { "type": "null" },
-              {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "items",
-                  "salesChannel",
-                  "deliveryPlatform",
-                  "deliveryCost",
-                  "isDeliveryFree",
-                  "deliveryAddress",
-                  "payment",
-                  "client"
-                ],
-                "properties": {
-                  "items": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "additionalProperties": false,
-                      "required": [
-                        "rawName",
-                        "matchedProductId",
-                        "matchedProductName",
-                        "matchConfidence",
-                        "isNewProduct",
-                        "productType",
-                        "quantity",
-                        "unit",
-                        "presentationId",
-                        "presentationName",
-                        "variantId",
-                        "variantLabel",
-                        "unitPrice",
-                        "soldByAmount",
-                        "discountType",
-                        "discountValue",
-                        "negotiatedUnitPrice"
-                      ],
-                      "properties": {
-                        "rawName": { "type": "string" },
-                        "matchedProductId": { "type": ["string", "null"] },
-                        "matchedProductName": { "type": ["string", "null"] },
-                        "matchConfidence": { "type": "number", "minimum": 0, "maximum": 1 },
-                        "isNewProduct": { "type": "boolean" },
-                        "productType": {
-                          "type": ["string", "null"],
-                          "enum": ["MERCH", "PRODUCT", "SERVICE", null]
-                        },
-                        "quantity": { "type": ["number", "null"], "minimum": 0 },
-                        "unit": { "type": ["string", "null"] },
-                        "presentationId": { "type": ["string", "null"] },
-                        "presentationName": { "type": ["string", "null"] },
-                        "variantId": { "type": ["string", "null"] },
-                        "variantLabel": { "type": ["string", "null"] },
-                        "unitPrice": { "type": ["number", "null"], "minimum": 0 },
-                        "soldByAmount": { "type": ["number", "null"], "minimum": 0 },
-                        "discountType": {
-                          "type": ["string", "null"],
-                          "enum": ["percent", "amount", null]
-                        },
-                        "discountValue": { "type": ["number", "null"], "minimum": 0 },
-                        "negotiatedUnitPrice": { "type": ["number", "null"], "minimum": 0 }
-                      }
-                    }
-                  },
-                  "salesChannel": {
-                    "type": "string",
-                    "enum": ["LOCAL", "TAKEAWAY", "DELIVERY"]
-                  },
-                  "deliveryPlatform": { "type": ["string", "null"] },
-                  "deliveryCost": { "type": ["number", "null"], "minimum": 0 },
-                  "isDeliveryFree": { "type": ["boolean", "null"] },
-                  "deliveryAddress": { "type": ["string", "null"] },
-                  "payment": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": ["method", "paymentType", "partialAmount", "promisedPaymentDate"],
-                    "properties": {
-                      "method": {
-                        "type": ["string", "null"],
-                        "enum": ["cash", "bank", "yape", "plin", null]
-                      },
-                      "paymentType": {
-                        "type": "string",
-                        "enum": ["complete", "partial", "credit"]
-                      },
-                      "partialAmount": { "type": ["number", "null"], "minimum": 0 },
-                      "promisedPaymentDate": { "type": ["string", "null"] }
-                    }
-                  },
-                  "client": {
-                    "type": ["object", "null"],
-                    "additionalProperties": false,
-                    "required": ["rawName", "matchedClientId", "matchedClientName", "matchConfidence"],
-                    "properties": {
-                      "rawName": { "type": ["string", "null"] },
-                      "matchedClientId": { "type": ["string", "null"] },
-                      "matchedClientName": { "type": ["string", "null"] },
-                      "matchConfidence": { "type": "number", "minimum": 0, "maximum": 1 }
-                    }
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": [
+              "items",
+              "salesChannel",
+              "deliveryPlatform",
+              "deliveryCost",
+              "isDeliveryFree",
+              "deliveryAddress",
+              "payment",
+              "client"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "rawName",
+                    "matchedProductId",
+                    "matchedProductName",
+                    "matchConfidence",
+                    "isNewProduct",
+                    "productType",
+                    "quantity",
+                    "unit",
+                    "presentationId",
+                    "presentationName",
+                    "variantId",
+                    "variantLabel",
+                    "unitPrice",
+                    "soldByAmount",
+                    "discountType",
+                    "discountValue",
+                    "negotiatedUnitPrice"
+                  ],
+                  "properties": {
+                    "rawName": { "type": "string" },
+                    "matchedProductId": { "type": ["string", "null"] },
+                    "matchedProductName": { "type": ["string", "null"] },
+                    "matchConfidence": { "type": "number", "minimum": 0, "maximum": 1 },
+                    "isNewProduct": { "type": "boolean" },
+                    "productType": {
+                      "type": ["string", "null"],
+                      "enum": ["MERCH", "PRODUCT", "SERVICE", null]
+                    },
+                    "quantity": { "type": ["number", "null"], "minimum": 0 },
+                    "unit": { "type": ["string", "null"] },
+                    "presentationId": { "type": ["string", "null"] },
+                    "presentationName": { "type": ["string", "null"] },
+                    "variantId": { "type": ["string", "null"] },
+                    "variantLabel": { "type": ["string", "null"] },
+                    "unitPrice": { "type": ["number", "null"], "minimum": 0 },
+                    "soldByAmount": { "type": ["number", "null"], "minimum": 0 },
+                    "discountType": {
+                      "type": ["string", "null"],
+                      "enum": ["percent", "amount", null]
+                    },
+                    "discountValue": { "type": ["number", "null"], "minimum": 0 },
+                    "negotiatedUnitPrice": { "type": ["number", "null"], "minimum": 0 }
                   }
                 }
+              },
+              "salesChannel": {
+                "type": "string",
+                "enum": ["LOCAL", "TAKEAWAY", "DELIVERY"]
+              },
+              "deliveryPlatform": { "type": ["string", "null"] },
+              "deliveryCost": { "type": ["number", "null"], "minimum": 0 },
+              "isDeliveryFree": { "type": ["boolean", "null"] },
+              "deliveryAddress": { "type": ["string", "null"] },
+              "payment": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["method", "paymentType", "partialAmount", "promisedPaymentDate"],
+                "properties": {
+                  "method": {
+                    "type": ["string", "null"],
+                    "enum": ["cash", "bank", "yape", "plin", null]
+                  },
+                  "paymentType": {
+                    "type": "string",
+                    "enum": ["complete", "partial", "credit"]
+                  },
+                  "partialAmount": { "type": ["number", "null"], "minimum": 0 },
+                  "promisedPaymentDate": { "type": ["string", "null"] }
+                }
+              },
+              "client": {
+                "type": ["object", "null"],
+                "additionalProperties": false,
+                "required": ["rawName", "matchedClientId", "matchedClientName", "matchConfidence"],
+                "properties": {
+                  "rawName": { "type": ["string", "null"] },
+                  "matchedClientId": { "type": ["string", "null"] },
+                  "matchedClientName": { "type": ["string", "null"] },
+                  "matchConfidence": { "type": "number", "minimum": 0, "maximum": 1 }
+                }
               }
-            ]
+            }
           },
           "expense": {
-            "anyOf": [
-              { "type": "null" },
-              {
-                "type": "object",
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": [
+              "category",
+              "description",
+              "amount",
+              "matchedExpenseId",
+              "matchedExpenseName",
+              "matchConfidence",
+              "laborDetails",
+              "overheadDetails",
+              "ownerDrawDetails",
+              "payment",
+              "supplier"
+            ],
+            "properties": {
+              "category": {
+                "type": "string",
+                "enum": ["overhead", "labor", "owner_draw"]
+              },
+              "description": { "type": "string" },
+              "amount": { "type": ["number", "null"], "minimum": 0 },
+              "matchedExpenseId": { "type": ["string", "null"] },
+              "matchedExpenseName": { "type": ["string", "null"] },
+              "matchConfidence": { "type": "number", "minimum": 0, "maximum": 1 },
+              "laborDetails": {
+                "type": ["object", "null"],
                 "additionalProperties": false,
-                "required": [
-                  "category",
-                  "description",
-                  "amount",
-                  "matchedExpenseId",
-                  "matchedExpenseName",
-                  "matchConfidence",
-                  "laborDetails",
-                  "overheadDetails",
-                  "ownerDrawDetails",
-                  "payment",
-                  "supplier"
-                ],
+                "required": ["recipient", "familyMemberName", "paylabor"],
                 "properties": {
-                  "category": {
-                    "type": "string",
-                    "enum": ["overhead", "labor", "owner_draw"]
+                  "recipient": {
+                    "type": ["string", "null"],
+                    "enum": ["owner_salary", "family_salary", "other", null]
                   },
-                  "description": { "type": "string" },
-                  "amount": { "type": ["number", "null"], "minimum": 0 },
-                  "matchedExpenseId": { "type": ["string", "null"] },
-                  "matchedExpenseName": { "type": ["string", "null"] },
-                  "matchConfidence": { "type": "number", "minimum": 0, "maximum": 1 },
-                  "laborDetails": {
-                    "anyOf": [
-                      { "type": "null" },
-                      {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "required": ["recipient", "familyMemberName", "paylabor"],
-                        "properties": {
-                          "recipient": {
-                            "type": ["string", "null"],
-                            "enum": ["owner_salary", "family_salary", "other", null]
-                          },
-                          "familyMemberName": { "type": ["string", "null"] },
-                          "paylabor": {
-                            "type": ["string", "null"],
-                            "enum": ["DIRECT_SERVICE", "PRODUCTION_SUPPORT", "ADMIN_SUPPORT", null]
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  "overheadDetails": {
-                    "anyOf": [
-                      { "type": "null" },
-                      {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "required": ["overheadUsage"],
-                        "properties": {
-                          "overheadUsage": {
-                            "type": ["string", "null"],
-                            "enum": ["PRODUCE", "ADMIN", "MIXED", null]
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  "ownerDrawDetails": {
-                    "anyOf": [
-                      { "type": "null" },
-                      {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "required": ["withdrawalReason"],
-                        "properties": {
-                          "withdrawalReason": { "type": ["string", "null"] }
-                        }
-                      }
-                    ]
-                  },
-                  "payment": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": ["method", "paymentType", "partialAmount"],
-                    "properties": {
-                      "method": {
-                        "type": ["string", "null"],
-                        "enum": ["cash", "bank", null]
-                      },
-                      "paymentType": {
-                        "type": "string",
-                        "enum": ["complete", "partial", "credit"]
-                      },
-                      "partialAmount": { "type": ["number", "null"], "minimum": 0 }
-                    }
-                  },
-                  "supplier": {
-                    "type": ["object", "null"],
-                    "additionalProperties": false,
-                    "required": ["rawName", "matchedSupplierId", "matchedSupplierName", "matchConfidence"],
-                    "properties": {
-                      "rawName": { "type": ["string", "null"] },
-                      "matchedSupplierId": { "type": ["string", "null"] },
-                      "matchedSupplierName": { "type": ["string", "null"] },
-                      "matchConfidence": { "type": "number", "minimum": 0, "maximum": 1 }
-                    }
+                  "familyMemberName": { "type": ["string", "null"] },
+                  "paylabor": {
+                    "type": ["string", "null"],
+                    "enum": ["DIRECT_SERVICE", "PRODUCTION_SUPPORT", "ADMIN_SUPPORT", null]
                   }
                 }
-              }
-            ]
-          },
-          "transfer": {
-            "anyOf": [
-              { "type": "null" },
-              {
+              },
+              "overheadDetails": {
+                "type": ["object", "null"],
+                "additionalProperties": false,
+                "required": ["overheadUsage"],
+                "properties": {
+                  "overheadUsage": {
+                    "type": ["string", "null"],
+                    "enum": ["PRODUCE", "ADMIN", "MIXED", null]
+                  }
+                }
+              },
+              "ownerDrawDetails": {
+                "type": ["object", "null"],
+                "additionalProperties": false,
+                "required": ["withdrawalReason"],
+                "properties": {
+                  "withdrawalReason": { "type": ["string", "null"] }
+                }
+              },
+              "payment": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["fromAccount", "toAccount", "amount"],
+                "required": ["method", "paymentType", "partialAmount"],
                 "properties": {
-                  "fromAccount": {
+                  "method": {
                     "type": ["string", "null"],
                     "enum": ["cash", "bank", null]
                   },
-                  "toAccount": {
-                    "type": ["string", "null"],
-                    "enum": ["cash", "bank", null]
+                  "paymentType": {
+                    "type": "string",
+                    "enum": ["complete", "partial", "credit"]
                   },
-                  "amount": { "type": ["number", "null"], "minimum": 0 }
+                  "partialAmount": { "type": ["number", "null"], "minimum": 0 }
+                }
+              },
+              "supplier": {
+                "type": ["object", "null"],
+                "additionalProperties": false,
+                "required": ["rawName", "matchedSupplierId", "matchedSupplierName", "matchConfidence"],
+                "properties": {
+                  "rawName": { "type": ["string", "null"] },
+                  "matchedSupplierId": { "type": ["string", "null"] },
+                  "matchedSupplierName": { "type": ["string", "null"] },
+                  "matchConfidence": { "type": "number", "minimum": 0, "maximum": 1 }
                 }
               }
-            ]
+            }
+          },
+          "transfer": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["fromAccount", "toAccount", "amount"],
+            "properties": {
+              "fromAccount": {
+                "type": ["string", "null"],
+                "enum": ["cash", "bank", null]
+              },
+              "toAccount": {
+                "type": ["string", "null"],
+                "enum": ["cash", "bank", null]
+              },
+              "amount": { "type": ["number", "null"], "minimum": 0 }
+            }
           }
         }
       }
@@ -538,40 +565,37 @@ sequenceDiagram
     },
     "globalAmbiguities": {
       "type": "array",
-      "items": { "$ref": "#/$defs/ambiguity" }
-    }
-  },
-  "$defs": {
-    "ambiguity": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["field", "code", "message", "suggestedOptions"],
-      "properties": {
-        "field": { "type": "string" },
-        "code": {
-          "type": "string",
-          "enum": [
-            "MISSING_PRICE",
-            "MISSING_AMOUNT",
-            "MISSING_PAYMENT_METHOD",
-            "MISSING_CLIENT_FOR_DELIVERY",
-            "MISSING_CLIENT_FOR_CREDIT",
-            "MISSING_DELIVERY_ADDRESS",
-            "MISSING_SUPPLIER",
-            "AMBIGUOUS_PRODUCT_MATCH",
-            "AMBIGUOUS_CLIENT_MATCH",
-            "AMBIGUOUS_SUPPLIER_MATCH",
-            "AMBIGUOUS_VARIANT",
-            "AMBIGUOUS_TRANSFER_DIRECTION",
-            "MISSING_LABOR_ROLE",
-            "MISSING_OVERHEAD_USAGE",
-            "LOW_CONFIDENCE_TRANSCRIPT"
-          ]
-        },
-        "message": { "type": "string" },
-        "suggestedOptions": {
-          "type": "array",
-          "items": { "type": "string" }
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["field", "code", "message", "suggestedOptions"],
+        "properties": {
+          "field": { "type": "string" },
+          "code": {
+            "type": "string",
+            "enum": [
+              "MISSING_PRICE",
+              "MISSING_AMOUNT",
+              "MISSING_PAYMENT_METHOD",
+              "MISSING_CLIENT_FOR_DELIVERY",
+              "MISSING_CLIENT_FOR_CREDIT",
+              "MISSING_DELIVERY_ADDRESS",
+              "MISSING_SUPPLIER",
+              "AMBIGUOUS_PRODUCT_MATCH",
+              "AMBIGUOUS_CLIENT_MATCH",
+              "AMBIGUOUS_SUPPLIER_MATCH",
+              "AMBIGUOUS_VARIANT",
+              "AMBIGUOUS_TRANSFER_DIRECTION",
+              "MISSING_LABOR_ROLE",
+              "MISSING_OVERHEAD_USAGE",
+              "LOW_CONFIDENCE_TRANSCRIPT"
+            ]
+          },
+          "message": { "type": "string" },
+          "suggestedOptions": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
         }
       }
     }
@@ -580,7 +604,7 @@ sequenceDiagram
 ```
 
 > [!NOTE]
-> En la Etapa 1A se verificará que `@google/genai` acepte `$defs` / `$ref` y `anyOf` con `gemini-3.5-flash-lite`; si el validador del API prefiere esquema *inlined* sin `$ref` o `nullable: true`, el helper `voiceSchema.js` exportará la forma canónica *inlined* manteniendo exactamente los mismos campos y enums.
+> `apps/functions/src/AI/voice/voiceSchema.js` exporta directamente esta forma canónica **inlined** (sin `$defs`, sin `$ref`, sin `anyOf` y usando `"type": ["object", "null"]` para objetos nullables), compatible con el subconjunto de JSON Schema de *Structured Outputs* de `gemini-4-hydrogen` en la Interactions API (`@google/genai >= 3.8.0`).
 
 ### 3.5 Mapeo Directo hacia la Hidratación de Fase 0 (`hydrateTransactionPayload`)
 
@@ -680,16 +704,25 @@ Claves cortas documentadas en el *System Prompt* para minimizar tokens sin perde
   5. Marcar `stats.truncated = true` y registrar `truncatedSteps[]` en telemetría.
 - **Retorno de `buildVoiceBusinessContext`:** `{ contextText, contextObject, stats }`.
 
-### 4.4 Presupuesto Total de Tokens y Costo Estimado (`gemini-3.5-flash-lite`)
+### 4.4 Presupuesto Total de Tokens y Costo Estimado (`gemini-4-hydrogen`, `thinking_level: 'low'`)
+
+Tarifas oficiales **Paid Tier Standard** (sin descuento de caché, USD por 1M tokens): Input **`$1.50`** (texto y audio; `$0.075` con *implicit context caching*), Output **`$7.50`** *(incluyendo thinking tokens)*.
 
 | Componente | Escenario típico (audio 10 s) | Escenario máximo (audio 60 s) |
 |---|---|---|
 | System Prompt | ~1,200 tokens | ~1,200 tokens |
 | Contexto compacto negocio | ~1,200 tokens | ≤3,500 tokens |
 | Audio inline (`~32 tok/s`) | ~320 tokens | ~1,920 tokens |
-| **Total input** | **~2,720 tokens** | **~6,620 tokens** |
+| **Total input** | **~2,720 tokens** (`$0.00408`) | **~6,620 tokens** (`$0.00993`) |
+| Thinking tokens (`thinking_level: 'low'`) | ~200 tokens | ~450 tokens |
 | Output estructurado JSON | ~280 tokens | ~600 tokens |
-| **Costo estimado USD** | **~$0.0015** | **~$0.0035** |
+| **Total output facturable** *(thinking + JSON)* | **~480 tokens** (`$0.00360`) | **~1,050 tokens** (`$0.00788`) |
+| **Costo estimado USD / llamada** | **~$0.0077** (`$0.00768`) | **~$0.0178** (`$0.017805`) |
+
+- **Impacto de cuota diaria (`40` llamadas/día por negocio):**
+  - **Escenario típico:** `40 × $0.00768` = **`~$0.31 / día`** (~**`$9.22 / mes`** asumiendo 30 días al 100% del tope por negocio).
+  - **Escenario máximo (60 s + contexto lleno):** `40 × $0.017805` = **`~$0.71 / día`**.
+- **Nota de optimización (*implicit context caching*):** `gemini-4-hydrogen` aplica *implicit caching* automáticamente sobre prefijos repetidos como `system_instruction` a **`$0.075 / 1M` tokens** (no soporta *explicit caching*), reduciendo aún más el costo efectivo por llamada en producción.
 
 ---
 
@@ -699,16 +732,16 @@ Claves cortas documentadas en el *System Prompt* para minimizar tokens sin perde
 
 **Objetivo:** Establecer los 3 artefactos fundacionales puros en `apps/functions/src/AI/voice/` con validación local y pruebas unitarias.
 
-- [ ] Crear `apps/functions/src/AI/voice/voiceSchema.js`:
-  - Exportar `VOICE_SCHEMA_VERSION`, `VOICE_RESPONSE_JSON_SCHEMA` (compatible con `response_format.schema` de `@google/genai`), enums reutilizables (`AMBIGUITY_CODES`, `UNSUPPORTED_REASONS`, `ALLOWED_INCOME_METHODS`, `ALLOWED_EXPENSE_METHODS`) y validador puro `validateVoiceResponse(payload)`.
-- [ ] Crear `apps/functions/src/AI/voice/voiceSystemPrompt.js`:
-  - Redactar `VOICE_SYSTEM_PROMPT` y helper `buildVoiceUserPrompt({ modality, contextText, userText })` optimizado para español peruano y jerga MYPE (*Yape, Plin, efectivo, transferencia, fiado, a cuenta, para llevar, delivery, envío gratis, retiro, sueldo, pasajes, luz, agua, internet, medio kilo, cuarto, docena, lata, botella, bolsa*, etc.).
+- [x] Crear `apps/functions/src/AI/voice/voiceSchema.js`:
+  - Exportar `VOICE_SCHEMA_VERSION`, `VOICE_RESPONSE_JSON_SCHEMA` (forma canónica *inlined* compatible con `response_format.schema` de `@google/genai`, sin `$defs`/`$ref`/`anyOf`), enums reutilizables (`AMBIGUITY_CODES`, `UNSUPPORTED_REASONS`, `ALLOWED_INCOME_METHODS`, `ALLOWED_EXPENSE_METHODS`) y validador puro `validateVoiceResponse(payload)`.
+- [x] Crear `apps/functions/src/AI/voice/voiceSystemPrompt.js`:
+  - Redactar `VOICE_SYSTEM_PROMPT` y helpers `buildVoiceUserPrompt({ modality, contextText, userText })` y `buildVoiceInteractionParams(...)` (con `VOICE_MODEL_DEFAULTS` apuntando a `gemini-4-hydrogen` / `thinkingLevel: 'low'` y `VOICE_PRICING_USD_PER_1M`) optimizado para español peruano y jerga MYPE (*Yape, Plin, efectivo, transferencia, fiado, a cuenta, para llevar, delivery, envío gratis, retiro, sueldo, pasajes, luz, agua, internet, medio kilo, cuarto, docena, lata, botella, bolsa*, etc.).
   - Reglas explícitas: no calcular totales finales/comisiones/envases/CPP/SPOT/`statementLine`; segmentar multisolicitudes; mapear compras de `materials`/insumos/empaques a `unsupportedOperations` con `reason: 'materials_purchase_manual_only'`; no inventar IDs fuera del catálogo; reportar `ambiguities[]` en lugar de adivinar.
-- [ ] Crear `apps/functions/src/AI/voice/voiceContextBuilder.js`:
+- [x] Crear `apps/functions/src/AI/voice/voiceContextBuilder.js`:
   - Implementar `buildVoiceBusinessContext({ business, config, businessProfile, products, clients, suppliers, expenses, options })` con priorización determinista, degradación progresiva y `stats`.
-- [ ] Crear `apps/functions/src/AI/voice/voiceContract.test.js`:
+- [x] Crear `apps/functions/src/AI/voice/voiceContract.test.js`:
   - Pruebas unitarias cubriendo: validez estructural del schema, aceptación/rechazo de `validateVoiceResponse`, casos `materials` como `unsupported_in_v1`, `buildVoiceBusinessContext` con negocio vacío, negocio normal y negocio con 350 productos (verificando recorte determinista y tope de caracteres).
-- [ ] Actualizar `apps/functions/package.json`:
+- [x] Actualizar `apps/functions/package.json`:
   - Ampliar script `"test"` a `node --test src/Transaction/saleDeletion/planner.test.js src/AI/voice/*.test.js`.
 
 **Criterios de aceptación:**
@@ -721,7 +754,7 @@ Claves cortas documentadas en el *System Prompt* para minimizar tokens sin perde
 
 ### Etapa 1B — Dataset de Evaluación (25–30 casos reales) + Runner Local de Benchmark (Fase 1)
 
-**Objetivo:** Validar la calidad de extracción, latencia y costo real de `gemini-3.5-flash-lite` (y comparables) antes de construir la Cloud Function.
+**Objetivo:** Validar la calidad de extracción, latencia y costo real de `gemini-4-hydrogen` (`thinking_level: 'low'`), comparándolo opcionalmente contra los *baselines* de costo/latencia `gemini-3.5-flash-lite` y `gemini-3.1-flash-lite` antes de construir la Cloud Function.
 
 - [ ] Crear `apps/functions/test/voice/voiceEvalDataset.json` con **28 casos reales** de negocios peruanos (incluyendo un catálogo *fixture* compartido):
   - **Ventas simples `LOCAL` (4 casos):** efectivo, Yape, Plin, múltiples ítems.
@@ -756,7 +789,7 @@ Claves cortas documentadas en el *System Prompt* para minimizar tokens sin perde
 
 - [ ] Instalar `@google/genai` en `apps/functions/package.json` (`npm install @google/genai --prefix apps/functions`).
 - [ ] Extender `apps/functions/src/Helpers/aiConfig.js`:
-  - Agregar bloque `gemini` con `defaultModel: 'gemini-3.5-flash-lite'`, `model: process.env.GEMINI_VOICE_MODEL || 'gemini-3.5-flash-lite'`, `apiKey: process.env.GEMINI_API_KEY`, `thinkingLevel: process.env.GEMINI_VOICE_THINKING_LEVEL || 'minimal'`, `temperature: 0.1`, `pricingPer1MTokens` por modelo (para telemetría de costo).
+  - Agregar bloque `gemini` con `defaultModel: 'gemini-4-hydrogen'`, `model: process.env.GEMINI_VOICE_MODEL || 'gemini-4-hydrogen'`, `apiKey: process.env.GEMINI_API_KEY`, `thinkingLevel: process.env.GEMINI_VOICE_THINKING_LEVEL || 'low'`, `store: false`, `temperature: 0.1`, `pricingPer1MTokens` por modelo (`gemini-4-hydrogen`: `$1.50` input / `$0.075` implicit cache / `$7.50` output incl. thinking; baselines `gemini-3.5-flash-lite` y `gemini-3.1-flash-lite`) para telemetría de costo.
   - Agregar constantes `VOICE_LIMITS` (`maxAudioBytes: 2 * 1024 * 1024`, `maxAudioDurationSec: 60`, `maxTextLength: 2000`, `defaultDailyLimit: 40`, `acceptedMimeTypes`, `mimeNormalizationMap: { 'audio/mp4': 'audio/m4a' }`).
 - [ ] Crear `apps/functions/src/AI/voice/geminiVoiceClient.js`:
   - Normalización/validación de entrada (`validateAndNormalizeVoiceInput`).
@@ -837,3 +870,9 @@ Claves cortas documentadas en el *System Prompt* para minimizar tokens sin perde
 - Creación del plan técnico inicial (Etapa 0) para las Fases 1 y 2 del Motor de Transacciones por Voz.
 - Verificado `modelId` oficial `gemini-3.5-flash-lite` con `store: false`, `thinking_level: 'minimal'` y soporte nativo de audio inline + Structured Outputs.
 - Definido JSON Schema discriminado `v1.0`, presupuesto de contexto compacto (`<= 3,500` tokens), normalización `audio/mp4 -> audio/m4a`, gating/cuota atómica diaria en `America/Lima` y desglose de etapas `1A`–`2C`.
+
+### [2026-12-19 - Versión 1.1.0]
+- **Etapa 1A completada:** creados `voiceSchema.js`, `voiceSystemPrompt.js`, `voiceContextBuilder.js` y `voiceContract.test.js`, y ampliado script `"test"` en `apps/functions/package.json`.
+- **Migración oficial a `gemini-4-hydrogen` (`thinking_level: 'low'`):** actualizado default de producción (estable noviembre 2026, `1,048,576` contexto unificado, `$1.50` input / `$0.075` *implicit cache* / `$7.50` output incl. *thinking tokens*). Documentado que `thinking_level: 'minimal'` no está soportado en modelos Gemini 4 (`low | medium | high | xhigh`), y conservados `gemini-3.5-flash-lite` y `gemini-3.1-flash-lite` como *baselines* opcionales de benchmark en Etapa 1B.
+- **JSON Schema canónico *inlined*:** eliminado `$defs` / `$ref` / `anyOf` en Sección 3.4 usando `"type": ["object", "null"]` para reflejar exactamente el contrato exportado por `voiceSchema.js` y el subconjunto de *Structured Outputs* de la Interactions API.
+- **Recálculo de presupuesto de tokens y costos (Sección 4.4):** desglosados *thinking tokens* y output JSON facturables (`~$0.0077` típico / `~$0.0178` máximo por llamada), impacto de cuota diaria de 40 llamadas (`~$0.31 / día` típico, `~$9.22 / mes` al 100% del tope; `~$0.71 / día` máximo) y nota de *implicit context caching*.
