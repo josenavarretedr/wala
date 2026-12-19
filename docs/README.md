@@ -15,6 +15,7 @@ docs/
 ├── architecture/                    ← Arquitectura y decisiones de diseño
 ├── stores/                          ← Documentación técnica de stores Pinia
 ├── transactions/                    ← Transacciones, apertura/cierre de caja
+├── voice/                           ← Motor de transacciones por voz (Gemini API)
 ├── inventory/                       ← Inventario, stock, materiales, costeo
 ├── subscriptions/                   ← Suscripciones, pagos, webhooks
 ├── juntos/                          ← Módulo Juntos (programas, asesorías)
@@ -100,6 +101,14 @@ docs/
 | [LAZY_CLOSE_INTEGRATION.md](transactions/LAZY_CLOSE_INTEGRATION.md) | Cierre automático multi-día (Cloud Function) | ✅ Activo |
 | [OPTIMIZED_AUTOMATED_CLOSURES.md](transactions/OPTIMIZED_AUTOMATED_CLOSURES.md) | Cierre diario automático programado optimizado | ✅ Activo |
 | [REALTIME_DAILYSUMMARY_LISTENER.md](transactions/REALTIME_DAILYSUMMARY_LISTENER.md) | Listener en tiempo real del resumen diario | ✅ Activo |
+
+---
+
+## 🎙️ voice/ — Motor de Transacciones por Voz
+
+| Archivo | Descripción | Estado |
+|---------|-------------|--------|
+| [VOICE_PHASE_1_2_PLAN.md](voice/VOICE_PHASE_1_2_PLAN.md) | Plan técnico vivo de las Fases 1 y 2 del Motor de Transacciones por Voz (Gemini API + Structured Outputs + Cloud Function `processVoiceTransaction`) | 📋 Planificación |
 
 ---
 
