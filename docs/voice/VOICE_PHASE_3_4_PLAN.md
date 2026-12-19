@@ -1,8 +1,8 @@
 # 🎙️ Plan Técnico de Implementación — Fases 3 y 4: Hidratador Frontend, Grabador Multiplataforma y UX de Confirmación 1-Tap (WALA)
 
 **Última actualización:** 2026-12-19  
-**Versión:** 1.0.0  
-**Estado:** 📋 Planificación — Etapa 0 completada (pendiente aprobación para iniciar Etapa 3A)  
+**Versión:** 1.0.1  
+**Estado:** 🔄 En ejecución — Etapa 3A completada (listo para iniciar Etapa 3B)  
 **Rama de trabajo:** `feat/voice-phase3-4-ui` *(partiendo de `feat/voice-phase1-2-gemini`)*  
 **Referencias clave:**
 - [TRANSACTION_FLOW_BLUEPRINT.md](../transactions/TRANSACTION_FLOW_BLUEPRINT.md) — Fuente única de verdad del flujo de transacciones WALA.
@@ -29,7 +29,7 @@ Este documento define la arquitectura frontend, la normalización de errores, la
 
 ## Progreso General (Checkpoints)
 
-- [ ] **Etapa 3A** — Cliente Callable, Normalización de Errores y Motor de Hidratación/Semáforo (Fase 3)
+- [x] **Etapa 3A** — Cliente Callable, Normalización de Errores y Motor de Hidratación/Semáforo (Fase 3)
 - [ ] **Etapa 3B** — Composable Orquestador `useVoiceTransactionHydrator` + Guardado Real y Puentes al Wizard (Fase 3)
 - [ ] **Etapa 4A** — Grabador Multiplataforma `useVoiceRecorder` + Validación en `/pruebasvoz` (Fase 4)
 - [ ] **Etapa 4B** — Componentes UI de Confirmación 1-Tap y Bandeja de Multisolicitudes (Fase 4)
@@ -70,6 +70,11 @@ Al inspeccionar el código actual de `apps/web/src/` se identificaron **5 detall
 5. **Guardia de apertura/cierre de caja en `NewRecordBtn.vue` (`L40–L80`) y región Firebase (`firebaseInit.js:56`):**
    - `functions` ya está inicializado en `southamerica-east1` con conexión automática al emulador `localhost:5001` en desarrollo.
    - `NewRecordBtn.vue` bloquea nuevos registros si no hay `opening` hoy o si ya existe `closure` hoy. El botón de voz en producción debe replicar exactamente esa guardia operativa, además del feature flag y permiso.
+6. **Seguridad `firestore.rules` sobre `voiceUsage`:**
+   - `firestore.rules` **no** define regla de lectura cliente para `businesses/{businessId}/voiceUsage/{dayKey}` (fuera de la regla temporal de desarrollo). Por seguridad y compatibilidad en producción, el cliente **nunca** debe leer `voiceUsage` directamente; `useVoiceAccess` usará exclusivamente `quotaRemaining` / `quotaLimit` devueltos por `processVoiceTransaction` (y `quotaInfo` en `resource-exhausted`) en el estado de sesión.
+7. **Recálculo asíncrono de `dailySummaries` vs refresco inmediato en `ResumenDay.vue`:**
+   - `onTransactionWrite` recalcula `businesses/{businessId}/dailySummaries/{day}` de forma asíncrona tras escribir la transacción, mientras `ResumenDay.vue` ya mantiene un listener `onSnapshot` (`startDailySummaryListener()`) sobre `dailySummary` y calcula en tiempo real desde `transactionStore.transactionsInStore.value` cuando hay movimientos hoy.
+   - **Implicancia:** tras `executeTransactionBatch()`, el refresco post-guardado debe actualizar inmediatamente `transactionStore.transactionsInStore` (`getTransactionsToday()` / inserción inmediata) y sincronizar `accountsBalanceStore.setTransactions(...)`, dejando que el listener en tiempo real reciba el `dailySummary` actualizado sin disparar una lectura prematura (`forceReloadSummary()`) que compita por milisegundos contra `onTransactionWrite`.
 
 ---
 
@@ -199,12 +204,12 @@ Cada elemento de `inlineFixes[]` describe un control ligero renderizado dentro d
 | `MISSING_PAYMENT_METHOD` / `account` / `payments` / `paymentStatus` | `paymentInput.method` | **Chips táctiles 1-tap:** en `income`: `Efectivo`, `Yape`, `Plin`, `Banco`. En `expense`: `Efectivo`, `Banco` (+ chip `Crédito / Fiado` opcional). | Actualiza `paymentInput.method` (y limpia `MISSING_PAYMENT_METHOD`). Re-calcula `payments[]` y `paymentStatus`. |
 | `MISSING_PRICE` / `items` (precio = 0) | `items[i].price` | **Input numérico compacto (`S/`)** junto al ítem afectado. | Actualiza `price` / `listPrice` del ítem, limpia `MISSING_PRICE` y recalcula `amount`, comisión y SPOT. |
 | `MISSING_AMOUNT` / `amount` | `amount` | **Input numérico compacto (`S/`)** en gasto o transferencia. | Actualiza `amount`, limpia `MISSING_AMOUNT`, recalcula `payments[]`, `splits` (si `MIXED`) y valida saldo. |
-| `AMBIGUOUS_PRODUCT_MATCH` | `items[i]` | **Selector rápido top-3 candidatos** calculados con `buildProductSearchIndex` + `searchProductsByTokens` sobre `rawName` / `suggestedOptions`, más opción *"Crear como producto nuevo"*. | Asigna `selectedProductUuid`, `oldOrNewProduct: 'old'`, `description`, `price` de catálogo y limpia `AMBIGUOUS_PRODUCT_MATCH`. |
+| `AMBIGUOUS_PRODUCT_MATCH` | `items[i]` | **Selector rápido top-3 candidatos** calculados con `buildProductSearchIndex` + `searchProductsByTokens` sobre `rawName` / `suggestedOptions`, más opción *"Crear como producto nuevo"* y acceso claro **"¿No está en catálogo? Abrir flujo completo"**. | Asigna `selectedProductUuid`, `oldOrNewProduct: 'old'`, `description`, `price` de catálogo y limpia `AMBIGUOUS_PRODUCT_MATCH`. |
 | `AMBIGUOUS_VARIANT` | `items[i].variantId` | **Chips de variantes activas** del producto (`product.variantCombos.filter(v => v.isActive !== false)`). | Asigna `variantId`, `variantLabel`, `variantSku`, `variantStock` y limpia `AMBIGUOUS_VARIANT`. |
-| `MISSING_CLIENT_FOR_DELIVERY` / `MISSING_CLIENT_FOR_CREDIT` / `AMBIGUOUS_CLIENT_MATCH` / `clientId` | `clientId`, `clientName`, `deliveryAddress` | **Buscador/chips top-3 clientes** usando `searchEntitiesByTokens(clients, query)` (excluyendo `anonymous-client` si es `DELIVERY`). Auto-rellena `deliveryAddress` si el cliente ya tiene dirección guardada. | Asigna `clientId`, `clientName`, `clientRucOrDni`, hereda `address` si estaba vacía y limpia ambigüedad de cliente. |
+| `MISSING_CLIENT_FOR_DELIVERY` / `MISSING_CLIENT_FOR_CREDIT` / `AMBIGUOUS_CLIENT_MATCH` / `clientId` | `clientId`, `clientName`, `deliveryAddress` | **Buscador/chips top-3 clientes** usando `searchEntitiesByTokens(clients, query)` (excluyendo `anonymous-client` si es `DELIVERY`). Auto-rellena `deliveryAddress` si el cliente ya tiene dirección guardada. Si no existe en catálogo, muestra acceso claro **"Crear cliente en flujo completo"**. | Asigna `clientId`, `clientName`, `clientRucOrDni`, hereda `address` si estaba vacía y limpia ambigüedad de cliente. |
 | `MISSING_DELIVERY_ADDRESS` / `deliveryAddress` | `deliveryAddress` | **Input de texto corto** (`data-preserve-case="true"`, placeholder *"Ej. Av. Larco 450, Miraflores"*). | Asigna `deliveryAddress` y limpia `MISSING_DELIVERY_ADDRESS`. |
 | `deliveryPlatform` / `platformCommissionPct` | `salesChannel`, `deliveryPlatform` | **Chips de canal** (`Local` / `Para llevar` / `Delivery`) + **chips de plataformas habilitadas** (`WhatsApp`, `Rappi`, `PedidosYa`, etc.) + costo envío/toggle gratis si WhatsApp. | Actualiza canal/plataforma, recalcula `packagingItems`, `packagingCost`, `platformCommissionAmount` y `amount`. |
-| `MISSING_SUPPLIER` / `AMBIGUOUS_SUPPLIER_MATCH` / `supplierId` | `supplierId`, `supplierName` | **Buscador/chips top-3 proveedores** usando `searchEntitiesByTokens(suppliers, query)`. | Asigna `supplierId`, `supplierName` y limpia ambigüedad de proveedor. |
+| `MISSING_SUPPLIER` / `AMBIGUOUS_SUPPLIER_MATCH` / `supplierId` | `supplierId`, `supplierName` | **Buscador/chips top-3 proveedores** usando `searchEntitiesByTokens(suppliers, query)`. Si no existe en catálogo, muestra acceso claro **"Crear proveedor en flujo completo"**. | Asigna `supplierId`, `supplierName` y limpia ambigüedad de proveedor. |
 | `MISSING_LABOR_ROLE` / `paylabor` | `paylabor` | **3 chips claros:** `Atención directa` (`DIRECT_SERVICE`), `Producción` (`PRODUCTION_SUPPORT`), `Administración` (`ADMIN_SUPPORT`). | Asigna `paylabor`, re-ejecuta `configureLaborExpense` → recalcula `bucket` y `statementLine`. |
 | `MISSING_OVERHEAD_USAGE` / `overheadUsage` / `splits` | `overheadUsage`, `producePercentage` | **3 chips claros:** `Producción` (`PRODUCE`), `Administración` (`ADMIN`), `Mixto (50/50)` (`MIXED`, con presets rápidos `50/50`, `70/30`, `30/70`). | Asigna `overheadUsage` (+ `producePercentage` si `MIXED`), re-ejecuta `configureOverheadExpense` → recalcula `bucket` y `splits[]`. |
 | `AMBIGUOUS_TRANSFER_DIRECTION` / `fromAccount` / `toAccount` | `fromAccount`, `toAccount` | **2 chips direccionales:** `Efectivo → Banco (Depósito)` y `Banco → Efectivo (Retiro)`. | Asigna `fromAccount` y `toAccount`, valida saldo origen contra `dailyBalances`. |
@@ -238,7 +243,7 @@ Los componentes vivirán en `apps/web/src/components/voice/` usando estrictament
 | `VoiceCaptureModal.vue` | Sheet responsive mobile-first (bottom sheet en `< 640px`, modal centrado `max-w-xl` en desktop). Orquesta estados `idle`, `recording`, `processing`, `review`, `saving`, `done`, `error`. Incluye botón circular de micrófono (tap-to-record / tap-to-stop), medidor visual de nivel de voz, contador `00:00 / 01:00` (aviso visual desde `00:50`), botón cancelar y toggle rápido **"O escribe rápido"** con chips de ejemplo en español peruano. | Props: `open`, `businessId`. Emits: `close`, `saved(batchReport)`, `quota-updated({ quotaRemaining, quotaLimit })`. |
 | `VoiceOperationCard.vue` | Tarjeta editorial de una operación soportada (`income`, `expense`, `transfer`). Header con checkbox (si hay `>1` operaciones), badge de tipo (`Venta` / `Gasto` / `Transferencia`), pill de semáforo (`Lista` / `Falta un dato` / `Bloqueada`) y total autoritativo calculado por Fase 0. Muestra desglose compacto (ítems, presentaciones/granel, envases `packagingCost`, delivery/comisión, detracción SPOT si aplica, cuenta y cliente/proveedor). Renderiza el bloque de **resolución rápida inline** solo cuando `inlineFixes.length > 0` o hay warning/bloqueo. Pie discreto con **"Editar en flujo completo"** y descartar. | Props: `item`, `index`, `multiMode`, `catalog`, `deliveryPlatforms`. Emits: `patch(patch)`, `toggle-select`, `remove`, `open-manual`. |
 | `VoiceUnsupportedCard.vue` | Tarjeta informativa para `unsupportedOperations[]` (principalmente `materials_purchase_manual_only`). Explica en lenguaje claro por qué requiere el flujo guiado (*"Las compras de insumos controlan empaques y costo promedio en el flujo guiado"*), muestra fragmento/resumen/monto estimado del `prefillHint` y ofrece el botón **"Completar manualmente"**. | Props: `item`, `index`. Emits: `open-manual`. |
-| `VoiceBatchReview.vue` | Bandeja de revisión y confirmación. Muestra la transcripción arriba (colapsable si es larga) con aviso de baja confianza si aplica, apila `VoiceOperationCard` y `VoiceUnsupportedCard`, gestiona la selección de multisolicitudes y presenta el dock inferior con botón principal único (**"Confirmar y guardar"** o **"Guardar N registros"**) habilitado únicamente cuando hay `>= 1` ítem seleccionado y **todos** los seleccionados están en `ready`. Tras guardar, muestra resumen final y, ante fallo parcial, conserva solo las operaciones fallidas con botón **"Reintentar fallidos"** sin duplicar las ya guardadas. | Props: `state` (de `useVoiceTransactionHydrator`), `catalog`, `deliveryPlatforms`. Emits: `confirm-save`, `retry-failed`, `patch-item`, `toggle-item`, `remove-item`, `open-manual`, `open-unsupported`, `record-again`, `close`. |
+| `VoiceBatchReview.vue` | Bandeja de revisión y confirmación. Muestra la transcripción arriba (colapsable si es larga) con aviso de baja confianza si aplica, apila `VoiceOperationCard` y `VoiceUnsupportedCard`, gestiona la selección de multisolicitudes, **valida el saldo acumulado por cuenta (`cash`/`bank`) cuando hay varios gastos/transferencias al contado seleccionados en el mismo lote** (mostrando alerta clara con déficit por cuenta) y presenta el dock inferior con botón principal único (**"Confirmar y guardar"** o **"Guardar N registros"**) habilitado únicamente cuando hay `>= 1` ítem seleccionado, **todos** los seleccionados están en `ready` y no existe déficit acumulado de saldo en el lote. Tras guardar, muestra resumen final y, ante fallo parcial, conserva solo las operaciones fallidas con botón **"Reintentar fallidos"** sin duplicar las ya guardadas. | Props: `state` (de `useVoiceTransactionHydrator`), `catalog`, `deliveryPlatforms`. Emits: `confirm-save`, `retry-failed`, `patch-item`, `toggle-item`, `remove-item`, `open-manual`, `open-unsupported`, `record-again`, `close`. |
 
 ### 5.3 Punto Exacto de Entrada en la Navegación Actual de WALA
 
@@ -253,8 +258,9 @@ Los componentes vivirán en `apps/web/src/components/voice/` usando estrictament
      - Si `quotaRemaining !== null && quotaRemaining <= 5 && quotaRemaining > 0`, muestra un indicador discreto (`Quedan N`).
      - Si `quotaRemaining === 0`, deshabilita el botón con tooltip/toast claro (*"Alcanzaste tu límite diario de voz. Se reinicia mañana."*).
    - Al tocar el botón habilitado, abre `VoiceCaptureModal.vue` montado en `DashboardRedirect.vue` (o gestionado por `MainBtns.vue` con `<Teleport to="body">`).
-2. **Post-guardado en producción:**
-   - Al recibir el evento `saved` del modal, se refrescan `transactionStore.getTransactionsToday()` y `accountsBalanceStore.forceReloadSummary()` (si existe resumen) para que `ResumenDay.vue` y `ListRecordByDay.vue` muestren los movimientos recién guardados de inmediato, junto con un toast editorial de confirmación.
+2. **Post-guardado en producción (sin condición de carrera con `onTransactionWrite`):**
+   - Tras completar `executeTransactionBatch()`, se insertan/sincronizan inmediatamente las transacciones guardadas en `transactionStore.transactionsInStore` (vía refresco de `getTransactionsToday()` o merge inmediato de los documentos persistidos) y se actualiza `accountsBalanceStore.setTransactions(...)` para que `ResumenDay.vue` y `ListRecordByDay.vue` reflejen el saldo real al instante.
+   - Para `dailySummaries/{day}` (recalculado de forma asíncrona por la Cloud Function `onTransactionWrite`), se confía en el listener en tiempo real ya activo en `ResumenDay.vue` (`accountsBalanceStore.startDailySummaryListener()`) evitando disparar un `forceReloadSummary()` inmediato que pueda leer el resumen anterior antes de que termine el trigger; solo si el listener no está activo se programa un refresco diferido no destructivo.
 
 ---
 
@@ -265,19 +271,20 @@ Los componentes vivirán en `apps/web/src/components/voice/` usando estrictament
 **Objetivo:** Construir el cliente seguro hacia `processVoiceTransaction` y evolucionar el hidratador puro con las 2 reglas deterministas, búsqueda de candidatos top-3, clasificación de semáforo y re-hidratación local instantánea.
 
 #### Checklist de tareas
-- [ ] Crear `apps/web/src/services/voice/voiceTransactionApi.js`:
+- [x] Crear `apps/web/src/services/voice/voiceTransactionApi.js`:
   - Exportar constantes `VOICE_CLIENT_LIMITS` (`maxAudioBytes: 2 * 1024 * 1024`, `maxAudioDurationSec: 60`, `maxTextLength: 2000`, `acceptedMimeTypes`).
   - Exportar `validateVoiceClientRequest(payload)` (validación pre-vuelo en cliente sin consumir red ni cuota).
   - Exportar `normalizeVoiceCallableError(error)` mapeando todos los `HttpsError` + `details.reason` de la Sección 3.1 a `{ code, reason, userMessage, retryable, quotaInfo, requestId }`.
   - Exportar `createVoiceTransactionApi({ callable } = {})` y `callProcessVoiceTransaction(payload, options)`:
     - Usa `httpsCallable(functions, 'processVoiceTransaction')` (instancia `southamerica-east1` de `@/firebaseInit`, con import dinámico lazy para mantener compatibilidad total con `node --test` en Node ESM).
-- [ ] Evolucionar `apps/web/src/services/voice/voicePreviewHydrator.js` (conservando 100% compatibilidad con `mapVoiceOperationToRawPayload` y `previewVoiceTransactions` en `/pruebasvoz`):
+- [x] Evolucionar `apps/web/src/services/voice/voicePreviewHydrator.js` (conservando 100% compatibilidad con `mapVoiceOperationToRawPayload` y `previewVoiceTransactions` en `/pruebasvoz`):
   - Regla determinista 1: si en `income` un ítem trae `soldByAmount > 0` y `presentationId == null`, resolver presentación fraccionaria (`allowSellByAmount: true`) o presentación base (`resolveDefaultSellPresentation`).
   - Regla determinista 2: si `salesChannel === 'DELIVERY'`, `deliveryPlatform === 'whatsapp'`, `deliveryCost > 0` y `isDeliveryFree == null`, asignar `isDeliveryFree = false`.
-  - Integrar buscadores puros de Fase 0 (`buildProductSearchIndex`, `searchProductsByTokens`, `searchEntitiesByTokens`) para sugerir candidatos top-3 ante `AMBIGUOUS_PRODUCT_MATCH`, `AMBIGUOUS_CLIENT_MATCH` y `AMBIGUOUS_SUPPLIER_MATCH`.
+  - Integrar buscadores puros de Fase 0 (`buildProductSearchIndex`, `searchProductsByTokens`, `searchEntitiesByTokens`) para sugerir candidatos top-3 ante `AMBIGUOUS_PRODUCT_MATCH`, `AMBIGUOUS_CLIENT_MATCH` y `AMBIGUOUS_SUPPLIER_MATCH`, marcando `canOpenManualForNewEntity: true` cuando el catálogo no contenga coincidencias (para que Fase 4B muestre acceso directo al flujo completo).
   - Exportar `evaluateVoiceDraftItem(rawDraft, voiceMeta, context)` retornando `{ operationIndex, type, sourceFragment, confidence, voiceOperation, rawPayload, hydratedPayload, totals, validation, readiness: 'ready' | 'needs_input' | 'blocked', blockReasons[], inlineFixes[], warnings[], stockIssues[], marginIssues[], costIncreaseAlerts[], unresolvedAmbiguities[], summary }`.
+  - Exportar `validateVoiceBatchBalances(draftItems, dailyBalances)` para simular secuencialmente el impacto acumulado en `cash` y `bank` de los ítems seleccionados en el lote (ingresos cobrados + egresos al contado/parciales + transferencias), reportando déficits acumulados por cuenta e índices afectados antes de guardar.
   - Exportar `applyInlinePatchAndRehydrate(draftItem, patch, context)` para aplicar correcciones inline en memoria (cuenta, precio, monto, producto/variante, cliente, dirección, canal/plataforma/delivery, proveedor, `paylabor`, `overheadUsage`/`splits`, dirección de transferencia, `proceedAnyway`, revisión de baja confianza) y re-ejecutar `evaluateVoiceDraftItem` sin llamar a Gemini.
-- [ ] Crear/ampliar pruebas unitarias en `node:test`:
+- [x] Crear/ampliar pruebas unitarias en `node:test`:
   - `apps/web/src/services/voice/voiceTransactionApi.test.js` (validación pre-vuelo audio/texto, exclusión mutua, mapeo de los 14 `reason` y todos los códigos `HttpsError`, simulación callable exitoso y con error).
   - Ampliar `apps/web/src/services/voice/voicePreviewHydrator.test.js` (los 2 edge cases deterministas, los 3 estados de semáforo `ready`/`needs_input`/`blocked`, stock insuficiente sin `proceedAnyway` → `needs_input` → con `proceedAnyway` → `ready`, candidatos top-3 en ambigüedades, y re-hidratación local con recálculo de totales/envases/comisión/SPOT).
 
@@ -300,12 +307,12 @@ Los componentes vivirán en `apps/web/src/components/voice/` usando estrictament
   - `buildManualWizardStateFromUnsupported(unsupportedItem, context)` (prellena `expense/materials` con `prefillHint` en paso `'Detalles egreso'`, o tipo aproximado si `unsupported_operation_type`).
 - [ ] Crear `apps/web/src/composables/useVoiceTransactionHydrator.js`:
   - Estado reactivo completo: `status` (`'idle' | 'processing' | 'review' | 'saving' | 'done' | 'error'`), `transcript`, `overallConfidence`, `voiceStatus`, `quotaRemaining`, `quotaLimit`, `dayKey`, `draftItems[]` (con `id`, `selected`, `readiness`, `hydratedPayload`, `inlineFixes`, `saveStatus: 'pending' | 'saved' | 'failed'`, `saveResult`, `saveError`), `unsupportedItems[]`, `globalAmbiguities[]`, `lastMeta` (`requestId`, `modelId`, `finalModel`, `thinkingLevel`, `escalated`, `latencyMs`, `usage`, `estimatedCostUsd`), `error`, `lastSaveReport`.
-  - Computeds de conveniencia: `selectedDraftItems`, `canConfirmSave` (al menos 1 seleccionado y todos seleccionados en `'ready'`), `readyCount`, `needsInputCount`, `blockedCount`, `hasFailedItems`.
+  - Computeds de conveniencia: `selectedDraftItems`, `batchBalanceValidation` (evaluado vía `validateVoiceBatchBalances` sobre los seleccionados), `canConfirmSave` (al menos 1 seleccionado, todos seleccionados en `'ready'` y `batchBalanceValidation.valid === true`), `readyCount`, `needsInputCount`, `blockedCount`, `hasFailedItems`.
   - Acciones:
     - `submitVoiceInput(input)` (`{ audioBase64, mimeType, durationSec }` o `{ text }`)
     - `patchDraftItem(index, patch)` (re-hidratación local instantánea)
     - `toggleDraftSelection(index)` / `removeDraftItem(index)`
-    - `confirmAndSaveSelected()` → ejecuta `executeTransactionBatch()` secuencialmente sobre ítems seleccionados en estado `'ready'` con `createFirestoreTransactionAdapters({ businessId, user })`, actualiza `transactionStore` / balances diarios tras éxito, y ante fallo parcial marca los guardados como `saved` y conserva únicamente los fallidos reintentables (sin duplicar los ya persistidos).
+    - `confirmAndSaveSelected()` → ejecuta `executeTransactionBatch()` secuencialmente sobre ítems seleccionados en estado `'ready'` con `createFirestoreTransactionAdapters({ businessId, user })`, sincroniza de inmediato `transactionStore` + `accountsBalanceStore.setTransactions(...)` (evitando carrera de milisegundos con el recálculo asíncrono de `dailySummaries` en `onTransactionWrite`), y ante fallo parcial marca los guardados como `saved` y conserva únicamente los fallidos reintentables (sin duplicar los ya persistidos).
     - `retryFailedItems()` → reintenta únicamente ítems con `saveStatus === 'failed'`.
     - `openDraftInManualWizard(index)` y `openUnsupportedInManualWizard(index)` → ejecutan `defineDynamicSteps(type)` antes de hidratar `transactionToAdd`, asignan `flow.currentStep` y navegan con `query: { fromVoice: '1' }`.
     - `reset()`
@@ -366,14 +373,15 @@ Los componentes vivirán en `apps/web/src/components/voice/` usando estrictament
 - [ ] Crear `apps/web/src/components/voice/VoiceOperationCard.vue`:
   - Header con checkbox en multisolicitudes, badge de tipo (`Venta` / `Gasto` / `Transferencia`), pill de semáforo (Verde `Lista` / Ámbar `Falta un dato` / Rojo `Bloqueada`) y total autoritativo en `font-mono tabular-nums`.
   - Resumen editorial limpio: ítems (cantidad, presentación/granel, variante, descuento), envases (`packagingCost`) y delivery/comisión si aplica, detracción SPOT si aplica, cuenta y cliente/proveedor.
-  - Bloque de **resolución rápida inline** (solo visible si `inlineFixes.length > 0` o bloqueado): chips de cuenta, canal/plataforma, `paylabor`, `overheadUsage` (+ presets `MIXED`), dirección de transferencia, input numérico de precio/monto, input de dirección (`data-preserve-case="true"`), selector top-3 de producto/cliente/proveedor/variante y toggle explícito `proceedAnyway` para stock insuficiente.
+  - Bloque de **resolución rápida inline** (solo visible si `inlineFixes.length > 0` o bloqueado): chips de cuenta, canal/plataforma, `paylabor`, `overheadUsage` (+ presets `MIXED`), dirección de transferencia, input numérico de precio/monto, input de dirección (`data-preserve-case="true"`), selector top-3 de producto/cliente/proveedor/variante (con acceso explícito **"¿No está en catálogo? Abrir en flujo completo"** cuando no haya coincidencia) y toggle explícito `proceedAnyway` para stock insuficiente.
   - Pie con acción secundaria discreta **"Editar en flujo completo"** y descartar.
 - [ ] Crear `apps/web/src/components/voice/VoiceUnsupportedCard.vue`:
   - Explicación clara para operaciones fuera de v1 (`materials_purchase_manual_only`, `unsupported_operation_type`), resumen del `prefillHint` y CTA **"Completar manualmente"**.
 - [ ] Crear `apps/web/src/components/voice/VoiceBatchReview.vue`:
   - Encabezado con `transcript` (y aviso si `globalAmbiguities` o `overallConfidence < 0.65`).
   - Lista de `VoiceOperationCard` + `VoiceUnsupportedCard`.
-  - Dock inferior con botón único principal (**"Confirmar y guardar"** / **"Guardar N registros"**) habilitado solo si hay seleccionados y todos están en `ready`.
+  - Alerta de **saldo acumulado insuficiente en el lote** cuando varios gastos/transferencias al contado seleccionados superan en conjunto el saldo disponible de `cash` o `bank`, indicando qué cuenta se queda corta y cuánto falta.
+  - Dock inferior con botón único principal (**"Confirmar y guardar"** / **"Guardar N registros"**) habilitado solo si hay seleccionados, todos están en `ready` y el saldo acumulado del lote es válido.
   - Vista de resultado `done`: resumen de registros guardados y manejo aislado de fallos parciales con **"Reintentar fallidos"** sin duplicar los ya guardados.
 - [ ] Agregar pruebas de lógica/presentación de tarjetas y revisión (`apps/web/src/services/voice/voiceUiHelpers.test.js` o pruebas de estado/interacción) y verificar build de Vite.
 
@@ -392,14 +400,15 @@ Los componentes vivirán en `apps/web/src/components/voice/` usando estrictament
 
 #### Checklist de tareas
 - [ ] Crear composable ligero `apps/web/src/composables/useVoiceAccess.js` (o helper integrado en `MainBtns.vue`):
-  - Lee `voiceTransactionsEnabled` y `voiceDailyLimit` desde `businesses/{businessId}/settings/config` (vía `useBusinessSettings().getConfig(businessId)`), y opcionalmente el consumo del día (`businesses/{businessId}/voiceUsage/{dayKey}`) o actualiza `quotaRemaining` reactivamente tras cada llamada.
+  - Lee `voiceTransactionsEnabled` y `voiceDailyLimit` desde `businesses/{businessId}/settings/config` (vía `useBusinessSettings().getConfig(businessId)`).
+  - **Sin lectura directa a `voiceUsage/{dayKey}`:** `firestore.rules` no expone lectura cliente para `voiceUsage`; el estado de `quotaRemaining` se alimenta exclusivamente en sesión a partir de la respuesta de `processVoiceTransaction` (y `quotaInfo` si llega `resource-exhausted`).
   - Evalúa permiso de crear movimientos (`businessStore.isCurrentUserManager || userStore.isCurrentBusinessManager || userStore.hasPermission('crearMovimientos') || businessStore.hasPermission('crearMovimientos')`).
-  - Expone `isVoiceVisible` (`flag === true && hasCreatePermission`), `quotaRemaining`, `quotaLimit`, `isQuotaLow` (`quotaRemaining !== null && quotaRemaining > 0 && quotaRemaining <= 5`), `isQuotaExhausted` (`quotaRemaining === 0`).
+  - Expone `isVoiceVisible` (`flag === true && hasCreatePermission`), `quotaRemaining`, `quotaLimit`, `isQuotaLow` (`quotaRemaining !== null && quotaRemaining > 0 && quotaRemaining <= 5`), `isQuotaExhausted` (`quotaRemaining === 0`), y `updateQuotaFromResponse({ quotaRemaining, quotaLimit })`.
 - [ ] Integrar punto de entrada en `apps/web/src/components/Dashboard/MainBtns.vue` (y `DashboardRedirect.vue` si corresponde):
   - Botón de voz visible **únicamente** si `isVoiceVisible === true`.
   - Respeta apertura/cierre del día (igual que `NewRecordBtn.vue`).
   - Muestra badge discreto cuando `isQuotaLow` (`Quedan N`) y deshabilita con mensaje de reinicio diario cuando `isQuotaExhausted`.
-  - Monta `VoiceCaptureModal.vue` (`<Teleport to="body">`) y al recibir `saved` refresca `transactionStore.getTransactionsToday()` y `accountsBalanceStore.forceReloadSummary()`.
+  - Monta `VoiceCaptureModal.vue` (`<Teleport to="body">`) y al recibir `saved` actualiza inmediatamente `transactionStore.transactionsInStore` (`getTransactionsToday()` / merge inmediato) y sincroniza `accountsBalanceStore.setTransactions(...)` sin competir contra el recálculo asíncrono de `dailySummaries` (el listener `onSnapshot` de `ResumenDay.vue` converge automáticamente cuando termina `onTransactionWrite`).
 - [ ] Verificación responsive mobile (`375px`) y desktop + `npm test -w web` + `npm run build -w web`.
 - [ ] Cierre documental siguiendo `docs/DOC_MAINTENANCE_CHECKLIST.md`:
   - Marcar todas las etapas `3A`–`4C` en `[x]` en `docs/voice/VOICE_PHASE_3_4_PLAN.md` y actualizar estado a `✅ Completado`.
@@ -439,6 +448,12 @@ Los componentes vivirán en `apps/web/src/components/voice/` usando estrictament
 ---
 
 ## Changelog
+
+### [2026-12-19 - Versión 1.0.1]
+- **Precisiones incorporadas tras revisión y aprobación de Etapa 0:**
+  - **4C (`useVoiceAccess`):** verificado `firestore.rules` (sin regla de lectura cliente en `voiceUsage/{dayKey}`); se fija el uso exclusivo de `quotaRemaining` / `quotaLimit` devueltos por `processVoiceTransaction` (y `quotaInfo` en `resource-exhausted`) en memoria de sesión.
+  - **3B/4C (post-guardado sin carrera):** verificado `ResumenDay.vue` (listener `onSnapshot` activo en `dailySummary` + cálculo directo desde `transactionStore.transactionsInStore`); se actualiza inmediatamente `transactionsInStore` y `accountsBalanceStore.setTransactions(...)` evitando llamar un `forceReloadSummary()` prematuro que compita con `onTransactionWrite`.
+  - **3A/4B (catálogo inexistente + saldo acumulado en lote):** agregado acceso explícito al flujo completo en selectores inline de producto/cliente/proveedor cuando no haya match en catálogo, y nueva función pura `validateVoiceBatchBalances(draftItems, dailyBalances)` para validar saldo acumulado en lotes con múltiples gastos/transferencias al contado antes de habilitar el guardado.
 
 ### [2026-12-19 - Versión 1.0.0]
 - Creación del plan técnico de implementación (Etapa 0) para las **Fases 3 y 4 del Motor de Transacciones por Voz**.
