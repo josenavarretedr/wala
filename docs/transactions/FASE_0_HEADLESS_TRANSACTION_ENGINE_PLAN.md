@@ -1,8 +1,8 @@
 # 🛠️ Plan Técnico de Implementación — Fase 0: Saneamiento, Desacoplamiento y Motor Headless de Transacciones
 
 **Última actualización:** 2026-12-19  
-**Versión:** 1.1.0  
-**Estado:** 🔄 En revisión / Documento vivo  
+**Versión:** 1.2.0  
+**Estado:** ✅ Completada (Sub-fases 0A, 0B y 0C finalizadas)  
 **Fuente única de verdad:** [TRANSACTION_FLOW_BLUEPRINT.md](./TRANSACTION_FLOW_BLUEPRINT.md)
 
 ---
@@ -17,7 +17,7 @@ Dejar el motor de transacciones de WALA 100% desacoplado de los componentes `.vu
 
 - [x] **Sub-fase 0A** — Corrección de Bugs Críticos, Consistencia y Seguridad de Concurrencia
 - [x] **Sub-fase 0B** — Extracción de Lógica de Dominio Pura (Sin Pinia, Sin Router, Sin DOM)
-- [ ] **Sub-fase 0C** — Motor Headless Inmutable para Voz y Multisolicitudes + Actualización Documental
+- [x] **Sub-fase 0C** — Motor Headless Inmutable para Voz y Multisolicitudes + Actualización Documental
 
 ---
 
@@ -146,31 +146,44 @@ Dejar el motor de transacciones de WALA 100% desacoplado de los componentes `.vu
 
 ## Sub-fase 0C — Motor Headless Inmutable para Voz y Multisolicitudes
 
-### Archivos nuevos a crear en `apps/web/src/services/transactions/`
-- [ ] `apps/web/src/services/transactions/transactionRunner.js`
+### Archivos nuevos creados en `apps/web/src/services/transactions/`
+- [x] `apps/web/src/services/transactions/transactionRunner.js`
+  - `TransactionValidationError`
   - `hydrateTransactionPayload(rawPayload, context)`
   - `executeTransactionPayload(rawPayload, context, options)`
   - `executeTransactionBatch(payloads, context, options)`
-- [ ] `apps/web/src/services/transactions/firestoreTransactionAdapters.js`
-  - `createFirestoreTransactionAdapters({ businessId, user, db, hooks })`
+- [x] `apps/web/src/services/transactions/firestoreTransactionAdapters.js`
+  - `createFirestoreTransactionAdapters({ businessId, user, db, hooks, composables })`
 
-### Archivos existentes a modificar (0C)
-- [ ] `apps/web/src/composables/useTransaction.js` (aceptar `businessId` explícito opcional).
-- [ ] `apps/web/src/composables/useInventory.js` (aceptar `businessId` explícito opcional).
-- [ ] `apps/web/src/composables/useExpenses.js` (aceptar `businessId` explícito opcional).
-- [ ] `apps/web/src/stores/transaction/transactionStore.js` (delegar núcleo de `remoteUpdate()` en `addTransaction()` a `executeTransactionPayload()`).
+### Archivos existentes modificados (0C)
+- [x] `apps/web/src/composables/useTransaction.js` (`useTransaccion({ businessId })` + `explicitBusinessId` opcional en los 9 métodos).
+- [x] `apps/web/src/composables/useInventory.js` (`useInventory({ businessId })` + `explicitBusinessId` opcional + `getBusinessStoreSafe()`).
+- [x] `apps/web/src/composables/useExpenses.js` (`useExpenses({ businessId })` + `explicitBusinessId` opcional en los 12 métodos).
+- [x] `apps/web/src/stores/transaction/transactionStore.js` (delega núcleo de `remoteUpdate()` en `addTransaction()` a `executeTransactionPayload()`; eliminada `processCompositionStockLogs`; **4,188 → 3,046 líneas**).
 
-### Tests previstos (0C)
-- [ ] `apps/web/src/services/transactions/transactionRunner.test.js` (paridad Firestore por tipo, validación estricta, idempotencia con fallo intermedio, `executeTransactionBatch` secuencial con actualización de balances y stock entre operaciones).
+### Tests completados (0C)
+- [x] `apps/web/src/services/transactions/transactionRunner.test.js` (inmutabilidad `Date`/`Timestamp`, paridad Firestore por tipo, validación estricta con 0 escrituras, idempotencia en reintentos x3 con checkpoint compartido y `executeTransactionBatch` secuencial con actualización de balances/stock/CPP y `stopOnError`).
 
 ### Actualización Documental (Cierre 0C)
-- [ ] Actualizar `docs/transactions/TRANSACTION_FLOW_BLUEPRINT.md` (bugs resueltos, Lista A/B actualizada, Changelog).
-- [ ] Actualizar `docs/stores/TRANSACTION_STORE.md` (esquema, reset, delegación al runner, Changelog).
-- [ ] Actualizar este documento (`FASE_0_HEADLESS_TRANSACTION_ENGINE_PLAN.md`) marcando todos los hitos completados.
+- [x] Actualizar `docs/transactions/TRANSACTION_FLOW_BLUEPRINT.md` (bugs resueltos, Lista A/B actualizada, Changelog).
+- [x] Actualizar `docs/stores/TRANSACTION_STORE.md` (esquema, reset, delegación al runner, 3,046 líneas, Changelog).
+- [x] Actualizar este documento (`FASE_0_HEADLESS_TRANSACTION_ENGINE_PLAN.md`) marcando todos los hitos completados.
+
+### Verificación 0C
+- [x] `npm run test -w web` pasa al 100% (`58/58` tests, `5` suites, `0` fallos, `903.54 ms`).
+- [x] `npm run build -w web` compila sin errores (`1127 modules transformed`, `built in 23.27s`).
 
 ---
 
 ## Changelog
+
+### [2026-12-19 - Versión 1.2.0]
+- **Sub-fase 0C completada:**
+  - Creado motor headless puro Node ESM `apps/web/src/services/transactions/transactionRunner.js` (`TransactionValidationError`, `hydrateTransactionPayload`, `executeTransactionPayload`, `executeTransactionBatch`) y suite `transactionRunner.test.js`.
+  - Parametrizados `useTransaction.js`, `useInventory.js` (con `getBusinessStoreSafe()`) y `useExpenses.js` con `resolveBusinessId` opcional, y creado `firestoreTransactionAdapters.js`.
+  - Integrado `transactionStore.js` (`addTransaction()` delega `remoteUpdate()` a `executeTransactionPayload()` + `createFirestoreTransactionAdapters()`; eliminada `processCompositionStockLogs` e imports sin uso; **4,188 → 3,046 líneas**, **-1,142 netas**).
+  - Actualizada la documentación de cierre (`TRANSACTION_FLOW_BLUEPRINT.md`, `TRANSACTION_STORE.md` y este plan).
+  - Verificación final: `npm run test -w web` (`tests 58 | suites 5 | pass 58 | fail 0 | duration_ms 903.5383`) y `npm run build -w web` (`✓ 1127 modules transformed. ✓ built in 23.27s`).
 
 ### [2026-12-19 - Versión 1.1.0]
 - **Sub-fase 0B completada:** extracción de lógica de dominio 100% pura a `apps/web/src/domain/transactions/` (`incomeDomain.js`, `expenseDomain.js`, `transferAndEntityDomain.js`, `validateTransactionDraft.js`, `index.js`) con imports ESM relativos (`.js`) en `paymentCalculator.js`, `overheadClassifier.js` y `businessCapabilities.js`.

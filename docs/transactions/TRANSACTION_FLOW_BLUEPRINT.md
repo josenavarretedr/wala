@@ -1,8 +1,8 @@
 # 📘 Blueprint Maestro del Flujo de Transacciones (WALA)
 
-**Última actualización:** 16 de diciembre de 2026  
-**Versión:** 1.0.0  
-**Estado:** ✅ Activo
+**Última actualización:** 19 de diciembre de 2026  
+**Versión:** 1.1.0  
+**Estado:** ✅ Activo (Fase 0A/0B/0C completada)
 
 ---
 
@@ -17,14 +17,16 @@ Adicionalmente, incluye una **auditoría exhaustiva de desacoplamiento** diseña
 | Capa | Archivo | Rol Principal |
 |------|---------|---------------|
 | Entrada y Navegación Wizard | `apps/web/src/views/basicAccountingRecords/BasicAccountingRecordsWrapper.vue` | Inicialización por query params y contenedor del stepper |
-| Navegación y Validación UI | `apps/web/src/components/basicAccountingRecordsBook/NavigationBtnBARB.vue` | Gates por paso (`isNextButtonEnabled`) y disparo de `finalizarRegistro()` |
+| Navegación y Validación UI | `apps/web/src/components/basicAccountingRecordsBook/NavigationBtnBARB.vue` | Gates por paso (`validateStep`) y disparo de `finalizarRegistro()` |
 | Store de Flujo Wizard | `apps/web/src/stores/transaction/transactionFlowStore.js` | Enrutamiento dinámico (`defineDynamicSteps`) |
-| Store Core de Transacciones | `apps/web/src/stores/transaction/transactionStore.js` | Estado staging (`transactionToAdd`), `addTransaction()`, `addQuote()`, `addOrder()`, `createPaymentTransaction()` |
-| Sincronización Optimista | `apps/web/src/composables/useOptimisticSync.js` | Cola FIFO (`syncQueue`), reintentos x3 y rollback local |
-| CRUD Firestore Transacciones | `apps/web/src/composables/useTransaction.js` | Lectura y escritura directa en `businesses/{businessId}/transactions` |
-| Inventario y Kardex | `apps/web/src/composables/useInventory.js`, `apps/web/src/stores/inventoryStore.js` | `createStockLog`, `updateStock` (CPP), variantes, compras `addMaterialItemsToInventoryForPurchase` |
-| Gastos y Compras | `apps/web/src/composables/useExpenses.js` | `createExpenseWithLog`, `addLogToExpense`, `createPurchaseLogs` |
-| Matemáticas y Clasificadores | `apps/web/src/utils/{mathUtils,presentationMath,paymentCalculator,expenseBucketClassifier,overheadClassifier,statementLineClassifier}.js` | Redondeo, presentaciones, pagos, buckets contables y líneas P&L |
+| Dominio Puro (0A/0B) | `apps/web/src/domain/transactions/{index,transactionIdempotency,incomeDomain,expenseDomain,transferAndEntityDomain,validateTransactionDraft}.js` | Reglas 100% puras Node ESM (sin Vue, Pinia, Router, DOM ni Firebase) |
+| Motor Headless y Adapters (0C) | `apps/web/src/services/transactions/{transactionRunner,firestoreTransactionAdapters}.js` | Hidratación, validación estricta, ejecución idempotente por checkpoint y lotes secuenciales |
+| Store Core de Transacciones | `apps/web/src/stores/transaction/transactionStore.js` | Estado staging (`transactionToAdd`), `addTransaction()` (delega `remoteUpdate` a `executeTransactionPayload`), `addQuote()`, `addOrder()`, `createPaymentTransaction()` |
+| Sincronización Optimista | `apps/web/src/composables/useOptimisticSync.js` | Cola FIFO (`syncQueue`), reintentos x3 con `checkpoint` persistente y rollback local |
+| CRUD Firestore Transacciones | `apps/web/src/composables/useTransaction.js` | `useTransaccion({ businessId })` con `resolveBusinessId` en `businesses/{businessId}/transactions` |
+| Inventario y Kardex | `apps/web/src/composables/useInventory.js`, `apps/web/src/stores/inventoryStore.js` | `useInventory({ businessId })`, `createStockLog` idempotente (`stockLogUuid`), `updateStock` (CPP), variantes, compras `addMaterialItemsToInventoryForPurchase` |
+| Gastos y Compras | `apps/web/src/composables/useExpenses.js` | `useExpenses({ businessId })`, `createExpenseWithLog` / `addLogToExpense` idempotentes (`logId`), `createPurchaseLogs` |
+| Matemáticas y Clasificadores | `apps/web/src/utils/{mathUtils,presentationMath,paymentCalculator,expenseBucketClassifier,overheadClassifier,statementLineClassifier,businessCapabilities}.js` | Redondeo, presentaciones, pagos, buckets contables y líneas P&L (imports relativos `.js` Node ESM) |
 | Cloud Functions | `apps/functions/src/Transaction/processTransactionBackground.js`, `apps/functions/src/AccountsBalance/{onTransactionWrite,sharedComputed}.js`, `apps/functions/src/Expense/classifyExpenseOnCreate.js` | Metadatos cliente/proveedor, `dailySummaries`, racha (`streak`), clasificación IA de overhead |
 
 ---
@@ -183,14 +185,14 @@ En `apps/web/src/stores/transaction/transactionStore.js`:
 | `balance` | `number` | `0` | `0` | Saldo pendiente (`total - totalPaid`) |
 | `clientId` | `string \| null` | `null` | `null` | En `StepAttachClient` o `addTransaction` cae a `ANONYMOUS_CLIENT_ID` (`'anonymous-client'`) si opcional |
 | `clientName` | `string` | `'Cliente Anónimo'` | `'Cliente Anónimo'` | Nombre denormalizado |
-| `clientRucOrDni` | `string \| null` | `null` | **OMITIDO (Bug)** | `resetTransactionToAdd()` (`L1648-1650`) omite `clientRucOrDni`; puede quedar residual de una venta previa |
-| `supplierRucOrDni` | `string \| null` | `null` | **OMITIDO (Bug)** | `resetTransactionToAdd()` (`L1648-1650`) omite `supplierRucOrDni`; puede quedar residual de un gasto previo |
+| `clientRucOrDni` | `string \| null` | `null` | `null` | ✅ Corregido en 0A (`resetTransactionToAdd()` ahora resetea `clientRucOrDni`) |
+| `supplierRucOrDni` | `string \| null` | `null` | `null` | ✅ Corregido en 0A (`resetTransactionToAdd()` ahora resetea `supplierRucOrDni`) |
 | `description` | `string \| null` | `null` | `null` | Descripción del gasto (`labor`/`overhead`/`owner_draw`/`materials`) |
 | `category` | `string \| null` | `null` | `null` | `'materials' \| 'labor' \| 'overhead' \| 'owner_draw'` |
 | `subcategory` | `string \| null` | `null` | `null` | Ej: `'owner_salary'`, `'family_salary'`, `'personal_withdrawal'`, o taxonomía overhead |
 | `expensePreset` | `string \| null` | `null` | `null` | `'owner_salary' \| 'family_salary' \| 'owner_draw' \| null` |
 | `statementLine` | `string \| null` | `null` | `null` | Sobrescrito en `addTransaction` (`L1054`) por `classifyStatementLine(cleanTransaction)` |
-| `amount` | `number \| null` | `0` | **`null` (Discrepancia)** | Inicial `0` (`L76`), reset `null` (`L1655`). En `income`/`materials` se recalcula antes de guardar |
+| `amount` | `number \| null` | `0` | `0` | ✅ Unificado a `0` en 0A. En `income`/`materials` se recalcula antes de guardar |
 | `notes` | `string \| null` | `null` | `null` | Notas adicionales |
 | `expenseId` | `string \| null` | `null` | `null` | UUID en `expenses/{expenseId}` |
 | `oldOrNewExpense` | `string \| null` | `null` | `null` | `'new' \| 'old'` |
@@ -313,10 +315,14 @@ Todas las rutas residen bajo `businesses/{businessId}/...` (salvo el log global 
 | `Adjuntar proveedor` | `StepAttachSupplier.vue` | Si `route.name !== 'AddStock'` y (`category === 'owner_draw'` o `subcategory` en `['owner_salary','family_salary','personal_withdrawal']`): `true`. Otro caso: `supplierId != null` (`L273-293`) |
 | `Preview ingreso` / `Preview pedido` / `Preview cotización` / `Preview egreso` / `Preview transferencia` | `Step*Preview.vue` | Siempre `true` (`L210-215, L307-315`) |
 
-> [!WARNING]
-> **Inconsistencias detectadas en `NavigationBtnBARB.vue` y `transactionFlowStore.js`:**
-> 1. `getTransactionToAddTotal()` (`transactionStore.js:1767-1779`) suma **solo `items[]`** e ignora `packagingCost` y `deliveryCost`. Esto puede desalinear el límite `totalPaid < getTransactionToAddTotal()` en `NavigationBtnBARB.vue:235` cuando hay envases o delivery pagado.
-> 2. `getValidationMessage()` (`L350`) conserva el caso huérfano `'Decisión de pago'`, y `isNextButtonEnabled` contempla `'Detalles cotización'`, `'Preview pedido'` y `'Preview cotización'`, aunque `defineDynamicSteps()` no ramifica `'quote'` ni `'order'`.
+> [!NOTE]
+> **Actualización Fase 0A:**
+> 1. `getTransactionToAddTotal()` ahora suma `items` + `packagingCost` + `deliveryCost` (WhatsApp no gratis) y `materialItems` en `expense/materials` con `round2`/`addMoney`.
+> 2. `setPaymentInfo()` sincroniza `account = paymentMethod` también en pagos parciales/crédito.
+> 3. `StepAddIncomePreview.vue` corrige `'credit'` → `'pending'` y aplica `round2` en `getItemsSubtotal()` y `getTotal()`.
+> 4. `addItemToTransaction()` y `transactionRunner.js` conservan `item.baseQuantity` a **3 decimales** (`toBaseQuantity`), mientras Kardex (`createStockLog`) continúa usando `roundStock()` (**2 decimales**).
+> 5. `createPaymentTransaction()` hace fallback a `getTransactionByID()` en Firestore cuando la transacción no está en memoria.
+> *(Sigue pendiente: el caso huérfano `'Decisión de pago'` y las ramas `'quote'`/`'order'` en `defineDynamicSteps()`).*
 
 ---
 
@@ -620,7 +626,7 @@ Todas las rutas residen bajo `businesses/{businessId}/...` (salvo el log global 
 
 ## 6. Auditoría de Desacoplamiento y Preparación para Voz (Whisper + LLM + Multisolicitudes)
 
-### 6.1 Lista A: Lógica Ya Desacoplada / Reutilizable en Modo Headless
+### 6.1 Lista A: Lógica Desacoplada / Reutilizable en Modo Headless
 
 | Archivo | Símbolos Clave | Dependencias | Estado Headless |
 |---|---|---|---|
@@ -629,30 +635,42 @@ Todas las rutas residen bajo `businesses/{businessId}/...` (salvo el log global 
 | `apps/web/src/utils/presentationMath.js` | `normalizePresentationFactor`, `isFractionalUnit`, `getPresentations`, `getBasePresentation`, `validateQuantity`, `toBaseQuantity`, `fromBaseQuantity`, `toBaseUnitCost`, `quantityFromAmount`, `computeWeightedAverageCost`, `resolveMinMargin`, `computeFloorPrice`, `applyDiscount`, `evaluateMargin` | `mathUtils.js`, `presentations.js` | ✅ 100% reutilizable |
 | `apps/web/src/utils/expenseBucketClassifier.js` | `Bucket`, `PayLaborRole`, `OverheadUsage`, `BusinessType`, `classifyMaterials`, `classifyPayroll`, `classifyOperations`, `suggestSplit`, `getVisiblePayLaborRoles` | Ninguna (JS puro) | ✅ 100% reutilizable |
 | `apps/web/src/constants/overheadTaxonomy.js` | `OVERHEAD_TAXONOMY` (13 categorías, 33 marcas, 17 reglas) | Ninguna (JS puro) | ✅ 100% reutilizable |
-| `apps/web/src/utils/overheadClassifier.js` | `classifyOverhead`, `getAllPossibleMatches` | `overheadTaxonomy.js` | ✅ 100% reutilizable (solo `console.*`) |
+| `apps/web/src/utils/overheadClassifier.js` | `classifyOverhead`, `getAllPossibleMatches` | `../constants/overheadTaxonomy.js` | ✅ 100% Node ESM (0B) |
 | `apps/web/src/utils/statementLineClassifier.js` | `classifyStatementLine`, `isCashAdjustmentTransaction`, `isActiveIncomeSale`, `isStatementExpense` | Ninguna (JS puro) | ✅ 100% reutilizable |
-| `apps/web/src/utils/paymentCalculator.js` | `calculatePaymentStatus`, `isInitialPayment`, `getInitialPaymentAmount`, `validateNewPayment`, `calculateDailyReceivedAmount` | `@/types/transaction` (`PaymentStatuses`) | ✅ 100% reutilizable (maneja `Timestamp` por duck-typing) |
+| `apps/web/src/utils/businessCapabilities.js` | `getBusinessCapabilities` | Imports relativos `.js` | ✅ 100% Node ESM (0B) |
+| `apps/web/src/utils/paymentCalculator.js` | `calculatePaymentStatus`, `isInitialPayment`, `getInitialPaymentAmount`, `validateNewPayment`, `calculateDailyReceivedAmount` | `../types/transaction.js` | ✅ 100% Node ESM (0B) |
+| `apps/web/src/domain/transactions/transactionIdempotency.js` | `buildDeterministicId`, `ensureCheckpointEntry`, `createTransactionExecutionState`, `runIdempotentStep` | Ninguna (JS puro) | ✅ 100% Node ESM (0A) |
+| `apps/web/src/domain/transactions/incomeDomain.js` | `DEFAULT_DELIVERY_PLATFORMS`, `computeIncomeTotals`, `resolveSellPresentations`, `resolveDefaultSellPresentation`, `evaluateSaleItemMargin`, `validateProductAndCompositionStockPure`, `buildSaleLineItem`, `calculatePackagingForItems`, `resolveSalesChannelAndPackaging`, `resolveIncomePaymentAndDetraction` | Imports relativos `.js` | ✅ 100% Node ESM (0B) |
+| `apps/web/src/domain/transactions/expenseDomain.js` | `applyExpenseTypePreset`, `computeMaterialsTotal`, `getExpenseTotal`, `buildMaterialPurchaseItem`, `configureMaterialsExpense`, `configureLaborExpense`, `configureOverheadExpense`, `configureOwnerDrawExpense`, `applyExpenseTemplate`, `resolveExpensePayment` | Imports relativos `.js` | ✅ 100% Node ESM (0B) |
+| `apps/web/src/domain/transactions/transferAndEntityDomain.js` | `normalizeSearchText`, `buildSearchTokens`, `getTransferMaxAmount`, `resolveTransferAccounts`, `validateTransferDraft`, `isClientRequiredForIncome`, `resolveIncomeClient`, `isSupplierRequiredForExpense`, `getInternalOwnerOrFamilyLabel`, `buildProductSearchIndex`, `searchProductsByTokens`, `buildExpenseSearchIndex`, `searchExpensesByTokens`, `searchEntitiesByTokens` | Imports relativos `.js` | ✅ 100% Node ESM (0B) |
+| `apps/web/src/domain/transactions/validateTransactionDraft.js` | `getRequiredStepsForDraft`, `validateStep`, `validateTransactionDraft` | Imports relativos `.js` | ✅ 100% Node ESM (0B) |
+| `apps/web/src/domain/transactions/index.js` | Barrel export de toda la capa de dominio | Imports relativos `.js` | ✅ 100% Node ESM (0B) |
+| `apps/web/src/services/transactions/transactionRunner.js` | `TransactionValidationError`, `hydrateTransactionPayload`, `executeTransactionPayload`, `executeTransactionBatch` | Solo `../../utils/*`, `../../types/*`, `../../domain/transactions/index.js` | ✅ 100% Node ESM headless (0C) |
+| `apps/web/src/services/transactions/firestoreTransactionAdapters.js` | `createFirestoreTransactionAdapters({ businessId, user, db, hooks, composables })` | Firebase Web SDK + composables parametrizados | ✅ Adapter cliente Web SDK (0C); inyectable vía `context.adapters` |
+| `apps/web/src/composables/useTransaction.js` | `useTransaccion({ businessId })` — 9 métodos con `explicitBusinessId` opcional | `firebase/firestore`, `resolveBusinessId` | ✅ Parametrizado (0C) |
+| `apps/web/src/composables/useInventory.js` | `useInventory({ businessId })` — 16 métodos + 4 taxonomía con `resolveBusinessId`; `getBusinessStoreSafe()` | `firebase/firestore`, `resolveBusinessId` | ✅ Parametrizado y seguro sin Pinia (0C) |
+| `apps/web/src/composables/useExpenses.js` | `useExpenses({ businessId })` — 12 métodos con `explicitBusinessId` opcional | `firebase/firestore`, `resolveBusinessId` | ✅ Parametrizado (0C) |
 | `apps/web/src/composables/useBusinessSettings.js` | `getDeliveryPlatforms`, `getBusinessConfig`, etc. | `firebase/firestore`, `@/firebaseInit` (sin Vue/Pinia) | ⚠️ Reutilizable en cliente Web SDK (requiere adapter Admin SDK si corre en Node/Cloud Functions) |
-| `apps/web/src/composables/useTransaction.js` | `createTransaction`, `updateTransaction`, `getTransactionByID`, `deleteTransactionByID` | `ensureBusinessId()` (`useBusinessUtils`), `@/firebaseInit` | ⚠️ Casi headless: desacoplar `ensureBusinessId()` pasando `businessId` como parámetro |
 
-### 6.2 Lista B: Lógica Acoplada Actualmente en `.vue` y Composables/Stores con Pinia/Router
+### 6.2 Lista B: Estado de Extracción de `.vue` y Composables/Stores
 
-| Archivo | Símbolo / Líneas | Qué Calcula o Muta | Por Qué Bloquea Ejecución Headless y Plan de Extracción |
-|---|---|---|---|
-| `BasicAccountingRecordsWrapper.vue` | `onMounted` (`L19-50`) | Lee query params, resetea store, define steps | Reemplazar en voz por construcción directa del payload sin pasar por router/wizard |
-| `NavigationBtnBARB.vue` | `isNextButtonEnabled` (`L95-328`), `getValidationMessage` (`L331-419`), `finalizarRegistro` (`L421-566`) | Reglas de validación de todos los pasos + llamadas a `addTransaction`/`addOrder`/`addQuote` + `updateOrderStatus`/`markRecurringPaid` | Extraer `validateTransactionDraft(tx, context)` puro y un orquestador `commitTransactionPipeline(tx, deps)` |
-| `StepAddIncomeDetails.vue` | `selectNewIncomeItemType` (`L688-708`), `selectPresentation` (`L840-851`), `onMontoTargetInput` (`L861-868`), descuentos (`L871-917`), `pricingPolicy`/`isBlockedByPolicy`/`marginEvaluation` (`L784-831`), `hasStockWarning`/`canAddProduct` (`L920-976`), `handleAddProduct` (`L978-995`) | Resolución de presentaciones, granel por monto, descuentos, **MarginGuard** (no existe en el store), validación de stock/composición y `proceedAnyway` | Extraer `buildSaleLineItem(input, product, pricingPolicy, userPermissions)` puro que integre `evaluateMargin` y `validateProductAndCompositionStock` |
-| `SearchProductAsync.vue` | `buildIndex` (`L56-237`), `onSelect` (`L265-341`) | Indexación tokenizada de productos/variantes, exclusión de `RAW_MATERIAL`, invocación a `modifyItemToAddInTransaction` | Extraer `searchCatalogProducts(inventory, query)` puro para resolución de entidades por voz |
-| `StepSalesChannel.vue` | `enabledPlatforms` (`L356, 542-561`), `calculatePackaging` (`L451-501`), `syncToStore` (`L431-449`), `watch(salesChannel/selectedPlatform)` (`L504-539`) | Carga plataformas de delivery, **calcula `packagingItems` y `packagingCost`** (el store NO lo calcula), limpia campos por canal | Extraer `resolveSalesChannelAndPackaging(tx, productsById, deliveryPlatforms)` antes de guardar |
-| `StepPaymentMethod.vue` | `totalAmount` (`L447-465`), `isSubjectToDetraction`/`detractionAmount`/`netAmount` (`L467-485`), `watch` pago parcial/crédito (`L503-676`) | Total autoritativo (`items + packaging + delivery`), **cálculo SPOT (> S/ 700, 1.5%)**, gating `isPremium`, formato `promisedPaymentDate` | Extraer `resolveIncomePaymentAndDetraction(tx, paymentInput, business)` puro |
-| `StepAttachClient.vue` | `isClientRequired` (`L396-404`), `onMounted` (`L538-576`), `selectClient`/`syncDeliveryAddress` (`L436-480`) | Regla de obligatoriedad de cliente y dirección en `DELIVERY`/crédito, asignación de `ANONYMOUS_CLIENT_ID` | Integrar en `validateTransactionDraft` y resolver en servicio de entidades |
-| `StepTransferDetails.vue` | `maxAmount` (`L237-254`), `watch(amount/fromAccount/toAccount)` (`L266-321`) | **Único lugar que valida saldo disponible** (`expectedFinalCash`/`Bank`) y evita `fromAccount === toAccount` | Extraer `validateTransferDraft(tx, dailyBalances)` al dominio antes de persistir |
-| `StepExpenseType.vue` | `selectExpenseCategory` (`L195-211`), `selectOwnerFamilyPreset` (`L214-234`) | Mapea presets (`owner_draw`, etc.) a `category`, `subcategory`, `expensePreset`, `statementLine` y reseteos | Extraer `applyExpenseTypePreset(tx, { category, preset })` |
-| `StepAddExpenseDetails.vue` | `selectNewMaterialType` (`L1850-1854`), `setPurchaseMode`/`activateNewPackageOnTheFly`/`selectMaterialPresentation` (`L1856-1970`), `handleAddMaterial` (`L1972-2033`), `selectLaborRecipient`/`selectPayLaborRole` (`L2120-2221`), `selectOverheadUsage`/splits (`L2227-2326`), `handleExpenseSelected` (`L1585-1660`), `onMounted` `businessProfile` (`L2371-2391`), `isFormValid` (`L2543-2594`) | Empaques "La Casera", variación costo >=5%, `purchaseQuoteThreshold`, `owner_salary`/`family_salary`, `classifyPayroll`, `overheadUsage`, `MIXED` splits, herencia de expense existente | Descomponer en builders puros: `buildMaterialPurchaseItem`, `configureLaborExpense`, `configureOverheadExpense`, `configureOwnerDrawExpense`, `applyExpenseTemplate` |
-| `StepPaymentMethodExpense.vue` | `totalAmount` (`L339-352`), `selectPaymentMethod`/`setPaymentType`/`watch` (`L384-496`) | Valida saldo para contado/parcial, permite crédito sin saldo, sincroniza `setPaymentInfo` | Extraer `resolveExpensePayment(totalAmount, method, paymentType, partialAmount, balances)` |
-| `StepAttachSupplier.vue` | `isInternalOwnerOrFamilyTx` (`L221-228`), `watch(selectedSupplier)` (`L313-341`) | Determina si `supplierId` es obligatorio y copia datos del proveedor | Extraer `isSupplierRequiredForExpense(tx)` |
-| `SearchExpenseAsync.vue` & `SearchProductForExpenseAsync.vue` | `buildIndex`, `get*Debounced`, `onSelect` | Búsqueda en memoria acoplada a DOM (`document.querySelector`) y mutación directa al store | Extraer funciones puras de matching por tokens sin efectos DOM |
-| `useInventory.js`, `useExpenses.js`, `useCompositionStockValidation.js`, `inventoryStore.js` | Múltiples acciones | Llaman `ensureBusinessId()` (usa Pinia + `vue-router`) y `useBusinessStore` / `useTraceability` | Inyectar `{ db, businessId, user }` explícitamente para ejecución headless |
+| Archivo | Símbolo / Líneas | Estado Tras Fase 0A/0B/0C |
+|---|---|---|
+| `BasicAccountingRecordsWrapper.vue` | `onMounted` (`L19-50`) | ℹ️ Solo router/wizard UI; el flujo headless llama directamente a `transactionRunner.js` |
+| `NavigationBtnBARB.vue` | `isNextButtonEnabled`, `getValidationMessage`, `finalizarRegistro` | ✅ Extraído en 0B → consume `validateStep` de `domain/transactions/validateTransactionDraft.js` |
+| `StepAddIncomeDetails.vue` | Presentaciones, granel, descuentos, MarginGuard, stock/composición | ✅ Extraído en 0B → consume `incomeDomain.js` |
+| `SearchProductAsync.vue` | Indexación tokenizada y búsqueda de productos/variantes | ✅ Extraído en 0B → consume `buildProductSearchIndex` / `searchProductsByTokens` |
+| `StepSalesChannel.vue` | Plataformas delivery, `calculatePackaging`, `syncToStore` | ✅ Extraído en 0B → consume `calculatePackagingForItems` / `resolveSalesChannelAndPackaging` |
+| `StepPaymentMethod.vue` | Total autoritativo, SPOT (> S/ 700, 1.5%), pago parcial/crédito | ✅ Extraído en 0B → consume `computeIncomeTotals` / `resolveIncomePaymentAndDetraction` |
+| `StepAttachClient.vue` | Obligatoriedad de cliente/dirección, `ANONYMOUS_CLIENT_ID` | ✅ Extraído en 0B → consume `isClientRequiredForIncome` / `resolveIncomeClient` |
+| `StepTransferDetails.vue` | Validación de saldo disponible y cuentas distintas | ✅ Extraído en 0B → consume `validateTransferDraft` / `resolveTransferAccounts` |
+| `StepExpenseType.vue` | Presets `owner_draw`, `owner_salary`, `family_salary` | ✅ Extraído en 0B → consume `applyExpenseTypePreset` |
+| `StepAddExpenseDetails.vue` | Empaques "La Casera", `labor`, `overhead`, `MIXED` splits, herencia | ✅ Extraído en 0B → consume `expenseDomain.js` |
+| `StepPaymentMethodExpense.vue` | Validación saldo contado/parcial/crédito | ✅ Extraído en 0B → consume `resolveExpensePayment` |
+| `StepAttachSupplier.vue` | Obligatoriedad de `supplierId` | ✅ Extraído en 0B → consume `isSupplierRequiredForExpense` |
+| `SearchExpenseAsync.vue` & `SearchProductForExpenseAsync.vue` | Búsqueda en memoria por tokens | ✅ Extraído en 0B → consume `buildExpenseSearchIndex` / `searchExpensesByTokens` / `buildProductSearchIndex` |
+| `useTransaction.js`, `useInventory.js`, `useExpenses.js` | Inyección de `businessId` y seguridad sin Pinia | ✅ Parametrizados en 0C (`resolveBusinessId` + `getBusinessStoreSafe()`) |
+| `transactionStore.js` | `addTransaction()` (`remoteUpdate`) | ✅ Delegado en 0C a `executeTransactionPayload()` + `createFirestoreTransactionAdapters()` (el wizard UI conserva refs singleton por compatibilidad) |
 
 ---
 
@@ -696,12 +714,19 @@ Si un usuario dicta **múltiples transacciones seguidas en una sola frase** (ej:
 5. **Dependencia de Estado en Memoria en `createPaymentTransaction()` (`L3319`)**:
    - Busca la venta/compra original exclusivamente en `transactionsInStore.value` (a diferencia de `deleteOneTransactionByID` y `deletePaymentFromTransaction`, que hacen fallback a Firestore). Una sesión headless fría fallará al registrar pagos si no precarga `transactionsInStore` o refactoriza a lectura directa en Firestore.
 
-**Recomendación arquitectónica para el Runner Headless / Voz:**
-- Crear una función pura de ejecución `executeTransactionPayload(immutablePayload, context)` que **nunca lea refs globales**, reciba `{ businessId, user, pricingPolicy, deliveryPlatforms, inventoryProducts }` por inyección, ejecute validaciones + cálculos de empaque/detracción/margen sobre un objeto inmutable, realice escrituras idempotentes (o sin reintentos ciegos sobre `stockLog` ya creados), y procese las multisolicitudes en **cola secuencial aislada con payloads independientes**.
+**Estado actual tras Fase 0A/0B/0C (2026-12-19):**
+- Los riesgos #1, #2 y #5 quedaron **resueltos** en el pipeline real: snapshot síncrono inmutable al inicio de `addTransaction()`, cero mutaciones post-`await` sobre `transactionToAdd.value`, idempotencia por `checkpoint` persistente en `useOptimisticSync` / `useInventory` / `useExpenses` / `transactionRunner.js`, y fallback Firestore en `createPaymentTransaction()`.
+- Para voz y multisolicitudes (riesgos #3 y #4), utilizar **`executeTransactionPayload` y `executeTransactionBatch`** de `apps/web/src/services/transactions/transactionRunner.js` junto con **`createFirestoreTransactionAdapters`** (o adapters Admin SDK en backend): no leen refs globales, validan estrictamente antes de escribir, y ejecutan lotes estrictamente en secuencia actualizando `finalBalances` y `finalProductsById` (stock + CPP) sin mutar los inputs del llamador.
 
 ---
 
 ## Changelog
+
+### [2026-12-19 - Versión 1.1.0]
+- Actualizado el mapa de archivos y auditoría de desacoplamiento tras completar las Sub-fases **0A**, **0B** y **0C**.
+- **Lista A** ampliada con la capa pura `apps/web/src/domain/transactions/*`, el motor headless `apps/web/src/services/transactions/transactionRunner.js`, `firestoreTransactionAdapters.js`, `businessCapabilities.js` y los 3 composables parametrizados (`useTransaction.js`, `useInventory.js`, `useExpenses.js` con `resolveBusinessId` y `getBusinessStoreSafe()`).
+- **Lista B** actualizada marcando todas las extracciones completadas y la delegación de `transactionStore.addTransaction()` a `executeTransactionPayload()`.
+- Registrados los bugs corregidos en 0A (`resetTransactionToAdd`, `amount: 0`, `getTransactionToAddTotal`, `setPaymentInfo`, `StepAddIncomePreview`, `baseQuantity` a 3 decimales vs `roundStock` a 2 decimales, idempotencia por checkpoint y fallback Firestore en `createPaymentTransaction`).
 
 ### [2026-12-16 - Versión 1.0.0]
 - Creación inicial del Blueprint Maestro del Flujo de Transacciones WALA con diagramas Mermaid End-to-End, esquemas completos de estado y Firestore, paso a paso 1-2-3 para los 5 flujos principales (`income`, `materials`, `labor`, `overhead`/`owner_draw`, `transfer`), trazado de empaques/presentaciones/delivery, matemáticas y orden de stock, y auditoría completa de desacoplamiento para motor headless por voz.

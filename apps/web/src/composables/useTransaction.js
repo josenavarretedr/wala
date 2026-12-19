@@ -8,10 +8,18 @@ import { ensureBusinessId } from "@/composables/useBusinessUtils";
 
 const db = getFirestore(appFirebase);
 
-export function useTransaccion() {
-  const createTransaction = async (transaction) => {
+export function useTransaccion(options = {}) {
+  const defaultBusinessId = typeof options === 'string'
+    ? options
+    : (options?.businessId || null);
+
+  const resolveBusinessId = (explicitBusinessId = null) => (
+    explicitBusinessId || defaultBusinessId || ensureBusinessId()
+  );
+
+  const createTransaction = async (transaction, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
       // ✅ IMPORTANTE: Validar que uuid existe
       if (!transaction.uuid) {
@@ -37,9 +45,9 @@ export function useTransaccion() {
     }
   };
 
-  const updateTransaction = async (transactionId, updatedData) => {
+  const updateTransaction = async (transactionId, updatedData, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
 
       const transactionRef = doc(db, 'businesses', businessId, 'transactions', transactionId);
@@ -53,9 +61,9 @@ export function useTransaccion() {
     }
   };
 
-  const getAllTransactions = async () => {
+  const getAllTransactions = async (explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
 
       console.log('El id del negocio es, desde el useTransactions: ', businessId);
@@ -80,9 +88,9 @@ export function useTransaccion() {
     }
   };
 
-  const getTransactionByID = async (transactionID) => {
+  const getTransactionByID = async (transactionID, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
       console.log('El id del negocio es, desde el useTransactions: ', businessId);
       const transactionRef = doc(db, `businesses/${businessId}/transactions`, transactionID);
       const docSnap = await getDoc(transactionRef);
@@ -101,8 +109,8 @@ export function useTransaccion() {
     }
   };
 
-  const getTransactionsTodayCmps = async () => {
-    const businessId = ensureBusinessId();
+  const getTransactionsTodayCmps = async (explicitBusinessId = null) => {
+    const businessId = resolveBusinessId(explicitBusinessId);
     console.log('El id del negocio es, desde el useTransactions: ', businessId);
 
 
@@ -143,8 +151,8 @@ export function useTransaccion() {
    * @param {string} dayString - Fecha en formato 'yyyy-MM-dd'
    * @returns {Promise<Array>} - Array de transacciones del día
    */
-  const getTransactionsByDay = async (dayString) => {
-    const businessId = ensureBusinessId();
+  const getTransactionsByDay = async (dayString, explicitBusinessId = null) => {
+    const businessId = resolveBusinessId(explicitBusinessId);
     console.log('Obteniendo transacciones del día:', dayString);
 
     let transactions = [];
@@ -175,9 +183,9 @@ export function useTransaccion() {
     return transactions;
   };
 
-  const getTransactionsRange = async (startDate, endDate) => {
+  const getTransactionsRange = async (startDate, endDate, explicitBusinessId = null) => {
     // Implementar función para obtener transacciones en un rango de fechas
-    const businessId = ensureBusinessId();
+    const businessId = resolveBusinessId(explicitBusinessId);
     console.log('El id del negocio es, desde el useTransactions: ', businessId);
 
     let transactions = [];
@@ -199,9 +207,9 @@ export function useTransaccion() {
     return transactions;
   };
 
-  const deleteTransactionByID = async (transactionID) => {
+  const deleteTransactionByID = async (transactionID, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
       console.log('Deleting transaction:', transactionID, 'from business:', businessId);
 
       const transactionRef = doc(db, `businesses/${businessId}/transactions`, transactionID);
@@ -220,9 +228,9 @@ export function useTransaccion() {
    * @param {number} limit - Número máximo de transacciones a obtener (por defecto 5)
    * @returns {Array} Array de transacciones de cierre ordenadas de más reciente a más antigua
    */
-  const getLastClosureTransactions = async (limit = 5) => {
+  const getLastClosureTransactions = async (limit = 5, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
       console.log('Buscando últimas transacciones de cierre para el negocio:', businessId);
 
       // OPTIMIZADO: Query directa con filtro + ordenamiento en Firestore

@@ -9,15 +9,24 @@ import { classifyOverhead } from '@/utils/overheadClassifier';
 
 const db = getFirestore(appFirebase);
 
-export function useExpenses() {
+export function useExpenses(options = {}) {
+  const defaultBusinessId = typeof options === 'string'
+    ? options
+    : (options?.businessId || null);
+
+  const resolveBusinessId = (explicitBusinessId = null) => (
+    explicitBusinessId || defaultBusinessId || ensureBusinessId()
+  );
+
   /**
    * Busca expenses por descripción (case-insensitive)
    * @param {string} searchTerm - Término de búsqueda
+   * @param {string|null} [explicitBusinessId=null] - Business ID explícito opcional
    * @returns {Promise<Array>} Array de expenses que coinciden
    */
-  const searchExpensesByDescription = async (searchTerm) => {
+  const searchExpensesByDescription = async (searchTerm, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
       const expensesSnapshot = await getDocs(collection(db, `businesses/${businessId}/expenses`));
 
       const expenses = [];
@@ -99,9 +108,9 @@ export function useExpenses() {
    * @param {Object} logData - Datos del primer log (amount, date, transactionRef, account, notes, materialItems)
    * @returns {Promise<string>} UUID del expense creado
    */
-  const createExpenseWithLog = async (expenseData, logData) => {
+  const createExpenseWithLog = async (expenseData, logData, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
       // Si se proporciona un UUID específico, usarlo
       const expenseId = expenseData.uuid || uuidv4();
@@ -283,9 +292,9 @@ export function useExpenses() {
    * @param {string} expenseId - UUID del expense
    * @param {Object} logData - Datos del log (amount, date, transactionRef, account, notes, materialItems)
    */
-  const addLogToExpense = async (expenseId, logData) => {
+  const addLogToExpense = async (expenseId, logData, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
       const expenseRef = doc(db, `businesses/${businessId}/expenses`, expenseId);
       const logId = logData?.logId || uuidv4();
 
@@ -356,9 +365,9 @@ export function useExpenses() {
    * Actualiza los metadatos calculados de un expense
    * @param {string} expenseId - UUID del expense
    */
-  const updateExpenseMetadata = async (expenseId) => {
+  const updateExpenseMetadata = async (expenseId, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
       const expenseRef = doc(db, `businesses/${businessId}/expenses`, expenseId);
 
       // Obtener el expense actual
@@ -457,9 +466,9 @@ export function useExpenses() {
    * @param {string} expenseId - UUID del expense
    * @returns {Promise<Object|null>} Expense data o null si no existe
    */
-  const getExpenseById = async (expenseId) => {
+  const getExpenseById = async (expenseId, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
       const expenseRef = doc(db, `businesses/${businessId}/expenses`, expenseId);
       const expenseDoc = await getDoc(expenseRef);
 
@@ -482,9 +491,9 @@ export function useExpenses() {
    * Obtiene todos los expenses con metadata calculada
    * @returns {Promise<Array>} Array de expenses
    */
-  const getAllExpensesWithMetadata = async () => {
+  const getAllExpensesWithMetadata = async (explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
       const expensesSnapshot = await getDocs(collection(db, `businesses/${businessId}/expenses`));
 
       const expenses = [];
@@ -511,9 +520,9 @@ export function useExpenses() {
    * @param {Date|Timestamp} endDate - Fecha de fin
    * @returns {Promise<Array>} Array de expenses con sus logs filtrados y total calculado
    */
-  const getExpensesByBucketAndDateRange = async (bucket, startDate, endDate) => {
+  const getExpensesByBucketAndDateRange = async (bucket, startDate, endDate, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
       if (!bucket) {
         throw new Error('Bucket es requerido para filtrar expenses');
@@ -598,9 +607,9 @@ export function useExpenses() {
   // FUNCIONES LEGACY (mantener por compatibilidad)
   // ============================================
 
-  const createExpense = async (expense, transactionRef) => {
+  const createExpense = async (expense, transactionRef, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
       const expenseRef = doc(db, `businesses/${businessId}/expenses`, expense.uuid);
       await setDoc(expenseRef, {
@@ -615,9 +624,9 @@ export function useExpenses() {
     }
   };
 
-  const getAllExpenses = async () => {
+  const getAllExpenses = async (explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
       const expensesSnapshot = await getDocs(collection(db, `businesses/${businessId}/expenses`));
       const expenses = [];
@@ -634,9 +643,9 @@ export function useExpenses() {
     }
   };
 
-  const updateExpense = async (expenseId, updatedData) => {
+  const updateExpense = async (expenseId, updatedData, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
       const expenseRef = doc(db, `businesses/${businessId}/expenses`, expenseId);
       await updateDoc(expenseRef, {
@@ -649,9 +658,9 @@ export function useExpenses() {
     }
   };
 
-  const deleteExpenseByID = async (expenseID) => {
+  const deleteExpenseByID = async (expenseID, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
       const expenseRef = doc(db, `businesses/${businessId}/expenses`, expenseID);
       await deleteDoc(expenseRef);
@@ -662,9 +671,9 @@ export function useExpenses() {
     }
   };
 
-  const deleteExpenseByTransactionRef = async (transactionRef) => {
+  const deleteExpenseByTransactionRef = async (transactionRef, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
       const expensesQuery = query(
         collection(db, `businesses/${businessId}/expenses`),
