@@ -28,6 +28,14 @@ const routes = [
       useExactTitle: true
     }
   },
+  {
+    path: '/pruebasvoz',
+    name: 'VoiceTesting',
+    component: () => import('@/views/testing/VoiceTesting.vue'),
+    meta: {
+      title: 'Pruebas de Voz (WALA)'
+    }
+  },
 
   // Autenticación
   {
