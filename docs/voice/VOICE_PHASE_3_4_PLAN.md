@@ -1,8 +1,8 @@
 # 🎙️ Plan Técnico de Implementación — Fases 3 y 4: Hidratador Frontend, Grabador Multiplataforma y UX de Confirmación 1-Tap (WALA)
 
 **Última actualización:** 2026-12-19  
-**Versión:** 1.0.1  
-**Estado:** 🔄 En ejecución — Etapa 4B completada (listo para iniciar Etapa 4C)  
+**Versión:** 1.1.0  
+**Estado:** ✅ Completado (listo para piloto Fase 5)  
 **Rama de trabajo:** `feat/voice-phase3-4-ui` *(partiendo de `feat/voice-phase1-2-gemini`)*  
 **Referencias clave:**
 - [TRANSACTION_FLOW_BLUEPRINT.md](../transactions/TRANSACTION_FLOW_BLUEPRINT.md) — Fuente única de verdad del flujo de transacciones WALA.
@@ -33,7 +33,7 @@ Este documento define la arquitectura frontend, la normalización de errores, la
 - [x] **Etapa 3B** — Composable Orquestador `useVoiceTransactionHydrator` + Guardado Real y Puentes al Wizard (Fase 3)
 - [x] **Etapa 4A** — Grabador Multiplataforma `useVoiceRecorder` + Validación en `/pruebasvoz` (Fase 4)
 - [x] **Etapa 4B** — Componentes UI de Confirmación 1-Tap y Bandeja de Multisolicitudes (Fase 4)
-- [ ] **Etapa 4C** — Integración en Producción con Feature Flag + Checklist Móvil + Cierre Documental (Fase 4)
+- [x] **Etapa 4C** — Integración en Producción con Feature Flag + Checklist Móvil + Cierre Documental (Fase 4)
 
 ---
 
@@ -121,7 +121,7 @@ flowchart TD
 
   subgraph PersistAndEscape["Fase 3B — Guardado Real y Puente Manual"]
     RUNNER["Fase 0: executeTransactionBatch()<br/>+ createFirestoreTransactionAdapters()"]
-    STORES["Refresco UI/Stores<br/>transactionStore.getTransactionsToday()<br/>accountsBalanceStore.forceReloadSummary()"]
+    STORES["Refresco UI/Stores<br/>transactionStore.getTransactionsToday()<br/>accountsBalanceStore.setTransactions(...) (sin forceReloadSummary)"]
     WIZARD["BasicAccountingRecordsWrapper.vue (?fromVoice=1)<br/>transactionToAdd + transactionFlowStore.defineDynamicSteps()"]
     BATCH -->|"Confirmar y guardar (solo Verde seleccionados)"| RUNNER
     RUNNER -->|"Éxito total o reporte parcial reintentable"| STORES
@@ -399,20 +399,20 @@ Los componentes vivirán en `apps/web/src/components/voice/` usando estrictament
 **Objetivo:** Exponer la entrada de voz en producción bajo feature flag y permisos, validar paridad mobile (`375px`) y desktop, y cerrar la documentación lista para el piloto de Fase 5.
 
 #### Checklist de tareas
-- [ ] Crear composable ligero `apps/web/src/composables/useVoiceAccess.js` (o helper integrado en `MainBtns.vue`):
+- [x] Crear composable ligero `apps/web/src/composables/useVoiceAccess.js`:
   - Lee `voiceTransactionsEnabled` y `voiceDailyLimit` desde `businesses/{businessId}/settings/config` (vía `useBusinessSettings().getConfig(businessId)`).
   - **Sin lectura directa a `voiceUsage/{dayKey}`:** `firestore.rules` no expone lectura cliente para `voiceUsage`; el estado de `quotaRemaining` se alimenta exclusivamente en sesión a partir de la respuesta de `processVoiceTransaction` (y `quotaInfo` si llega `resource-exhausted`).
   - Evalúa permiso de crear movimientos (`businessStore.isCurrentUserManager || userStore.isCurrentBusinessManager || userStore.hasPermission('crearMovimientos') || businessStore.hasPermission('crearMovimientos')`).
   - Expone `isVoiceVisible` (`flag === true && hasCreatePermission`), `quotaRemaining`, `quotaLimit`, `isQuotaLow` (`quotaRemaining !== null && quotaRemaining > 0 && quotaRemaining <= 5`), `isQuotaExhausted` (`quotaRemaining === 0`), y `updateQuotaFromResponse({ quotaRemaining, quotaLimit })`.
-- [ ] Integrar punto de entrada en `apps/web/src/components/Dashboard/MainBtns.vue` (y `DashboardRedirect.vue` si corresponde):
-  - Botón de voz visible **únicamente** si `isVoiceVisible === true`.
-  - Respeta apertura/cierre del día (igual que `NewRecordBtn.vue`).
-  - Muestra badge discreto cuando `isQuotaLow` (`Quedan N`) y deshabilita con mensaje de reinicio diario cuando `isQuotaExhausted`.
-  - Monta `VoiceCaptureModal.vue` (`<Teleport to="body">`) y al recibir `saved` actualiza inmediatamente `transactionStore.transactionsInStore` (`getTransactionsToday()` / merge inmediato) y sincroniza `accountsBalanceStore.setTransactions(...)` sin competir contra el recálculo asíncrono de `dailySummaries` (el listener `onSnapshot` de `ResumenDay.vue` converge automáticamente cuando termina `onTransactionWrite`).
-- [ ] Verificación responsive mobile (`375px`) y desktop + `npm test -w web` + `npm run build -w web`.
-- [ ] Cierre documental siguiendo `docs/DOC_MAINTENANCE_CHECKLIST.md`:
-  - Marcar todas las etapas `3A`–`4C` en `[x]` en `docs/voice/VOICE_PHASE_3_4_PLAN.md` y actualizar estado a `✅ Completado`.
-  - Completar la Sección 7 (**Checklist de Verificación en Dispositivo Real — Piloto Fase 5**).
+- [x] Integrar punto de entrada `apps/web/src/components/voice/VoiceEntryBtn.vue` en `apps/web/src/components/Dashboard/MainBtns.vue`:
+  - Botón de voz (`VoiceEntryBtn.vue`) visible **únicamente** si `isVoiceVisible === true` (mantiene intacto el layout 2:3 de `MainBtns.vue` cuando está oculto).
+  - Respeta apertura/cierre del día (igual que `NewRecordBtn.vue`, incluyendo cuenta regresiva de medianoche).
+  - Muestra badge discreto cuando `isQuotaLow` (`Quedan N` / `N` en móvil) y deshabilita con mensaje de reinicio diario cuando `isQuotaExhausted`.
+  - Monta `VoiceCaptureModal.vue` (`<Teleport to="body">`) y al recibir `saved` muestra confirmación sin llamar `forceReloadSummary()` (la sincronización inmediata de `transactionStore.transactionsInStore` y `accountsBalanceStore.setTransactions(...)` ocurre dentro de `useVoiceTransactionHydrator` sin competir con `onTransactionWrite`, dejando que el listener `onSnapshot` de `ResumenDay.vue` actualice `dailySummary`).
+- [x] Verificación responsive mobile (`375px`) y desktop + `npm test -w web` + `npm run build -w web`.
+- [x] Cierre documental siguiendo `docs/DOC_MAINTENANCE_CHECKLIST.md`:
+  - Marcar todas las etapas `3A`–`4C` en `[x]` en `docs/voice/VOICE_PHASE_3_4_PLAN.md` y actualizar estado a `✅ Completado (listo para piloto Fase 5)`.
+  - Mantener la Sección 7 (**Checklist de Verificación en Dispositivo Real (Pre-Piloto Fase 5)**) pendiente de QA manual en dispositivos reales antes de habilitar el piloto en negocios de producción.
   - Actualizar `docs/README.md` cambiando el estado de `VOICE_PHASE_3_4_PLAN.md` a `✅ Activo`.
 
 #### Criterios de aceptación
@@ -426,7 +426,7 @@ Los componentes vivirán en `apps/web/src/components/voice/` usando estrictament
 
 ## 7. Checklist de Verificación en Dispositivo Real (Pre-Piloto Fase 5)
 
-*(Se validará manualmente al cierre de la Etapa 4C antes de habilitar el piloto en negocios reales).*
+*(Pendiente de QA manual en dispositivos reales antes de habilitar el piloto en negocios de producción).*
 
 ### Matriz de Dispositivos
 - [ ] **iPhone + Safari (iOS):** solicitud de permiso de micrófono, grabación nativa `audio/mp4`, normalización en backend a `audio/m4a`, liberación de indicador rojo de micrófono al detener/cancelar/cerrar modal.
@@ -448,6 +448,13 @@ Los componentes vivirán en `apps/web/src/components/voice/` usando estrictament
 ---
 
 ## Changelog
+
+### [2026-12-19 - Versión 1.1.0]
+- **Implementación de Fases 3 y 4 completada (listo para piloto Fase 5):**
+  - **Etapa 4A:** implementado el grabador multiplataforma `useVoiceRecorder.js` (Chrome/Android `audio/webm;codecs=opus` y Safari/iOS `audio/mp4`, nivel de audio con `AnalyserNode`, auto-stop a `60 s`, límite `<= 2 MB`, limpieza estricta de tracks y fallback a modo texto), validado en `/pruebasvoz` junto a `useVoiceTransactionHydrator.js` y cubierto con `useVoiceRecorder.test.js`.
+  - **Etapa 4B:** creados los componentes editoriales WALA de captura, confirmación 1-tap y bandeja de multisolicitudes (`VoiceCaptureModal.vue`, `VoiceOperationCard.vue`, `VoiceUnsupportedCard.vue`, `VoiceBatchReview.vue`) con resolución inline sin re-invocar a Gemini, validación acumulada de saldo en lote y pruebas en `voiceUiHelpers.test.js`.
+  - **Etapa 4C:** integrado el acceso en producción bajo feature flag y permisos mediante `useVoiceAccess.js` (sin lecturas directas a `voiceUsage/{dayKey}` en Firestore) y `VoiceEntryBtn.vue` dentro de `MainBtns.vue` (respetando apertura/cierre de caja, sin llamadas a `forceReloadSummary()`, diseño responsive `375px`/desktop y preservación exacta del layout 2:3 cuando está oculto).
+  - **Cierre documental:** actualizados `docs/voice/VOICE_PHASE_3_4_PLAN.md` (estado `✅ Completado (listo para piloto Fase 5)`) y `docs/README.md` (`✅ Activo`). La Sección 7 queda pendiente de QA manual en dispositivos reales antes de activar el piloto en negocios de producción.
 
 ### [2026-12-19 - Versión 1.0.1]
 - **Precisiones incorporadas tras revisión y aprobación de Etapa 0:**
