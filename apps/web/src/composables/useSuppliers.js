@@ -59,12 +59,34 @@ export function useSuppliers() {
         limit(200)
       );
 
-      const snapshot = await getDocs(q);
+      let snapshot;
+      let usedFallback = false;
+      try {
+        snapshot = await getDocs(q);
+      } catch (queryErr) {
+        if (queryErr?.code !== 'failed-precondition') {
+          throw queryErr;
+        }
+        console.warn('⚠️ Índice compuesto de proveedores pendiente; usando consulta alternativa:', queryErr.message);
+        usedFallback = true;
+        snapshot = await getDocs(
+          query(
+            suppliersRef,
+            where('isActive', '==', true),
+            limit(200)
+          )
+        );
+      }
+
       let results = snapshot.docs.map(docSnap => ({
         id: docSnap.id,
         supplierId: docSnap.id,
         ...docSnap.data()
       }));
+
+      if (usedFallback) {
+        results.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
+      }
 
       // Reconciliar totales desde egresos reales para corregir metadata desfasada (ej. compras previas sin sync)
       try {
@@ -442,12 +464,45 @@ export function useSupplierDetails(supplierId) {
         limit(100)
       );
 
-      const snapshot = await getDocs(q);
-      transactions.value = snapshot.docs.map(doc => ({
-        id: doc.id,
-        uuid: doc.id,
-        ...doc.data()
+      let snapshot;
+      let usedFallback = false;
+      try {
+        snapshot = await getDocs(q);
+      } catch (queryErr) {
+        if (queryErr?.code !== 'failed-precondition') {
+          throw queryErr;
+        }
+        console.warn('⚠️ Índice compuesto de transacciones de proveedor pendiente; usando consulta alternativa:', queryErr.message);
+        usedFallback = true;
+        snapshot = await getDocs(
+          query(
+            transactionsRef,
+            where('supplierId', '==', supplierId)
+          )
+        );
+      }
+
+      let docsList = snapshot.docs.map(docSnap => ({
+        id: docSnap.id,
+        uuid: docSnap.id,
+        ...docSnap.data()
       }));
+
+      if (usedFallback) {
+        const getTimestampMs = (ts) => {
+          if (!ts) return 0;
+          if (typeof ts.toMillis === 'function') return ts.toMillis();
+          if (typeof ts.seconds === 'number') return ts.seconds * 1000;
+          const parsed = new Date(ts).getTime();
+          return Number.isNaN(parsed) ? 0 : parsed;
+        };
+        docsList = docsList
+          .filter(tx => tx.type === 'expense')
+          .sort((a, b) => getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt))
+          .slice(0, 100);
+      }
+
+      transactions.value = docsList;
 
       // Si las transacciones cargadas no coinciden con la metadata guardada del proveedor, sincronizar en Firestore
       if (transactions.value.length > 0 && transactions.value.length < 100 && supplier.value) {
