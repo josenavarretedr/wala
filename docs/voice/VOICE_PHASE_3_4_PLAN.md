@@ -2,7 +2,7 @@
 
 **Última actualización:** 2026-12-19  
 **Versión:** 1.0.1  
-**Estado:** 🔄 En ejecución — Etapa 3A completada (listo para iniciar Etapa 3B)  
+**Estado:** 🔄 En ejecución — Etapa 3B completada (listo para iniciar Etapa 4A)  
 **Rama de trabajo:** `feat/voice-phase3-4-ui` *(partiendo de `feat/voice-phase1-2-gemini`)*  
 **Referencias clave:**
 - [TRANSACTION_FLOW_BLUEPRINT.md](../transactions/TRANSACTION_FLOW_BLUEPRINT.md) — Fuente única de verdad del flujo de transacciones WALA.
@@ -30,7 +30,7 @@ Este documento define la arquitectura frontend, la normalización de errores, la
 ## Progreso General (Checkpoints)
 
 - [x] **Etapa 3A** — Cliente Callable, Normalización de Errores y Motor de Hidratación/Semáforo (Fase 3)
-- [ ] **Etapa 3B** — Composable Orquestador `useVoiceTransactionHydrator` + Guardado Real y Puentes al Wizard (Fase 3)
+- [x] **Etapa 3B** — Composable Orquestador `useVoiceTransactionHydrator` + Guardado Real y Puentes al Wizard (Fase 3)
 - [ ] **Etapa 4A** — Grabador Multiplataforma `useVoiceRecorder` + Validación en `/pruebasvoz` (Fase 4)
 - [ ] **Etapa 4B** — Componentes UI de Confirmación 1-Tap y Bandeja de Multisolicitudes (Fase 4)
 - [ ] **Etapa 4C** — Integración en Producción con Feature Flag + Checklist Móvil + Cierre Documental (Fase 4)
@@ -302,10 +302,10 @@ Los componentes vivirán en `apps/web/src/components/voice/` usando estrictament
 **Objetivo:** Crear el composable reactivo completo que conecta `voiceTransactionApi`, el hidratador de Etapa 3A, `executeTransactionBatch` de Fase 0 y los puentes hacia `BasicAccountingRecordsWrapper.vue`.
 
 #### Checklist de tareas
-- [ ] Crear `apps/web/src/services/voice/voiceWizardBridge.js` (helpers puros y testeables para hidratación de `transactionToAdd` + cálculo de paso objetivo):
+- [x] Crear `apps/web/src/services/voice/voiceWizardBridge.js` (helpers puros y testeables para hidratación de `transactionToAdd` + cálculo de paso objetivo):
   - `buildManualWizardStateFromDraft(draftItem, context)` (mapea `'Detalles ingreso' → 'Detalles pedido'`, o Preview si `validation.valid === true`).
   - `buildManualWizardStateFromUnsupported(unsupportedItem, context)` (prellena `expense/materials` con `prefillHint` en paso `'Detalles egreso'`, o tipo aproximado si `unsupported_operation_type`).
-- [ ] Crear `apps/web/src/composables/useVoiceTransactionHydrator.js`:
+- [x] Crear `apps/web/src/composables/useVoiceTransactionHydrator.js`:
   - Estado reactivo completo: `status` (`'idle' | 'processing' | 'review' | 'saving' | 'done' | 'error'`), `transcript`, `overallConfidence`, `voiceStatus`, `quotaRemaining`, `quotaLimit`, `dayKey`, `draftItems[]` (con `id`, `selected`, `readiness`, `hydratedPayload`, `inlineFixes`, `saveStatus: 'pending' | 'saved' | 'failed'`, `saveResult`, `saveError`), `unsupportedItems[]`, `globalAmbiguities[]`, `lastMeta` (`requestId`, `modelId`, `finalModel`, `thinkingLevel`, `escalated`, `latencyMs`, `usage`, `estimatedCostUsd`), `error`, `lastSaveReport`.
   - Computeds de conveniencia: `selectedDraftItems`, `batchBalanceValidation` (evaluado vía `validateVoiceBatchBalances` sobre los seleccionados), `canConfirmSave` (al menos 1 seleccionado, todos seleccionados en `'ready'` y `batchBalanceValidation.valid === true`), `readyCount`, `needsInputCount`, `blockedCount`, `hasFailedItems`.
   - Acciones:
@@ -317,9 +317,9 @@ Los componentes vivirán en `apps/web/src/components/voice/` usando estrictament
     - `openDraftInManualWizard(index)` y `openUnsupportedInManualWizard(index)` → ejecutan `defineDynamicSteps(type)` antes de hidratar `transactionToAdd`, asignan `flow.currentStep` y navegan con `query: { fromVoice: '1' }`.
     - `reset()`
   - Inyección opcional de dependencias (`{ api, executeBatch, loadContext, onAfterSave, wizardNavigator }`) para pruebas deterministas 100% aisladas.
-- [ ] Actualizar `apps/web/src/views/basicAccountingRecords/BasicAccountingRecordsWrapper.vue`:
+- [x] Actualizar `apps/web/src/views/basicAccountingRecords/BasicAccountingRecordsWrapper.vue`:
   - En `onMounted`, si `route.query.fromVoice === '1'`, no ejecutar `resetTransactionToAdd()` ni sobrescribir `flow.currentStep` (manteniendo el estado pre-hidratado por el puente de voz).
-- [ ] Actualizar `apps/web/package.json` (`"test"` incluye `src/composables/**/*.test.js`) y crear `apps/web/src/composables/useVoiceTransactionHydrator.test.js`:
+- [x] Actualizar `apps/web/package.json` (`"test"` incluye `src/composables/**/*.test.js`) y crear `apps/web/src/composables/useVoiceTransactionHydrator.test.js`:
   - Cobertura: 1 operación lista + guardado real mockeado; lote de 3 operaciones; fallo parcial (2 guardadas + 1 fallida) y reintento sin duplicar; `patchDraftItem` pasando una tarjeta de `needs_input` (Ámbar) a `ready` (Verde) con 0 llamadas extra a Gemini; apertura de borrador y de `materials_purchase_manual_only` en wizard manual.
 
 #### Criterios de aceptación
