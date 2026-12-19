@@ -55,8 +55,12 @@ export function useExpenses() {
     try {
       const purchaseLogsPromises = materialItems
         .filter(item => item.productId) // Solo items con productId
-        .map(async (item) => {
-          const logId = uuidv4();
+        .map(async (item, index) => {
+          const logId =
+            item.purchaseLogId ||
+            (logData?.logId
+              ? `${logData.logId}_${item.uuid || item.productId || index}`
+              : uuidv4());
           const purchaseLogRef = doc(
             db,
             `businesses/${businessId}/products/${item.productId}/purchaseLogs`,
@@ -101,6 +105,34 @@ export function useExpenses() {
 
       // Si se proporciona un UUID específico, usarlo
       const expenseId = expenseData.uuid || uuidv4();
+      const deterministicLogId = logData?.logId || uuidv4();
+      const expenseRef = doc(db, `businesses/${businessId}/expenses`, expenseId);
+
+      // Idempotencia: si se indicó UUID explícito y el documento ya existe, no sobrescribir
+      if (expenseData.uuid) {
+        const existingExpenseDoc = await getDoc(expenseRef);
+        if (existingExpenseDoc.exists()) {
+          console.log('ℹ️ [IDEMPOTENCY] Expense ya existe, omitiendo sobrescritura:', expenseId);
+          if (expenseData.category === 'materials') {
+            const cleanedExistingMaterials = (logData.materialItems || []).map(item => ({
+              uuid: item.uuid || null,
+              productId: item.productId || null,
+              description: item.description || null,
+              quantity: item.quantity || 0,
+              unit: item.unit || null,
+              cost: item.cost || 0,
+              totalCost: item.totalCost || 0,
+              oldOrNewProduct: item.oldOrNewProduct || null,
+              stockLogId: item.stockLogId || null,
+            }));
+            await createPurchaseLogs(businessId, cleanedExistingMaterials, expenseId, {
+              ...logData,
+              logId: deterministicLogId,
+            });
+          }
+          return expenseId;
+        }
+      }
 
       const now = serverTimestamp();
       const nowDate = new Date();
@@ -153,11 +185,13 @@ export function useExpenses() {
           updatedAt: now,
         };
 
-        const expenseRef = doc(db, `businesses/${businessId}/expenses`, expenseId);
         await setDoc(expenseRef, expenseDoc);
 
         // Crear purchaseLogs para cada producto
-        await createPurchaseLogs(businessId, cleanedMaterialItems, expenseId, logData);
+        await createPurchaseLogs(businessId, cleanedMaterialItems, expenseId, {
+          ...logData,
+          logId: deterministicLogId,
+        });
 
         console.log('✅ Expense de materials creado:', expenseId, {
           items: cleanedMaterialItems.length,
@@ -177,7 +211,7 @@ export function useExpenses() {
         transactionRef: logData.transactionRef,
         account: logData.account,
         notes: logData.notes || null,
-        logId: uuidv4(),
+        logId: deterministicLogId,
         createdAt: nowDate,
       };
 
@@ -234,7 +268,6 @@ export function useExpenses() {
         }
       }
 
-      const expenseRef = doc(db, `businesses/${businessId}/expenses`, expenseId);
       await setDoc(expenseRef, expenseDoc);
 
       console.log('✅ Expense created with first log:', expenseId);
@@ -254,6 +287,22 @@ export function useExpenses() {
     try {
       const businessId = ensureBusinessId();
       const expenseRef = doc(db, `businesses/${businessId}/expenses`, expenseId);
+      const logId = logData?.logId || uuidv4();
+
+      // Idempotencia: evitar duplicar el log en reintentos cuando se pasa logData.logId
+      if (logData?.logId) {
+        const expenseSnap = await getDoc(expenseRef);
+        if (expenseSnap.exists()) {
+          const existingLogs = expenseSnap.data()?.logs || [];
+          if (existingLogs.some((log) => log && log.logId === logId)) {
+            console.log('ℹ️ [IDEMPOTENCY] Log ya existe en expense, omitiendo duplicado:', {
+              expenseId,
+              logId
+            });
+            return logId;
+          }
+        }
+      }
 
       const nowDate = new Date(); // Usar Date() en lugar de serverTimestamp()
 
@@ -263,7 +312,7 @@ export function useExpenses() {
         transactionRef: logData.transactionRef,
         account: logData.account,
         notes: logData.notes || null,
-        logId: uuidv4(),
+        logId,
         createdAt: nowDate, // Usar Date() en lugar de serverTimestamp()
       };
 
@@ -296,6 +345,7 @@ export function useExpenses() {
       });
 
       console.log('✅ Log added to expense:', expenseId);
+      return logId;
     } catch (error) {
       console.error('❌ Error adding log to expense: ', error);
       throw error;

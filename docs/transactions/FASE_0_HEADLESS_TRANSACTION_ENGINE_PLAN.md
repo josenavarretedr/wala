@@ -15,7 +15,7 @@ Dejar el motor de transacciones de WALA 100% desacoplado de los componentes `.vu
 
 ## Progreso General (Checkpoints)
 
-- [ ] **Sub-fase 0A** — Corrección de Bugs Críticos, Consistencia y Seguridad de Concurrencia
+- [x] **Sub-fase 0A** — Corrección de Bugs Críticos, Consistencia y Seguridad de Concurrencia
 - [ ] **Sub-fase 0B** — Extracción de Lógica de Dominio Pura (Sin Pinia, Sin Router, Sin DOM)
 - [ ] **Sub-fase 0C** — Motor Headless Inmutable para Voz y Multisolicitudes + Actualización Documental
 
@@ -40,7 +40,7 @@ Dejar el motor de transacciones de WALA 100% desacoplado de los componentes `.vu
 ## Sub-fase 0A — Corrección de Bugs Críticos, Consistencia y Seguridad de Concurrencia
 
 ### Archivos a modificar
-- [ ] `apps/web/src/stores/transaction/transactionStore.js`
+- [x] `apps/web/src/stores/transaction/transactionStore.js`
   - Eliminar import sin uso `import { fromJSON } from 'postcss'` (`L26`).
   - **Snapshot síncrono inmutable:** Capturar `initialSnapshot` de forma **síncrona al inicio de `addTransaction()`** (después de estampar `userId`, `registeredBy`, `amount`, `payments` y `uuid`, y antes de encolar en `executeOptimistically`).
   - **Cero lecturas/mutaciones post-`await` sobre `transactionToAdd.value` dentro de `remoteUpdate()`:**
@@ -59,26 +59,26 @@ Dejar el motor de transacciones de WALA 100% desacoplado de los componentes `.vu
     - `addItemToTransaction()`: usar `toBaseQuantity(presQty, factor)` de `presentationMath.js` y documentar regla de redondeo vs `roundStock` en `createStockLog`.
   - **Fallback Firestore en `createPaymentTransaction()` (`L3319`):**
     - Si no está en `transactionsInStore.value`, hacer fallback a `await getTransactionByID(paymentData.relatedTransactionId)`.
-- [ ] `apps/web/src/composables/useOptimisticSync.js`
+- [x] `apps/web/src/composables/useOptimisticSync.js`
   - Pasar contexto de reintento (`{ attempt, operationId, checkpoint }`) a `operation.remoteUpdate(retryContext)` preservando `operation.checkpoint` entre intentos y en `retryFailedOperations()`.
   - Permitir `metadata.maxAttempts` y `metadata.silentToast` opcionales (retrocompatibles).
-- [ ] `apps/web/src/composables/useInventory.js`
+- [x] `apps/web/src/composables/useInventory.js`
   - Permitir `item.stockLogUuid` pre-generado en `createStockLog()` y verificar idempotencia (`getDoc(stockLogRef)`) antes de descontar/sumar stock si el log ya existe.
-- [ ] `apps/web/src/composables/useExpenses.js`
+- [x] `apps/web/src/composables/useExpenses.js`
   - Permitir `logData.logId` determinista en `createExpenseWithLog` y `addLogToExpense`, evitando duplicar logs en reintentos.
-- [ ] `apps/web/src/components/transactionFlow/StepAddIncomePreview.vue`
+- [x] `apps/web/src/components/transactionFlow/StepAddIncomePreview.vue`
   - Corregir `L60`: `getPaymentStatus() === 'credit'` → `'pending'`.
   - Aplicar `round2` en `getItemsSubtotal()` y `getTotal()` (`L424-446`).
-- [ ] `apps/web/package.json`
+- [x] `apps/web/package.json`
   - Agregar script `"test": "node --test src/utils/*.test.js src/domain/**/*.test.js src/services/**/*.test.js"`.
 
 ### Archivos nuevos (0A)
-- [ ] `apps/web/src/domain/transactions/transactionIdempotency.js` — Helper puro para checkpoints e IDs deterministas.
-- [ ] `apps/web/src/domain/transactions/transactionIdempotency.test.js` — Pruebas unitarias de reintentos x3 e idempotencia.
+- [x] `apps/web/src/domain/transactions/transactionIdempotency.js` — Helper puro para checkpoints e IDs deterministas.
+- [x] `apps/web/src/domain/transactions/transactionIdempotency.test.js` — Pruebas unitarias de reintentos x3 e idempotencia.
 
 ### Verificación 0A
-- [ ] `npm run test -w web` pasa al 100%.
-- [ ] `npm run build -w web` compila sin errores.
+- [x] `npm run test -w web` pasa al 100%.
+- [x] `npm run build -w web` compila sin errores.
 
 ---
 

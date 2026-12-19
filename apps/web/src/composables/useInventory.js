@@ -466,8 +466,11 @@ export function useInventory() {
         return null;
       }
 
+      // Regla de redondeo: item.baseQuantity conserva 3 decimales vía toBaseQuantity().
+      // En Kardex (stockLog.quantity y stockLog.quantityDeducted) se aplica roundStock() (2 decimales)
+      // para mantener paridad exacta con el stock acumulado en Firestore y deleteSale.js.
       const stockLog = {
-        uuid: uuidv4(),
+        uuid: item.stockLogUuid || uuidv4(),
         quantity: roundStock(Number(item.quantity || 0)),
         type: typeStockLog,
         variantId: item.variantId || null,
@@ -559,6 +562,21 @@ export function useInventory() {
       }
 
       const productRef = doc(db, `businesses/${businessId}/products`, item.uuid);
+      const stockLogRef = doc(db, `businesses/${businessId}/products/${item.uuid}/stockLog`, stockLog.uuid);
+
+      // Idempotencia: si se proveyó stockLogUuid pre-generado y ya existe en Firestore,
+      // omitir la escritura y no volver a descontar/sumar stock.
+      if (item.stockLogUuid) {
+        const existingStockLogDoc = await getDoc(stockLogRef);
+        if (existingStockLogDoc.exists()) {
+          console.log('ℹ️ [IDEMPOTENCY] StockLog ya existe, omitiendo duplicado y ajuste de stock:', {
+            productId: item.uuid,
+            stockLogUuid: stockLog.uuid,
+            type: typeStockLog
+          });
+          return stockLog.uuid;
+        }
+      }
 
       // Verificar si el producto existe antes de actualizar
       const productDoc = await getDoc(productRef);
@@ -654,7 +672,6 @@ export function useInventory() {
       }
 
       // ✅ CREAR STOCKLOG EN SUBCOLLECTION (nueva estructura)
-      const stockLogRef = doc(db, `businesses/${businessId}/products/${item.uuid}/stockLog`, stockLog.uuid);
       await setDoc(stockLogRef, {
         ...stockLog,
         createdAt: serverTimestamp(),

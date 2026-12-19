@@ -7,7 +7,7 @@ import { useInventory } from '@/composables/useInventory';
 import { useTraceability } from '@/composables/useTraceability';
 import { useExpenses } from '@/composables/useExpenses';
 import { round2, multiplyMoney, addMoney, parseMoneyFloat, roundStock } from '@/utils/mathUtils';
-import { normalizePresentationFactor } from '@/utils/presentationMath';
+import { normalizePresentationFactor, toBaseQuantity } from '@/utils/presentationMath';
 import { serverTimestamp, Timestamp, getFirestore, doc, writeBatch, collection, query, where, getDocs } from 'firebase/firestore';
 import { calculatePaymentStatus, validateNewPayment } from '@/utils/paymentCalculator';
 import { ANONYMOUS_CLIENT_ID } from '@/types/client';
@@ -23,8 +23,32 @@ import { v4 as uuidv4 } from "uuid";
 import { useExpensesStore } from "@/stores/expensesStore"; // Importa el store de expenses
 import { useInventoryStore } from "@/stores/inventoryStore"; // Importa el store de inventario
 import { classifyStatementLine } from '@/utils/statementLineClassifier';
-import { fromJSON } from 'postcss';
+import {
+  createTransactionExecutionState,
+  ensureCheckpointEntry,
+  runIdempotentStep
+} from '@/domain/transactions/transactionIdempotency';
 const expensesStore = useExpensesStore(); // Usa el store
+
+const cloneSnapshotValue = (value) => {
+  if (value === null || value === undefined || typeof value !== 'object') {
+    return value;
+  }
+  if (value instanceof Timestamp) {
+    return new Timestamp(value.seconds, value.nanoseconds);
+  }
+  if (value instanceof Date) {
+    return new Date(value.getTime());
+  }
+  if (Array.isArray(value)) {
+    return value.map(cloneSnapshotValue);
+  }
+  const cloned = {};
+  for (const [key, entry] of Object.entries(value)) {
+    cloned[key] = cloneSnapshotValue(entry);
+  }
+  return cloned;
+};
 
 
 
@@ -67,10 +91,15 @@ const transactionToAdd = ref({
   clientName: 'Cliente Anónimo', // Nombre denormalizado
   clientRucOrDni: null,   // DNI o RUC del cliente denormalizado
   supplierRucOrDni: null, // DNI o RUC del proveedor denormalizado
+  supplierId: null,       // UUID del proveedor o socio
+  supplierName: null,     // Nombre denormalizado del proveedor o socio
+  supplierPhone: null,    // Teléfono del proveedor o socio
+  acopioId: null,         // UUID de acopio asociado (si aplica)
   // Campos para transacciones de egreso:
   description: null,
   category: null,
   subcategory: null,
+  subsubcategory: null,
   expensePreset: null,
   statementLine: null,
   amount: 0,
@@ -85,6 +114,9 @@ const transactionToAdd = ref({
   overheadUsage: null,   // 'PRODUCE' | 'ADMIN' | 'MIXED'
   bucket: null,          // 'DIRECT_MATERIAL' | 'COGS_RESALE' | 'DIRECT_LABOR' | 'MANUFACTURING_OH' | 'OVERHEAD'
   splits: null,          // Array de { bucket, amount, percentage } para overhead MIXED
+  paymentDecision: null, // Decisión de pago en flujo de egreso
+  expirationDays: null,  // Días de validez para cotizaciones
+  orderId: null,         // UUID de orden vinculada (si aplica)
   // Campos para transfers:
   fromAccount: null,
   toAccount: null,
@@ -164,7 +196,7 @@ const itemToAddInExpenseMaterial = ref({
 const currentStepOfAddTransaction = ref(0);
 
 export function useTransactionStore() {
-  const { createTransaction, updateTransaction, getAllTransactions, deleteTransactionByID, getTransactionsTodayCmps, getTransactionsByDay, getLastClosureTransactions } = useTransaccion();
+  const { createTransaction, updateTransaction, getAllTransactions, deleteTransactionByID, getTransactionsTodayCmps, getTransactionsByDay, getLastClosureTransactions, getTransactionByID } = useTransaccion();
   const { createStockLog, deleteStockLog, getProductById } = useInventory();
   const { logTransactionOperation, logInventoryOperation, startOperationChain } = useTraceability();
 
@@ -179,7 +211,7 @@ export function useTransactionStore() {
    * @param {string} transactionId - UUID de la transacción
    * @returns {Promise<Array>} Array de materialStockLogs creados
    */
-  const processCompositionStockLogs = async (productId, quantitySold, transactionId, variantId = null) => {
+  const processCompositionStockLogs = async (productId, quantitySold, transactionId, variantId = null, materialLogUuids = null) => {
     try {
       // Obtener el producto completo
       const product = await getProductById(productId);
@@ -263,8 +295,12 @@ export function useTransactionStore() {
           }
 
           // Crear el item para createStockLog
+          const deterministicMaterialLogUuid = materialLogUuids
+            ? (materialLogUuids[materialProductId] = materialLogUuids[materialProductId] || uuidv4())
+            : null;
           const materialItem = {
             uuid: materialProductId,
+            ...(deterministicMaterialLogUuid ? { stockLogUuid: deterministicMaterialLogUuid } : {}),
             quantity: roundStock(totalQuantityNeeded), // ✅ Redondeo con mathUtils
             transactionId: transactionId,
             oldOrNewProduct: 'old', // Los materiales siempre deben existir
@@ -349,7 +385,7 @@ export function useTransactionStore() {
       rol: userStore.currentRolNombre || 'Gerente'
     };
 
-    // ⚡ Pre-calcular monto y estado de pago ANTES de generar el snapshot optimista
+    // ⚡ Pre-calcular monto y estado de pago ANTES de capturar el snapshot inmutable
     if (transactionToAdd.value.type === 'income') {
       const itemsTotal = (transactionToAdd.value.items || []).reduce((sum, item) => {
         return addMoney(sum, multiplyMoney(item.price || 0, item.quantity || 0));
@@ -381,22 +417,53 @@ export function useTransactionStore() {
       transactionToAdd.value.paymentStatus = calculatedFields.paymentStatus;
       transactionToAdd.value.totalPaid = calculatedFields.totalPaid;
       transactionToAdd.value.balance = calculatedFields.balance;
-    } else if (transactionToAdd.value.type === 'expense' && transactionToAdd.value.category === 'materials') {
-      const materialTotal = (transactionToAdd.value.materialItems || []).reduce((sum, material) => {
-        const cost = parseFloat(material.cost) || 0;
-        const quantity = parseFloat(material.quantity) || 0;
-        return sum + cost * quantity;
-      }, 0);
-      transactionToAdd.value.amount = materialTotal;
+
+      if (!transactionToAdd.value.clientId) {
+        transactionToAdd.value.clientId = ANONYMOUS_CLIENT_ID;
+        transactionToAdd.value.clientName = 'Cliente Anónimo';
+      }
+    } else if (transactionToAdd.value.type === 'expense') {
+      if (transactionToAdd.value.category === 'materials') {
+        const materialTotal = (transactionToAdd.value.materialItems || []).reduce((sum, material) => {
+          const cost = parseFloat(material.cost) || 0;
+          const quantity = parseFloat(material.quantity) || 0;
+          return addMoney(sum, multiplyMoney(cost, quantity));
+        }, 0);
+        transactionToAdd.value.amount = round2(materialTotal);
+      } else {
+        transactionToAdd.value.amount = round2(transactionToAdd.value.amount || 0);
+      }
+
+      if (
+        (!transactionToAdd.value.payments || transactionToAdd.value.payments.length === 0) &&
+        !transactionToAdd.value.acopioId
+      ) {
+        transactionToAdd.value.payments = [{
+          uuid: crypto.randomUUID(),
+          amount: transactionToAdd.value.amount || 0,
+          isInitial: true,
+          date: Timestamp.now(),
+          account: transactionToAdd.value.account || 'cash',
+          notes: 'Pago completo al registrar',
+          registeredBy: transactionToAdd.value.userId || 'unknown'
+        }];
+      }
     }
 
-    // ⚡ FASE 3: OPTIMISTIC UI - Asignar UUID antes de optimistic update
+    // ⚡ FASE 3: OPTIMISTIC UI - Asignar UUID antes de capturar snapshot inmutable
     const transactionId = uuidv4();
     transactionToAdd.value.uuid = transactionId;
 
+    // 🔒 CRÍTICO: Capturar snapshot síncrono inmutable ANTES de encolar en executeOptimistically.
+    // A partir de este punto, remoteUpdate() y metadata no leen ni mutan transactionToAdd.value.
+    const initialSnapshot = cloneSnapshotValue(transactionToAdd.value);
+    const executionState = createTransactionExecutionState(initialSnapshot, {
+      idGenerator: uuidv4
+    });
+
     // Crear snapshot de la transacción para local update
     const optimisticTransaction = {
-      ...JSON.parse(JSON.stringify(transactionToAdd.value)),
+      ...cloneSnapshotValue(initialSnapshot),
       uuid: transactionId,
       createdAt: new Date(),
       isOptimistic: true, // ⚡ Flag para indicar que es optimista
@@ -409,14 +476,14 @@ export function useTransactionStore() {
       transactionsInStore.value.unshift(optimisticTransaction);
     };
 
-    // ⚡ FASE 3: Remote Update - Toda la lógica de Firestore
-    const remoteUpdate = async () => {
+    // ⚡ FASE 3: Remote Update - Toda la lógica de Firestore (100% sobre initialSnapshot + checkpoint)
+    const remoteUpdate = async (retryContext = {}) => {
       let traceId = null;
+      const checkpoint = retryContext?.checkpoint || executionState;
 
       try {
-        // 🔒 CRÍTICO: Crear copia inmutable de transactionToAdd para evitar que
-        // se pierdan datos si el componente resetea el store durante el procesamiento async
-        const transactionSnapshot = JSON.parse(JSON.stringify(transactionToAdd.value));
+        // 🔒 CRÍTICO: Partir siempre de una copia limpia del snapshot síncrono inicial
+        const transactionSnapshot = cloneSnapshotValue(initialSnapshot);
 
         console.log('🔒 [SNAPSHOT] Creada copia inmutable de transactionToAdd:', {
           type: transactionSnapshot.type,
@@ -459,7 +526,24 @@ export function useTransactionStore() {
           // ⚡ OPTIMIZACIÓN: Procesar items en paralelo
           console.log(`🚀 Procesando ${transactionSnapshot.items.length} items en paralelo...`);
 
-          const itemsPromises = transactionSnapshot.items.map(async (item) => {
+          const itemsPromises = transactionSnapshot.items.map(async (item, itemIndex) => {
+            const itemCheckpoint = ensureCheckpointEntry(
+              checkpoint.stockLogsByItemIndex,
+              itemIndex,
+              () => ({
+                stockLogUuid: uuidv4(),
+                stockLogDone: false,
+                materialLogUuids: {},
+                materialStockLogs: null,
+                completed: false,
+                result: null,
+              })
+            );
+
+            if (itemCheckpoint.completed && itemCheckpoint.result) {
+              return itemCheckpoint.result;
+            }
+
             // === TRAZABILIDAD: Log antes de crear stock log (fire-and-forget) ===
             operationChain.addStep('update', 'inventory', item.uuid || item.selectedProductUuid, {
               previousState: { stock: item.currentStock || 0 },
@@ -472,7 +556,10 @@ export function useTransactionStore() {
             // Agregar transactionId al item para registrarlo en el stockLog
             const factor = normalizePresentationFactor(item.conversionFactor || 1);
             const isPres = factor !== 1;
-            const baseQty = Number(item.baseQuantity || (isPres ? item.quantity * factor : item.quantity));
+            const baseQty =
+              item.baseQuantity !== undefined && item.baseQuantity !== null
+                ? Number(item.baseQuantity)
+                : toBaseQuantity(item.quantity, factor);
             const baseUnitCost = Number(item.baseUnitCost ?? (isPres ? item.cost / factor : item.cost) ?? 0);
             const baseUnitPrice = (item.price || 0) / factor;
             const resolvedType = item.type || 'MERCH';
@@ -485,6 +572,7 @@ export function useTransactionStore() {
 
             const itemWithTransaction = {
               ...item,
+              stockLogUuid: itemCheckpoint.stockLogUuid,
               transactionId: transactionId,
               // En el stockLog, la cantidad siempre va en UNIDAD BASE
               quantity: baseQty,
@@ -504,6 +592,7 @@ export function useTransactionStore() {
 
             console.log('📦 Procesando item para stockLog:', {
               uuid: itemWithTransaction.uuid,
+              stockLogUuid: itemWithTransaction.stockLogUuid,
               description: itemWithTransaction.description,
               oldOrNewProduct: itemWithTransaction.oldOrNewProduct,
               quantity: itemWithTransaction.quantity,
@@ -524,11 +613,28 @@ export function useTransactionStore() {
 
             const itemUuid = item.uuid;
 
-            // ⚡ Ejecutar stockLog y composición EN PARALELO
+            // ⚡ Ejecutar stockLog y composición EN PARALELO respetando checkpoints
             console.log('🔍 Procesando stockLog y composición en paralelo para:', itemUuid);
             const [stockLogUuid, materialStockLogs] = await Promise.all([
-              createStockLog(itemWithTransaction),
-              processCompositionStockLogs(itemUuid, baseQty, transactionId, item.variantId)
+              itemCheckpoint.stockLogDone
+                ? Promise.resolve(itemCheckpoint.stockLogUuid)
+                : createStockLog(itemWithTransaction).then((uuid) => {
+                    itemCheckpoint.stockLogUuid = uuid || itemCheckpoint.stockLogUuid;
+                    itemCheckpoint.stockLogDone = true;
+                    return itemCheckpoint.stockLogUuid;
+                  }),
+              itemCheckpoint.materialStockLogs !== null
+                ? Promise.resolve(itemCheckpoint.materialStockLogs)
+                : processCompositionStockLogs(
+                    itemUuid,
+                    baseQty,
+                    transactionId,
+                    item.variantId,
+                    itemCheckpoint.materialLogUuids
+                  ).then((logs) => {
+                    itemCheckpoint.materialStockLogs = logs;
+                    return logs;
+                  })
             ]);
 
             if (materialStockLogs.length > 0) {
@@ -536,11 +642,14 @@ export function useTransactionStore() {
             }
 
             // Retornar el registro con stockLogs de producto y materiales
-            return {
+            const result = {
               itemUuid,
               stockLogUuid,
               materialStockLogs // Array de stockLogs de materiales (puede estar vacío)
             };
+            itemCheckpoint.result = result;
+            itemCheckpoint.completed = true;
+            return result;
           });
 
           // Ejecutar todos los items en paralelo
@@ -556,11 +665,27 @@ export function useTransactionStore() {
             console.log('📦 [PACKAGING] Procesando stock de envases...');
 
             const packagingPromises = transactionSnapshot.packagingItems.map(async (pkg) => {
+              const pkgCheckpoint = ensureCheckpointEntry(
+                checkpoint.packagingLogsByProductId,
+                pkg.productId,
+                () => ({
+                  stockLogUuid: uuidv4(),
+                  completed: false,
+                  result: null,
+                })
+              );
+
+              if (pkgCheckpoint.completed) {
+                return pkgCheckpoint.result;
+              }
+
               try {
                 const packagingProduct = await getProductById(pkg.productId);
 
                 if (!packagingProduct) {
                   console.log(`ℹ️ [PACKAGING] Envase no encontrado en el inventario, saltando: ${pkg.description}`);
+                  pkgCheckpoint.completed = true;
+                  pkgCheckpoint.result = null;
                   return null;
                 }
 
@@ -568,6 +693,7 @@ export function useTransactionStore() {
 
                 const packagingItem = {
                   uuid: pkg.productId,
+                  stockLogUuid: pkgCheckpoint.stockLogUuid,
                   quantity: roundStock(pkg.quantity),
                   transactionId: transactionId,
                   oldOrNewProduct: 'old',
@@ -580,12 +706,15 @@ export function useTransactionStore() {
 
                 console.log(`  ✅ StockLog envase creado: ${pkg.description} x${pkg.quantity}`);
 
-                return {
+                const result = {
                   materialId: pkg.productId,
                   stockLogUuid,
                   quantityUsed: pkg.quantity,
                   description: pkg.description
                 };
+                pkgCheckpoint.result = result;
+                pkgCheckpoint.completed = true;
+                return result;
               } catch (error) {
                 console.error(`❌ [PACKAGING] Error procesando envase ${pkg.description}:`, error);
                 return null;
@@ -631,17 +760,76 @@ export function useTransactionStore() {
             // 🛒 GESTIÓN DE INVENTARIO: Procesar materials en la colección 'products'
             console.log('🛒 Iniciando procesamiento de materials en inventario...');
 
-            // Llamar a inventoryStore para crear/actualizar productos y stockLogs
-            // Pasar el transactionId para vincular los stockLogs con la transacción
-            const materialStockLogMap = await inventoryStore.addMaterialItemsToInventoryForPurchase(
-              transactionSnapshot.materialItems,
-              transactionId // Pasar el UUID de la transacción
-            );
+            const materialsList = transactionSnapshot.materialItems || [];
+            const pendingMaterials = [];
+
+            materialsList.forEach((material, idx) => {
+              const matKey = String(material.uuid || idx);
+              const matCheckpoint = ensureCheckpointEntry(
+                checkpoint.materialPurchaseMap,
+                matKey,
+                () => ({
+                  stockLogUuid: uuidv4(),
+                  completed: false,
+                  productId: null,
+                  stockLogId: null,
+                })
+              );
+
+              if (!matCheckpoint.completed) {
+                pendingMaterials.push({
+                  ...material,
+                  uuid: material.uuid || matKey,
+                  stockLogUuid: matCheckpoint.stockLogUuid,
+                });
+              }
+            });
+
+            if (pendingMaterials.length > 0) {
+              // Llamar a inventoryStore solo con materiales pendientes e IDs pre-generados
+              const partialMap = await inventoryStore.addMaterialItemsToInventoryForPurchase(
+                pendingMaterials,
+                transactionId // Pasar el UUID de la transacción
+              );
+
+              if (Array.isArray(partialMap)) {
+                partialMap.forEach((mapping) => {
+                  const key = String(mapping.materialUuid);
+                  const matCheckpoint = ensureCheckpointEntry(
+                    checkpoint.materialPurchaseMap,
+                    key,
+                    () => ({
+                      stockLogUuid: mapping.stockLogId,
+                      completed: false,
+                      productId: null,
+                      stockLogId: null,
+                    })
+                  );
+                  matCheckpoint.productId = mapping.productId;
+                  matCheckpoint.stockLogId = mapping.stockLogId;
+                  matCheckpoint.completed = true;
+                });
+              }
+            }
+
+            const materialStockLogMap = materialsList
+              .map((material, idx) => {
+                const matKey = String(material.uuid || idx);
+                const matCheckpoint = checkpoint.materialPurchaseMap[matKey];
+                if (!matCheckpoint?.completed) return null;
+                return {
+                  materialUuid: material.uuid || matKey,
+                  productId: matCheckpoint.productId,
+                  stockLogId: matCheckpoint.stockLogId,
+                };
+              })
+              .filter(Boolean);
 
             // Actualizar materialItems con los stockLogIds y productIds generados
-            if (materialStockLogMap && materialStockLogMap.length > 0) {
-              transactionSnapshot.materialItems = transactionSnapshot.materialItems.map(material => {
-                const mapping = materialStockLogMap.find(m => m.materialUuid === material.uuid);
+            if (materialStockLogMap.length > 0) {
+              transactionSnapshot.materialItems = materialsList.map((material, idx) => {
+                const matKey = String(material.uuid || idx);
+                const mapping = materialStockLogMap.find(m => m.materialUuid === matKey);
                 if (mapping) {
                   return {
                     ...material,
@@ -662,22 +850,21 @@ export function useTransactionStore() {
               console.log('✅ materialItemsAndStockLogs guardado:', transactionSnapshot.materialItemsAndStockLogs);
             }
 
-
             const materialTotal = (transactionSnapshot.materialItems || []).reduce((sum, material) => {
               const cost = parseFloat(material.cost) || 0;
               const quantity = parseFloat(material.quantity) || 0;
-              return sum + cost * quantity;
+              return addMoney(sum, multiplyMoney(cost, quantity));
             }, 0);
-            transactionSnapshot.amount = materialTotal;
+            transactionSnapshot.amount = round2(materialTotal);
 
             console.log('🛒 Expense de materials detectado:', {
               totalMaterials: transactionSnapshot.materialItems?.length || 0,
-              amount: materialTotal
+              amount: transactionSnapshot.amount
             });
 
-            // ✅ NUEVA ESTRUCTURA: Crear expense separado por cada compra
+            // ✅ NUEVA ESTRUCTURA: Crear expense separado por cada compra (con UUID e ID de log deterministas)
             const expenseData = {
-              uuid: uuidv4(), // UUID único para cada compra
+              uuid: checkpoint.expenseId,
               description: transactionSnapshot.description || 'Compra de materiales',
               category: 'materials',
               bucket: transactionSnapshot.bucket || null, // DIRECT_MATERIAL o COGS_RESALE
@@ -685,6 +872,7 @@ export function useTransactionStore() {
 
             // Preparar log data con materialItems incluidos
             const logData = {
+              logId: checkpoint.expenseLogId,
               amount: transactionSnapshot.amount,
               date: new Date(),
               transactionRef: transactionId,
@@ -693,13 +881,18 @@ export function useTransactionStore() {
               // Incluir materialItems con totalCost calculado
               materialItems: transactionSnapshot.materialItems.map(item => ({
                 ...item,
-                totalCost: (item.cost || 0) * (item.quantity || 0)
+                totalCost: round2((item.cost || 0) * (item.quantity || 0))
               }))
             };
 
             console.log('✨ Creando expense individual para compra de materials');
 
-            expenseId = await createExpenseWithLog(expenseData, logData);
+            expenseId = await runIdempotentStep(
+              checkpoint,
+              'expenseWritten',
+              () => createExpenseWithLog(expenseData, logData),
+              'expenseId'
+            );
 
             // Actualizar el expenseId en la transacción
             transactionSnapshot.expenseId = expenseId;
@@ -708,10 +901,11 @@ export function useTransactionStore() {
             console.log('✅ Expense de materials creado con ID:', expenseId);
           } else {
             // Para otros tipos de gastos (labor, overhead)
-            transactionSnapshot.amount = transactionSnapshot.amount || 0;
+            transactionSnapshot.amount = round2(transactionSnapshot.amount || 0);
 
             // Preparar log data (usar new Date() en lugar de serverTimestamp para arrays)
             const logData = {
+              logId: checkpoint.expenseLogId,
               amount: transactionSnapshot.amount,
               date: new Date(),
               transactionRef: transactionId,
@@ -721,22 +915,33 @@ export function useTransactionStore() {
 
             // Verificar si es expense nuevo o existente
             if (transactionSnapshot.oldOrNewExpense === 'old' && transactionSnapshot.expenseId) {
-              // Expense existente: agregar log
+              // Expense existente: agregar log (idempotente con checkpoint + logId)
               expenseId = transactionSnapshot.expenseId;
+              checkpoint.expenseId = expenseId;
 
               console.log('📊 Agregando log a expense existente:', {
                 expenseId,
+                logId: logData.logId,
                 amount: logData.amount,
                 description: transactionSnapshot.description
               });
 
-              await addLogToExpense(expenseId, logData);
-              await updateExpenseMetadata(expenseId);
+              await runIdempotentStep(
+                checkpoint,
+                'expenseLogAdded',
+                () => addLogToExpense(expenseId, logData)
+              );
+              await runIdempotentStep(
+                checkpoint,
+                'expenseMetadataUpdated',
+                () => updateExpenseMetadata(expenseId)
+              );
 
               // 🌟 TRAZABILIDAD: Obtener subcategoría y clasificación contable del expense existente
               try {
-                const expenseDocData = await getExpenseById(expenseId);
+                const expenseDocData = checkpoint.existingExpenseData || await getExpenseById(expenseId);
                 if (expenseDocData) {
+                  checkpoint.existingExpenseData = expenseDocData;
                   transactionSnapshot.subcategory = expenseDocData.subcategory || null;
                   transactionSnapshot.subsubcategory = expenseDocData.subsubcategory || null;
                   if (!transactionSnapshot.paylabor && expenseDocData.paylabor) {
@@ -775,8 +980,9 @@ export function useTransactionStore() {
                 }
               }
 
-              // Expense nuevo: crear con primer log
+              // Expense nuevo: crear con primer log y UUID determinista
               const expenseData = {
+                uuid: checkpoint.expenseId,
                 description: transactionSnapshot.description,
                 category: transactionSnapshot.category,
                 subcategory: transactionSnapshot.subcategory || null,
@@ -790,7 +996,12 @@ export function useTransactionStore() {
 
               console.log('✨ Creando nuevo expense con primer log:', expenseData);
 
-              expenseId = await createExpenseWithLog(expenseData, logData);
+              expenseId = await runIdempotentStep(
+                checkpoint,
+                'expenseWritten',
+                () => createExpenseWithLog(expenseData, logData),
+                'expenseId'
+              );
 
               // Actualizar el expenseId en la transacción
               transactionSnapshot.expenseId = expenseId;
@@ -814,8 +1025,11 @@ export function useTransactionStore() {
             }
           });
 
-          // Mantener compatibilidad con expensesStore (legacy)
-          expensesStore.resetExpenseToAdd();
+          // Mantener compatibilidad con expensesStore (legacy) sin interferir en reintentos
+          if (!checkpoint.expenseStoreReset) {
+            expensesStore.resetExpenseToAdd();
+            checkpoint.expenseStoreReset = true;
+          }
         }
 
         // === PROCESAMIENTO DE PAGOS PARA INGRESOS ===
@@ -932,15 +1146,6 @@ export function useTransactionStore() {
           }
         ).then(id => { traceId = id; }).catch(err => console.warn('⚠️ Traceability log failed:', err));
 
-        // 🔒 SINCRONIZACIÓN FINAL: Si hay campos que fueron modificados en transactionToAdd.value
-        //    durante el procesamiento de expenses, copiarlos al snapshot
-        if (transactionSnapshot.type === 'expense') {
-          // Mantener compatibilidad UI sin sobreescribir el snapshot desde estado reactivo
-          transactionToAdd.value.expenseId = transactionSnapshot.expenseId || null;
-          transactionToAdd.value.oldOrNewExpense = transactionSnapshot.oldOrNewExpense || null;
-          console.log('🔄 Snapshot de expense preservado (sin sobrescritura reactiva)');
-        }
-
         // ✅ DEBUG PASO 1: Verificar datos ANTES de limpiar (usando snapshot)
         console.log('🔍 [DEBUG PASO 1] transactionSnapshot ANTES de limpiar:', {
           uuid: transactionSnapshot.uuid,
@@ -1053,8 +1258,12 @@ export function useTransactionStore() {
         // 📈 Clasificar automáticamente la línea del Estado de Resultados (P&L)
         cleanTransaction.statementLine = classifyStatementLine(cleanTransaction);
 
-        // Crear la transacción en Firestore (OPERACIÓN CRÍTICA)
-        await createTransaction(cleanTransaction);
+        // Crear la transacción en Firestore (OPERACIÓN CRÍTICA, idempotente por checkpoint)
+        await runIdempotentStep(
+          checkpoint,
+          'mainTransactionWritten',
+          () => createTransaction(cleanTransaction)
+        );
         console.log('✅ Transaction added successfully to Firestore');
 
         // 🔄 Sincronizar metadata del proveedor/socio si el egreso está asociado a uno
@@ -1081,27 +1290,21 @@ export function useTransactionStore() {
         if (
           cleanTransaction.type === 'income' &&
           cleanTransaction.salesChannel === 'DELIVERY' &&
-          cleanTransaction.platformCommissionAmount > 0
+          cleanTransaction.platformCommissionAmount > 0 &&
+          !checkpoint.commissionWritten
         ) {
           console.log('💰 [COMMISSION] Iniciando creación/reutilización de gasto enlazado para comisión por delivery');
-          const commissionExpenseUuid = uuidv4();
+          const commissionExpenseUuid = checkpoint.commissionExpenseUuid;
           const businessId = ensureBusinessId();
           const db = getFirestore();
 
           // 1. Obtener funciones de useExpenses
           const { createExpenseWithLog, addLogToExpense, updateExpenseMetadata } = useExpenses();
-          
+
           const commissionDescription = `Comisión ${cleanTransaction.deliveryPlatformName || 'Plataforma'}`;
-          
-          // Buscar si ya existe un expense con esta descripción
-          const q = query(
-            collection(db, `businesses/${businessId}/expenses`),
-            where("description", "==", commissionDescription)
-          );
-          const querySnapshot = await getDocs(q);
-          
-          let expenseId;
+
           const logData = {
+            logId: checkpoint.commissionLogId,
             amount: cleanTransaction.platformCommissionAmount,
             date: cleanTransaction.createdAt || new Date(),
             transactionRef: commissionExpenseUuid,
@@ -1109,23 +1312,49 @@ export function useTransactionStore() {
             notes: `Comisión asociada a la venta ${cleanTransaction.uuid}`
           };
 
-          if (!querySnapshot.empty) {
-            // Ya existe: reutilizar
-            expenseId = querySnapshot.docs[0].id;
-            console.log('📊 Reutilizando expense de comisión existente:', expenseId);
-            await addLogToExpense(expenseId, logData);
-            await updateExpenseMetadata(expenseId);
-          } else {
-            // No existe: crear uno nuevo
-            const expenseData = {
-              description: commissionDescription,
-              category: 'overhead',
-              subcategory: 'platform_commission',
-              bucket: 'OVERHEAD',
-              overheadUsage: 'ADMIN'
-            };
-            expenseId = await createExpenseWithLog(expenseData, logData);
-            console.log('✅ Expense de comisión creado en colección expenses:', expenseId);
+          if (!checkpoint.commissionExpenseReady) {
+            // Buscar si ya existe un expense con esta descripción
+            const q = query(
+              collection(db, `businesses/${businessId}/expenses`),
+              where("description", "==", commissionDescription)
+            );
+            const querySnapshot = await getDocs(q);
+
+            if (!querySnapshot.empty) {
+              // Ya existe: reutilizar sin cambiar el ID si ya se había iniciado un checkpoint
+              if (!checkpoint.commissionExpenseLogAdded && !checkpoint.commissionExpenseWritten) {
+                checkpoint.commissionExpenseId = querySnapshot.docs[0].id;
+              }
+              console.log('📊 Reutilizando expense de comisión existente:', checkpoint.commissionExpenseId);
+              await runIdempotentStep(
+                checkpoint,
+                'commissionExpenseLogAdded',
+                () => addLogToExpense(checkpoint.commissionExpenseId, logData)
+              );
+              await runIdempotentStep(
+                checkpoint,
+                'commissionExpenseMetadataUpdated',
+                () => updateExpenseMetadata(checkpoint.commissionExpenseId)
+              );
+            } else {
+              // No existe: crear uno nuevo con UUID pre-generado
+              const expenseData = {
+                uuid: checkpoint.commissionExpenseId,
+                description: commissionDescription,
+                category: 'overhead',
+                subcategory: 'platform_commission',
+                bucket: 'OVERHEAD',
+                overheadUsage: 'ADMIN'
+              };
+              await runIdempotentStep(
+                checkpoint,
+                'commissionExpenseWritten',
+                () => createExpenseWithLog(expenseData, logData),
+                'commissionExpenseId'
+              );
+              console.log('✅ Expense de comisión creado en colección expenses:', checkpoint.commissionExpenseId);
+            }
+            checkpoint.commissionExpenseReady = true;
           }
 
           // 2. Construir la transacción de egreso
@@ -1144,13 +1373,17 @@ export function useTransactionStore() {
             createdAt: cleanTransaction.createdAt || new Date(),
             userId: cleanTransaction.userId || null,
             businessId: businessId,
-            expenseId: expenseId,
+            expenseId: checkpoint.commissionExpenseId,
             statementLine: 'opex_sales',
             processingStatus: 'pending'
           };
 
-          // 3. Escribir la transacción en Firestore
-          await createTransaction(commissionTransaction);
+          // 3. Escribir la transacción en Firestore (idempotente)
+          await runIdempotentStep(
+            checkpoint,
+            'commissionWritten',
+            () => createTransaction(commissionTransaction)
+          );
           console.log('✅ Transacción de comisión enlazada creada con éxito:', commissionExpenseUuid);
         }
 
@@ -1159,27 +1392,21 @@ export function useTransactionStore() {
           cleanTransaction.type === 'income' &&
           cleanTransaction.salesChannel === 'DELIVERY' &&
           cleanTransaction.deliveryPlatform === 'whatsapp' &&
-          cleanTransaction.deliveryCost > 0
+          cleanTransaction.deliveryCost > 0 &&
+          !checkpoint.deliveryWritten
         ) {
           console.log('🛵 [LOGISTICS] Iniciando creación/reutilización de gasto enlazado para delivery propio (WhatsApp Directo)');
-          const deliveryExpenseUuid = uuidv4();
+          const deliveryExpenseUuid = checkpoint.deliveryExpenseUuid;
           const businessId = ensureBusinessId();
           const db = getFirestore();
 
           // 1. Obtener funciones de useExpenses
           const { createExpenseWithLog, addLogToExpense, updateExpenseMetadata } = useExpenses();
-          
+
           const deliveryDescription = `Pago de Delivery (Logística)`;
-          
-          // Buscar si ya existe un expense con esta descripción
-          const q = query(
-            collection(db, `businesses/${businessId}/expenses`),
-            where("description", "==", deliveryDescription)
-          );
-          const querySnapshot = await getDocs(q);
-          
-          let expenseId;
+
           const logData = {
+            logId: checkpoint.deliveryLogId,
             amount: cleanTransaction.deliveryCost,
             date: cleanTransaction.createdAt || new Date(),
             transactionRef: deliveryExpenseUuid,
@@ -1187,23 +1414,49 @@ export function useTransactionStore() {
             notes: `Pago de delivery asociado a la venta ${cleanTransaction.uuid}`
           };
 
-          if (!querySnapshot.empty) {
-            // Ya existe: reutilizar
-            expenseId = querySnapshot.docs[0].id;
-            console.log('🛵 Reutilizando expense de delivery propio existente:', expenseId);
-            await addLogToExpense(expenseId, logData);
-            await updateExpenseMetadata(expenseId);
-          } else {
-            // No existe: crear uno nuevo
-            const expenseData = {
-              description: deliveryDescription,
-              category: 'overhead',
-              subcategory: 'delivery_cost',
-              bucket: 'OVERHEAD',
-              overheadUsage: 'LOGISTICS'
-            };
-            expenseId = await createExpenseWithLog(expenseData, logData);
-            console.log('✅ Expense de delivery propio creado en colección expenses:', expenseId);
+          if (!checkpoint.deliveryExpenseReady) {
+            // Buscar si ya existe un expense con esta descripción
+            const q = query(
+              collection(db, `businesses/${businessId}/expenses`),
+              where("description", "==", deliveryDescription)
+            );
+            const querySnapshot = await getDocs(q);
+
+            if (!querySnapshot.empty) {
+              // Ya existe: reutilizar sin cambiar el ID si ya se había iniciado un checkpoint
+              if (!checkpoint.deliveryExpenseLogAdded && !checkpoint.deliveryExpenseWritten) {
+                checkpoint.deliveryExpenseId = querySnapshot.docs[0].id;
+              }
+              console.log('🛵 Reutilizando expense de delivery propio existente:', checkpoint.deliveryExpenseId);
+              await runIdempotentStep(
+                checkpoint,
+                'deliveryExpenseLogAdded',
+                () => addLogToExpense(checkpoint.deliveryExpenseId, logData)
+              );
+              await runIdempotentStep(
+                checkpoint,
+                'deliveryExpenseMetadataUpdated',
+                () => updateExpenseMetadata(checkpoint.deliveryExpenseId)
+              );
+            } else {
+              // No existe: crear uno nuevo con UUID pre-generado
+              const expenseData = {
+                uuid: checkpoint.deliveryExpenseId,
+                description: deliveryDescription,
+                category: 'overhead',
+                subcategory: 'delivery_cost',
+                bucket: 'OVERHEAD',
+                overheadUsage: 'LOGISTICS'
+              };
+              await runIdempotentStep(
+                checkpoint,
+                'deliveryExpenseWritten',
+                () => createExpenseWithLog(expenseData, logData),
+                'deliveryExpenseId'
+              );
+              console.log('✅ Expense de delivery propio creado en colección expenses:', checkpoint.deliveryExpenseId);
+            }
+            checkpoint.deliveryExpenseReady = true;
           }
 
           // 2. Construir la transacción de egreso
@@ -1223,13 +1476,17 @@ export function useTransactionStore() {
             createdAt: cleanTransaction.createdAt || new Date(),
             userId: cleanTransaction.userId || null,
             businessId: businessId,
-            expenseId: expenseId,
+            expenseId: checkpoint.deliveryExpenseId,
             statementLine: 'opex_sales',
             processingStatus: 'pending'
           };
 
-          // 3. Escribir la transacción en Firestore
-          await createTransaction(deliveryExpenseTransaction);
+          // 3. Escribir la transacción en Firestore (idempotente)
+          await runIdempotentStep(
+            checkpoint,
+            'deliveryWritten',
+            () => createTransaction(deliveryExpenseTransaction)
+          );
           console.log('✅ Transacción de egreso de delivery propio enlazada creada con éxito:', deliveryExpenseUuid);
         }
 
@@ -1275,9 +1532,9 @@ export function useTransactionStore() {
           reason: 'transaction_creation_completed',
           metadata: {
             transactionId: transactionId,
-            transactionType: transactionToAdd.value.type,
-            totalValue: transactionToAdd.value.total,
-            itemsCount: transactionToAdd.value.items?.length || 0
+            transactionType: cleanTransaction.type,
+            totalValue: cleanTransaction.amount,
+            itemsCount: cleanTransaction.items?.length || 0
           }
         }).catch(err => console.warn('⚠️ Traceability finish failed:', err));
 
@@ -1324,9 +1581,10 @@ export function useTransactionStore() {
         operationType: 'add_transaction',
         entityId: transactionId,
         entityType: 'transaction',
-        description: transactionToAdd.value.type === 'income'
+        description: initialSnapshot.type === 'income'
           ? 'Registrar venta'
           : 'Registrar gasto',
+        checkpoint: executionState,
         awaitRemote: Boolean(options?.awaitRemote)
       }
     );
@@ -1651,12 +1909,19 @@ export function useTransactionStore() {
       balance: 0,
       clientId: null,
       clientName: 'Cliente Anónimo',
+      clientRucOrDni: null,
+      supplierRucOrDni: null,
+      supplierId: null,
+      supplierName: null,
+      supplierPhone: null,
+      acopioId: null,
       description: null,
       category: null,
       subcategory: null,
+      subsubcategory: null,
       expensePreset: null,
       statementLine: null,
-      amount: null,
+      amount: 0,
       notes: null, // Resetear notas
       expenseId: null,
       oldOrNewExpense: null,
@@ -1668,6 +1933,9 @@ export function useTransactionStore() {
       overheadUsage: null,
       bucket: null,
       splits: null,
+      paymentDecision: null,
+      expirationDays: null,
+      orderId: null,
       fromAccount: null,
       toAccount: null,
       // Campos para canal de venta y delivery:
@@ -1769,17 +2037,41 @@ export function useTransactionStore() {
   }
 
   const getTransactionToAddTotal = () => {
-    // Si no hay items o el array está vacío, devolver el amount o 0
-    if (!transactionToAdd.value.items || transactionToAdd.value.items.length === 0) {
-      return round2(transactionToAdd.value.amount || 0);
+    const tx = transactionToAdd.value;
+
+    // Egreso de materiales: sumar materialItems con precisión monetaria
+    if (tx.type === 'expense' && tx.category === 'materials') {
+      if (tx.materialItems && tx.materialItems.length > 0) {
+        return round2(
+          tx.materialItems.reduce((sum, material) => {
+            const cost = parseFloat(material.cost) || 0;
+            const quantity = parseFloat(material.quantity) || 0;
+            return addMoney(sum, multiplyMoney(cost, quantity));
+          }, 0)
+        );
+      }
+      return round2(tx.amount || 0);
     }
 
-    // Calcular total basado en items
-    const total = transactionToAdd.value.items.reduce((sum, item) => {
-      return addMoney(sum, multiplyMoney(item.price, item.quantity));
-    }, 0);
+    // Si no hay items o el array está vacío, devolver el amount o 0
+    if (!tx.items || tx.items.length === 0) {
+      return round2(tx.amount || 0);
+    }
 
-    return round2(total);
+    // Calcular total basado en items + envases + delivery propio (WhatsApp Directo)
+    const itemsTotal = tx.items.reduce((sum, item) => {
+      return addMoney(sum, multiplyMoney(item.price || 0, item.quantity || 0));
+    }, 0);
+    const packagingTotal = Number(tx.packagingCost || 0);
+    const isFree = tx.isDeliveryFree === true;
+    const deliveryTotal =
+      tx.salesChannel === 'DELIVERY' &&
+      tx.deliveryPlatform === 'whatsapp' &&
+      !isFree
+        ? Number(tx.deliveryCost || 0)
+        : 0;
+
+    return round2(addMoney(addMoney(itemsTotal, packagingTotal), deliveryTotal));
   }
 
   const modifyTransactionToAddAccount = (account) => {
@@ -1997,9 +2289,13 @@ export function useTransactionStore() {
     }
 
     // Cálculos de presentación y cantidad base
+    // Regla de redondeo: item.baseQuantity usa toBaseQuantity() (3 decimales, p. ej. 0.125 kg o 3.785 lt)
+    // para unificar precisión con StepAddIncomeDetails.vue.
+    // En Kardex (useInventory.createStockLog), stockLog.quantity y stockLog.quantityDeducted
+    // aplican roundStock() (2 decimales) para mantener paridad exacta con Firestore y deleteSale.js.
     const factor = Number(item.conversionFactor || 1);
     const presQty = Number(item.quantity || 0);
-    const baseQuantity = Math.round((presQty * factor + Number.EPSILON) * 100) / 100;
+    const baseQuantity = toBaseQuantity(presQty, factor);
     item.baseQuantity = baseQuantity;
 
     // Si el producto tiene seguimiento de stock
@@ -3207,6 +3503,9 @@ export function useTransactionStore() {
     }
 
     if (isPartialPayment && (partialAmount !== null && partialAmount !== undefined)) {
+      // Sincronizar también la cuenta principal en pagos parciales / crédito total
+      transactionToAdd.value.account = paymentMethod;
+
       // Pago parcial: crear payment con el monto parcial
       transactionToAdd.value.payments = [{
         uuid: crypto.randomUUID(),
@@ -3319,10 +3618,21 @@ export function useTransactionStore() {
         throw new Error('Debes aperturar la caja antes de registrar un pago o liquidación.');
       }
 
-      // 1. Obtener la transacción original
-      const originalTransaction = transactionsInStore.value.find(
-        t => t.uuid === paymentData.relatedTransactionId
+      // 1. Obtener la transacción original (store local o fallback a Firestore)
+      let originalTransaction = transactionsInStore.value.find(
+        t => t.uuid === paymentData.relatedTransactionId || t.id === paymentData.relatedTransactionId
       );
+
+      if (!originalTransaction) {
+        console.log('🔍 [PAYMENT] Transacción original no encontrada en store local, buscando en Firestore:', paymentData.relatedTransactionId);
+        const fetchedTransaction = await getTransactionByID(paymentData.relatedTransactionId);
+        if (fetchedTransaction) {
+          originalTransaction = {
+            ...fetchedTransaction,
+            uuid: fetchedTransaction.uuid || fetchedTransaction.id
+          };
+        }
+      }
 
       if (!originalTransaction) {
         throw new Error('Transacción original no encontrada');
