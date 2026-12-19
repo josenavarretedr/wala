@@ -2,7 +2,7 @@
 
 **Última actualización:** 2026-12-19  
 **Versión:** 1.3.0  
-**Estado:** 🚧 En progreso — Etapas 1A y 1B completadas  
+**Estado:** 🚧 En progreso — Etapas 1A, 1B, 2A y 2B completadas  
 **Rama base de trabajo:** `feat/voice-phase1-2-gemini`  
 **Referencias clave:**
 - [TRANSACTION_FLOW_BLUEPRINT.md](../transactions/TRANSACTION_FLOW_BLUEPRINT.md) — Fuente única de verdad del flujo de transacciones WALA.
@@ -23,8 +23,8 @@ Este documento define la arquitectura, el contrato JSON Schema, el presupuesto d
 
 - [x] **Etapa 1A** — Contrato JSON Schema, Prompt de Sistema y Constructor de Contexto Compacto (Fase 1)
 - [x] **Etapa 1B** — Dataset de Evaluación (25–30 casos reales) + Runner Local de Benchmark (Fase 1)
-- [ ] **Etapa 2A** — Infraestructura Gemini en `apps/functions` + Feature Flag + Cuotas Diarias (Fase 2)
-- [ ] **Etapa 2B** — Cloud Function `processVoiceTransaction` + Contexto en Servidor + Telemetría (Fase 2)
+- [x] **Etapa 2A** — Infraestructura Gemini en `apps/functions` + Feature Flag + Cuotas Diarias (Fase 2)
+- [x] **Etapa 2B** — Cloud Function `processVoiceTransaction` + Contexto en Servidor + Telemetría (Fase 2)
 - [ ] **Etapa 2C** — Cierre Documental y Contrato de Entrega para Fase 3 (Hidratador Frontend)
 
 ---
@@ -807,20 +807,20 @@ Tarifas oficiales **Paid Tier Standard** (sin descuento de caché, USD por 1M to
 **Objetivo:** Instalar `@google/genai`, configurar Gemini en `aiConfig.js`, encapsular la llamada segura con `store: false` y construir el guard de auth/permisos/feature flag/cuota atómica.
 
 - [x] Instalar `@google/genai` en `apps/functions/package.json` (`npm install @google/genai --prefix apps/functions` — adelantado en Etapa 1B, `^3.12.0`).
-- [ ] Extender `apps/functions/src/Helpers/aiConfig.js`:
+- [x] Extender `apps/functions/src/Helpers/aiConfig.js`:
   - Agregar bloque `gemini` con `defaultModel: 'gemini-3.1-flash-lite'`, `model: process.env.GEMINI_VOICE_MODEL || 'gemini-3.1-flash-lite'`, `thinkingLevel: process.env.GEMINI_VOICE_THINKING_LEVEL || 'minimal'`, `fallbackModel: process.env.GEMINI_VOICE_FALLBACK_MODEL || 'gemini-4-hydrogen'`, `fallbackThinkingLevel: process.env.GEMINI_VOICE_FALLBACK_THINKING_LEVEL || 'low'`, `apiKey: process.env.GEMINI_API_KEY`, `store: false`, `temperature: 0.1`, y `pricingPer1MTokens` reutilizable de `VOICE_PRICING_USD_PER_1M` (`gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`, `gemini-4-hydrogen`).
   - Agregar constantes `VOICE_LIMITS` (`maxAudioBytes: 2 * 1024 * 1024`, `maxAudioDurationSec: 60`, `maxTextLength: 2000`, `defaultDailyLimit: 40`, `acceptedMimeTypes`, `mimeNormalizationMap: { 'audio/mp4': 'audio/m4a' }`).
-- [ ] Crear `apps/functions/src/AI/voice/geminiVoiceClient.js`:
+- [x] Crear `apps/functions/src/AI/voice/geminiVoiceClient.js`:
   - Normalización/validación de entrada (`validateAndNormalizeVoiceInput`).
   - Factory `createGeminiVoiceClient({ apiKey, model, thinkingLevel, fallbackModel, fallbackThinkingLevel, temperature, sdkClient })` (inyectable para tests unitarios con mock).
   - Reutilizar `executeWithVoiceFallback` de `./voiceFallbackPolicy` para invocar `ai.interactions.create` con `store: false`, `system_instruction`, `input` multimodal y `response_format: { type: 'text', mime_type: 'application/json', schema }`, escalando automáticamente a `gemini-4-hydrogen` (`low`) cuando corresponda, con extracción combinada de `usage_metadata` y `estimatedCostUsd`.
   - Clasificación limpia de errores recuperables (red/5xx/timeout) para decidir rollback de cuota.
-- [ ] Crear `apps/functions/src/AI/voice/voiceQuotaGuard.js`:
+- [x] Crear `apps/functions/src/AI/voice/voiceQuotaGuard.js`:
   - Reutilizar lógica de verificación de membresía de 5 fallbacks (`deleteSale.js`) + `todayStr(tz)` de `apps/functions/src/Helpers/time.js`.
   - Leer `businesses/{businessId}/settings/config`: validar `voiceTransactionsEnabled === true` y `voiceDailyLimit` (default `40`).
   - Ejecutar `db.runTransaction()` sobre `businesses/{businessId}/voiceUsage/{dayKey}` para incrementar atómicamente `count` o rechazar con `resource-exhausted`.
   - Exponer `refundVoiceQuota({ db, businessId, dayKey })` con `FieldValue.increment(-1)` para fallos del proveedor.
-- [ ] Crear tests unitarios `apps/functions/src/AI/voice/voiceQuotaGuard.test.js` y `apps/functions/src/AI/voice/geminiVoiceClient.test.js` (100% mockeados, sin red ni Firestore real).
+- [x] Crear tests unitarios `apps/functions/src/AI/voice/voiceQuotaGuard.test.js` y `apps/functions/src/AI/voice/geminiVoiceClient.test.js` (100% mockeados, sin red ni Firestore real).
 
 **Criterios de aceptación:**
 - Tests unitarios de `voiceQuotaGuard` verifican: auth ausente, usuario ajeno, feature flag en `false`, cuota exacta en el límite `40/40`, corte por zona horaria `America/Lima`, incremento atómico y rollback.
@@ -834,11 +834,11 @@ Tarifas oficiales **Paid Tier Standard** (sin descuento de caché, USD por 1M to
 
 **Objetivo:** Ensamblar y exportar la Cloud Function `processVoiceTransaction` lista para despliegue en `southamerica-east1`.
 
-- [ ] Crear `apps/functions/src/AI/voice/voiceCatalogLoader.js`:
+- [x] Crear `apps/functions/src/AI/voice/voiceCatalogLoader.js`:
   - Carga en paralelo desde Firestore (`businesses/{businessId}`, `settings/config`, `settings/businessProfile`, `products`, `clients`, `suppliers`, `expenses`) con filtros seguros y transformación compatible con `buildVoiceBusinessContext`.
-- [ ] Crear `apps/functions/src/AI/voice/voiceTelemetry.js`:
+- [x] Crear `apps/functions/src/AI/voice/voiceTelemetry.js`:
   - Helper `buildVoiceTelemetryEvent(...)` + `logVoiceTelemetry(...)` (Cloud Logging estructurado sin audio/PII) + actualización de contadores agregados en `businesses/{businessId}/voiceUsage/{dayKey}` (`totalInputTokens`, `totalOutputTokens`, `totalThinkingTokens`, `totalEstimatedCostUsd`, `byModality.audio/text`, `lastRequestAt`).
-- [ ] Crear `apps/functions/src/AI/processVoiceTransaction.js`:
+- [x] Crear `apps/functions/src/AI/processVoiceTransaction.js`:
   - Cloud Function v2 `onCall({ region: 'southamerica-east1', cors: true, memory: '512MiB', timeoutSeconds: 60, secrets: [GEMINI_API_KEY] })`.
   - Flujo completo:
     1. Validar auth, `businessId`, payload de entrada (`audio` o `text`), feature flag y cuota diaria.
@@ -849,8 +849,8 @@ Tarifas oficiales **Paid Tier Standard** (sin descuento de caché, USD por 1M to
     6. Si Gemini falla por error transitorio del proveedor, revertir cuota (`refundVoiceQuota`).
     7. Emitir telemetría estructurada y devolver respuesta limpia con `{ requestId, modelId, latencyMs, usage, quotaRemaining, contextStats, result }`.
   - Exponer handler puro `handleProcessVoiceTransaction(request, deps)` para testing de integración sin emulador pesado.
-- [ ] Exportar `processVoiceTransaction` en `apps/functions/index.js`.
-- [ ] Crear `apps/functions/src/AI/processVoiceTransaction.test.js` (tests de integración con mocks de Firestore + Gemini cubriendo éxito audio, éxito texto, `no_operations`, `inaudible`, `materials_purchase_manual_only`, cuota agotada, feature flag apagado y rollback de cuota por fallo de proveedor).
+- [x] Exportar `processVoiceTransaction` en `apps/functions/index.js`.
+- [x] Crear `apps/functions/src/AI/processVoiceTransaction.test.js` (tests de integración con mocks de Firestore + Gemini cubriendo éxito audio, éxito texto, `no_operations`, `inaudible`, `materials_purchase_manual_only`, cuota agotada, feature flag apagado y rollback de cuota por fallo de proveedor).
 
 **Criterios de aceptación:**
 - `npm test --prefix apps/functions` pasa al 100%.

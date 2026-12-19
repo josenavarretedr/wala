@@ -63,6 +63,9 @@ exports.payments = onRequest(
 // 🤖 AI PROXY - Proxy para llamadas a Grok/xAI (evita CORS)
 exports.grokProxy = require('./src/AI/grokProxy').grokProxy;
 
+// 🎙️ VOICE TRANSACTIONS - Procesamiento multimodal con Gemini (Gen2)
+exports.processVoiceTransaction = require('./src/AI/processVoiceTransaction').processVoiceTransaction;
+
 // 📧 ONBOARDING - Emails de onboarding via Resend
 const onboarding = require('./src/Onboarding/index');
 exports.onBusinessCreatedOnboarding = onboarding.onBusinessCreatedOnboarding;
