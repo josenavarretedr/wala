@@ -208,6 +208,11 @@ import { useAddStockFlowStore } from "@/stores/Inventory/AddStockFlow";
 import { useBusinessStore } from "@/stores/businessStore";
 import { useToast } from "@/composables/useToast";
 import { useRoute } from "vue-router";
+import {
+  isSupplierRequiredForExpense,
+  getInternalOwnerOrFamilyLabel,
+  searchEntitiesByTokens,
+} from "@/domain/transactions/transferAndEntityDomain";
 
 const route = useRoute();
 const supplierStore = useSupplierStore();
@@ -218,24 +223,16 @@ const { success, error } = useToast();
 
 const isAddStockFlow = computed(() => route.name === "AddStock");
 
-const isInternalOwnerOrFamilyTx = computed(() => {
-  if (isAddStockFlow.value) return false;
-  const tx = transactionStore.transactionToAdd.value;
-  return (
-    tx.category === "owner_draw" ||
-    ["owner_salary", "family_salary", "personal_withdrawal"].includes(tx.subcategory)
-  );
-});
+const isInternalOwnerOrFamilyTx = computed(() =>
+  !isSupplierRequiredForExpense(transactionStore.transactionToAdd.value, {
+    isAddStockFlow: isAddStockFlow.value,
+    routeName: route.name,
+  })
+);
 
-const internalTxLabel = computed(() => {
-  const tx = transactionStore.transactionToAdd.value;
-  if (tx.category === "owner_draw" || tx.subcategory === "personal_withdrawal") {
-    return "Retiro personal del dueño";
-  }
-  if (tx.subcategory === "owner_salary") return "Salario del dueño";
-  if (tx.subcategory === "family_salary") return "Salario de los familiares";
-  return "Negocio y Dueño";
-});
+const internalTxLabel = computed(() =>
+  getInternalOwnerOrFamilyLabel(transactionStore.transactionToAdd.value)
+);
 
 // Estado
 const searchQuery = ref("");
@@ -272,9 +269,13 @@ onMounted(async () => {
   }
 });
 
-const filteredSuppliers = computed(() => {
-  return supplierStore.searchSuppliers(searchQuery.value);
-});
+const filteredSuppliers = computed(() =>
+  searchEntitiesByTokens(supplierStore.activeSuppliers, searchQuery.value, [
+    "name",
+    "phone",
+    "rucOrDni",
+  ])
+);
 
 // Selección
 function selectSupplier(supplier) {

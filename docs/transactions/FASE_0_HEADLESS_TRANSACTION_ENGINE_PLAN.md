@@ -1,7 +1,7 @@
 # 🛠️ Plan Técnico de Implementación — Fase 0: Saneamiento, Desacoplamiento y Motor Headless de Transacciones
 
-**Última actualización:** 2026-12-16  
-**Versión:** 1.0.0  
+**Última actualización:** 2026-12-19  
+**Versión:** 1.1.0  
 **Estado:** 🔄 En revisión / Documento vivo  
 **Fuente única de verdad:** [TRANSACTION_FLOW_BLUEPRINT.md](./TRANSACTION_FLOW_BLUEPRINT.md)
 
@@ -16,7 +16,7 @@ Dejar el motor de transacciones de WALA 100% desacoplado de los componentes `.vu
 ## Progreso General (Checkpoints)
 
 - [x] **Sub-fase 0A** — Corrección de Bugs Críticos, Consistencia y Seguridad de Concurrencia
-- [ ] **Sub-fase 0B** — Extracción de Lógica de Dominio Pura (Sin Pinia, Sin Router, Sin DOM)
+- [x] **Sub-fase 0B** — Extracción de Lógica de Dominio Pura (Sin Pinia, Sin Router, Sin DOM)
 - [ ] **Sub-fase 0C** — Motor Headless Inmutable para Voz y Multisolicitudes + Actualización Documental
 
 ---
@@ -85,7 +85,7 @@ Dejar el motor de transacciones de WALA 100% desacoplado de los componentes `.vu
 ## Sub-fase 0B — Extracción de Lógica de Dominio Pura (Sin Pinia, Sin Router, Sin DOM)
 
 ### Archivos nuevos a crear en `apps/web/src/domain/transactions/`
-- [ ] `apps/web/src/domain/transactions/incomeDomain.js`
+- [x] `apps/web/src/domain/transactions/incomeDomain.js`
   - `computeIncomeTotals(tx)`
   - `resolveSellPresentations(product)` / `resolveDefaultSellPresentation(product)`
   - `evaluateSaleItemMargin({ netPrice, baseUnitCost, conversionFactor, presentation, pricingPolicy, userPermissions })`
@@ -94,7 +94,7 @@ Dejar el motor de transacciones de WALA 100% desacoplado de los componentes `.vu
   - `calculatePackagingForItems(items, productsById)`
   - `resolveSalesChannelAndPackaging(tx, productsById, deliveryPlatforms)`
   - `resolveIncomePaymentAndDetraction(tx, paymentInput, businessContext)`
-- [ ] `apps/web/src/domain/transactions/expenseDomain.js`
+- [x] `apps/web/src/domain/transactions/expenseDomain.js`
   - `applyExpenseTypePreset(tx, { category, preset })`
   - `buildMaterialPurchaseItem(input, product, options)`
   - `computeMaterialsTotal(materialItems)`
@@ -103,7 +103,7 @@ Dejar el motor de transacciones de WALA 100% desacoplado de los componentes `.vu
   - `configureOwnerDrawExpense(tx, input)`
   - `applyExpenseTemplate(tx, existingExpense)`
   - `resolveExpensePayment(totalAmount, paymentInput, dailyBalances)`
-- [ ] `apps/web/src/domain/transactions/transferAndEntityDomain.js`
+- [x] `apps/web/src/domain/transactions/transferAndEntityDomain.js`
   - `validateTransferDraft(tx, dailyBalances)`
   - `isClientRequiredForIncome(tx)` / `resolveIncomeClient(tx, client)`
   - `isSupplierRequiredForExpense(tx, context)`
@@ -111,36 +111,36 @@ Dejar el motor de transacciones de WALA 100% desacoplado de los componentes `.vu
   - `buildProductSearchIndex(products, options)` / `searchProductsByTokens(index, query, options)`
   - `buildExpenseSearchIndex(expenses, options)` / `searchExpensesByTokens(index, query, options)`
   - `searchEntitiesByTokens(entities, query, fields)`
-- [ ] `apps/web/src/domain/transactions/validateTransactionDraft.js`
+- [x] `apps/web/src/domain/transactions/validateTransactionDraft.js`
   - `validateStep(stepLabel, draft, context)`
   - `validateTransactionDraft(draft, context)` → `{ valid, missingFields, errorsByStep, nextRequiredStep, summaryMessage }`
-- [ ] `apps/web/src/domain/transactions/index.js` — Barrel export.
+- [x] `apps/web/src/domain/transactions/index.js` — Barrel export.
 
 ### Archivos existentes a refactorizar (consumo de la capa pura, cero duplicación)
-- [ ] `apps/web/src/utils/paymentCalculator.js` y `apps/web/src/utils/overheadClassifier.js` (imports relativos `.js` para Node ESM).
-- [ ] `apps/web/src/components/basicAccountingRecordsBook/NavigationBtnBARB.vue`
-- [ ] `apps/web/src/components/transactionFlow/StepAddIncomeDetails.vue`
-- [ ] `apps/web/src/components/transactionFlow/StepSalesChannel.vue`
-- [ ] `apps/web/src/components/transactionFlow/StepPaymentMethod.vue`
-- [ ] `apps/web/src/components/transactionFlow/StepAttachClient.vue`
-- [ ] `apps/web/src/components/transactionFlow/StepExpenseType.vue`
-- [ ] `apps/web/src/components/transactionFlow/StepAddExpenseDetails.vue`
-- [ ] `apps/web/src/components/transactionFlow/StepPaymentMethodExpense.vue`
-- [ ] `apps/web/src/components/transactionFlow/StepAttachSupplier.vue`
-- [ ] `apps/web/src/components/transactionFlow/StepTransferDetails.vue`
-- [ ] `apps/web/src/components/basicAccountingRecordsBook/SearchProductAsync.vue`
-- [ ] `apps/web/src/components/transactionFlow/SearchExpenseAsync.vue`
-- [ ] `apps/web/src/components/transactionFlow/SearchProductForExpenseAsync.vue`
+- [x] `apps/web/src/utils/paymentCalculator.js` y `apps/web/src/utils/overheadClassifier.js` (imports relativos `.js` para Node ESM; también `apps/web/src/utils/businessCapabilities.js`).
+- [x] `apps/web/src/components/basicAccountingRecordsBook/NavigationBtnBARB.vue`
+- [x] `apps/web/src/components/transactionFlow/StepAddIncomeDetails.vue`
+- [x] `apps/web/src/components/transactionFlow/StepSalesChannel.vue`
+- [x] `apps/web/src/components/transactionFlow/StepPaymentMethod.vue`
+- [x] `apps/web/src/components/transactionFlow/StepAttachClient.vue`
+- [x] `apps/web/src/components/transactionFlow/StepExpenseType.vue`
+- [x] `apps/web/src/components/transactionFlow/StepAddExpenseDetails.vue`
+- [x] `apps/web/src/components/transactionFlow/StepPaymentMethodExpense.vue`
+- [x] `apps/web/src/components/transactionFlow/StepAttachSupplier.vue`
+- [x] `apps/web/src/components/transactionFlow/StepTransferDetails.vue`
+- [x] `apps/web/src/components/basicAccountingRecordsBook/SearchProductAsync.vue`
+- [x] `apps/web/src/components/transactionFlow/SearchExpenseAsync.vue`
+- [x] `apps/web/src/components/transactionFlow/SearchProductForExpenseAsync.vue`
 
 ### Tests previstos (0B)
-- [ ] `apps/web/src/domain/transactions/incomeDomain.test.js`
-- [ ] `apps/web/src/domain/transactions/expenseDomain.test.js`
-- [ ] `apps/web/src/domain/transactions/transferAndEntityDomain.test.js`
-- [ ] `apps/web/src/domain/transactions/validateTransactionDraft.test.js`
+- [x] `apps/web/src/domain/transactions/incomeDomain.test.js`
+- [x] `apps/web/src/domain/transactions/expenseDomain.test.js`
+- [x] `apps/web/src/domain/transactions/transferAndEntityDomain.test.js`
+- [x] `apps/web/src/domain/transactions/validateTransactionDraft.test.js`
 
 ### Verificación 0B
-- [ ] `npm run test -w web` pasa al 100%.
-- [ ] `npm run build -w web` compila sin errores.
+- [x] `npm run test -w web` pasa al 100%.
+- [x] `npm run build -w web` compila sin errores.
 
 ---
 
@@ -171,6 +171,11 @@ Dejar el motor de transacciones de WALA 100% desacoplado de los componentes `.vu
 ---
 
 ## Changelog
+
+### [2026-12-19 - Versión 1.1.0]
+- **Sub-fase 0B completada:** extracción de lógica de dominio 100% pura a `apps/web/src/domain/transactions/` (`incomeDomain.js`, `expenseDomain.js`, `transferAndEntityDomain.js`, `validateTransactionDraft.js`, `index.js`) con imports ESM relativos (`.js`) en `paymentCalculator.js`, `overheadClassifier.js` y `businessCapabilities.js`.
+- Refactorizados los 13 componentes `.vue` del wizard/búsqueda para consumir la capa de dominio pura sin duplicación.
+- Pruebas unitarias en verde (41/41) y build de producción Vite sin errores.
 
 ### [2026-12-16 - Versión 1.0.0]
 - Creación del plan técnico vivo para la Fase 0 (Sub-fases 0A, 0B y 0C) basado en `TRANSACTION_FLOW_BLUEPRINT.md`.

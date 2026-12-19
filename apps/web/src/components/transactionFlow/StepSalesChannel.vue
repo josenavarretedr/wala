@@ -334,6 +334,11 @@ import { useBusinessStore } from '@/stores/businessStore';
 import { useBusinessSettings } from '@/composables/useBusinessSettings';
 import { useInventory } from '@/composables/useInventory';
 import { round2 } from '@/utils/mathUtils';
+import {
+  DEFAULT_DELIVERY_PLATFORMS,
+  calculatePackagingForItems,
+  resolveSalesChannelAndPackaging,
+} from '@/domain/transactions/incomeDomain';
 import { Shop, ShoppingBag, Motorcycle, Package, Reports } from '@iconoir/vue';
 
 const transactionStore = useTransactionStore();
@@ -355,38 +360,37 @@ const loadingPackaging = ref(false);
 // Computed
 const enabledPlatforms = computed(() => platforms.value.filter(p => p.enabled));
 
-const packagingCostTotal = computed(() =>
-  round2(packagingItems.value.reduce((sum, p) => sum + (p.subtotal || 0), 0))
+const channelResolved = computed(() =>
+  resolveSalesChannelAndPackaging(
+    {
+      items: transactionStore.transactionToAdd.value.items || [],
+      salesChannel: salesChannel.value,
+      deliveryPlatform: selectedPlatform.value,
+      deliveryPlatformName: customPlatformName.value,
+      platformCommissionPct: commissionPct.value,
+      deliveryCost: deliveryCost.value,
+      isDeliveryFree: isDeliveryFree.value,
+      packagingItems: packagingItems.value,
+    },
+    null,
+    platforms.value.length > 0 ? platforms.value : DEFAULT_DELIVERY_PLATFORMS
+  )
 );
+
+const packagingCostTotal = computed(() => channelResolved.value.packagingCost);
 
 const saleTotal = computed(() => {
   const items = transactionStore.transactionToAdd.value.items || [];
-  return items.reduce((sum, item) => sum + (item.price || 0) * (item.quantity || 0), 0);
+  return round2(items.reduce((sum, item) => sum + (item.price || 0) * (item.quantity || 0), 0));
 });
 
-const commissionAmount = computed(() => {
-  if (selectedPlatform.value === 'whatsapp') return 0;
-  if (!commissionPct.value || commissionPct.value <= 0) return 0;
-  return round2(saleTotal.value * commissionPct.value / 100);
-});
+const commissionAmount = computed(() => channelResolved.value.platformCommissionAmount);
 
-const platformDisplayName = computed(() => {
-  if (selectedPlatform.value === 'custom') return customPlatformName.value || 'Plataforma';
-  const platform = platforms.value.find(p => p.id === selectedPlatform.value);
-  return platform?.name || '';
-});
+const platformDisplayName = computed(() => channelResolved.value.deliveryPlatformName);
 
-const netIncome = computed(() => {
-  // Gross sales + envases + delivery (whatsapp) - platform commission - delivery (whatsapp)
-  // Which mathematically simplifies to: saleTotal + packagingCostTotal - commissionAmount
-  const isFree = isDeliveryFree.value === true;
-  const deliveryAdded = (selectedPlatform.value === 'whatsapp' && !isFree) ? (deliveryCost.value || 0) : 0;
-  return round2(saleTotal.value - commissionAmount.value + packagingCostTotal.value + deliveryAdded);
-});
+const netIncome = computed(() => channelResolved.value.netIncome);
 
-const hasFinancialImpact = computed(() => {
-  return commissionAmount.value > 0 || packagingCostTotal.value > 0 || (selectedPlatform.value === 'whatsapp' && deliveryCost.value > 0);
-});
+const hasFinancialImpact = computed(() => channelResolved.value.hasFinancialImpact);
 
 // Methods
 const selectChannel = (channel) => {
@@ -430,22 +434,16 @@ const updateDeliveryCost = () => {
 
 const syncToStore = () => {
   const tx = transactionStore.transactionToAdd.value;
-  tx.salesChannel = salesChannel.value;
-  tx.deliveryPlatform = selectedPlatform.value;
-  tx.deliveryPlatformName = platformDisplayName.value;
-  if (selectedPlatform.value === 'whatsapp') {
-    tx.platformCommissionPct = 0;
-    tx.platformCommissionAmount = 0;
-    tx.deliveryCost = deliveryCost.value || 0;
-    tx.isDeliveryFree = isDeliveryFree.value;
-  } else {
-    tx.platformCommissionPct = commissionPct.value;
-    tx.platformCommissionAmount = commissionAmount.value;
-    tx.deliveryCost = 0;
-    tx.isDeliveryFree = false;
-  }
-  tx.packagingItems = [...packagingItems.value];
-  tx.packagingCost = packagingCostTotal.value;
+  const resolved = channelResolved.value;
+  tx.salesChannel = resolved.salesChannel;
+  tx.deliveryPlatform = resolved.deliveryPlatform;
+  tx.deliveryPlatformName = resolved.deliveryPlatformName;
+  tx.platformCommissionPct = resolved.platformCommissionPct;
+  tx.platformCommissionAmount = resolved.platformCommissionAmount;
+  tx.deliveryCost = resolved.deliveryCost;
+  tx.isDeliveryFree = resolved.isDeliveryFree;
+  tx.packagingItems = [...resolved.packagingItems];
+  tx.packagingCost = resolved.packagingCost;
 };
 
 const calculatePackaging = async () => {
@@ -457,41 +455,21 @@ const calculatePackaging = async () => {
   }
 
   loadingPackaging.value = true;
-  const allPackaging = [];
+  const productsById = new Map();
 
   try {
     for (const item of items) {
-      // Only check existing products (not new ones)
       if (item.oldOrNewProduct === 'new') continue;
-
       const productId = item.uuid || item.selectedProductUuid;
-      if (!productId) continue;
-
+      if (!productId || productsById.has(productId)) continue;
       const product = await getProductById(productId);
-      if (!product?.deliveryConfig?.packaging) continue;
-
-      for (const pkg of product.deliveryConfig.packaging) {
-        const totalQty = round2(pkg.quantity * item.quantity);
-
-        // Merge if same packaging product already added
-        const existing = allPackaging.find(p => p.productId === pkg.productId);
-        if (existing) {
-          existing.quantity = round2(existing.quantity + totalQty);
-          existing.subtotal = round2(existing.quantity * existing.costPerUnit);
-        } else {
-          allPackaging.push({
-            productId: pkg.productId,
-            description: pkg.description,
-            quantity: totalQty,
-            unit: pkg.unit || 'uni',
-            costPerUnit: pkg.costPerUnit || 0,
-            subtotal: round2(totalQty * (pkg.costPerUnit || 0))
-          });
-        }
+      if (product) {
+        productsById.set(productId, product);
       }
     }
 
-    packagingItems.value = allPackaging;
+    const { packagingItems: computedPackaging } = calculatePackagingForItems(items, productsById);
+    packagingItems.value = computedPackaging;
     syncToStore();
   } catch (error) {
     console.error('❌ Error calculando envases:', error);
@@ -550,13 +528,7 @@ onMounted(async () => {
       }
     } catch (error) {
       console.warn('⚠️ No se pudieron cargar plataformas de delivery, usando defaults');
-      platforms.value = [
-        { id: 'rappi', name: 'Rappi', defaultCommission: 30, enabled: true },
-        { id: 'pedidosya', name: 'PedidosYa', defaultCommission: 25, enabled: true },
-        { id: 'ubereats', name: 'Uber Eats', defaultCommission: 30, enabled: true },
-        { id: 'glovo', name: 'Glovo', defaultCommission: 28, enabled: true },
-        { id: 'whatsapp', name: 'WhatsApp Directo', defaultCommission: 0, enabled: true },
-      ];
+      platforms.value = [...DEFAULT_DELIVERY_PLATFORMS];
     }
   }
 

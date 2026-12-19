@@ -1,6 +1,6 @@
 // src/utils/businessCapabilities.js
 
-import { BusinessType } from './expenseBucketClassifier';
+import { BusinessType } from './expenseBucketClassifier.js';
 
 /**
  * Deriva las capabilities (módulos habilitados) según el tipo de negocio

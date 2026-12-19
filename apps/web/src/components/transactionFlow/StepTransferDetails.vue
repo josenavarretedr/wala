@@ -213,6 +213,11 @@ import { ref, watch, onMounted, computed } from "vue";
 import { useTransactionStore } from "@/stores/transaction/transactionStore";
 import { useAccountsBalanceStore } from "@/stores/AccountsBalanceApp/accountsBalanceStore";
 import {
+  getTransferMaxAmount,
+  resolveTransferAccounts,
+  validateTransferDraft,
+} from "@/domain/transactions/transferAndEntityDomain";
+import {
   Coins,
   SmartphoneDevice,
   ArrowRight,
@@ -234,24 +239,13 @@ const amount = ref(null);
 // ===== VALIDACIÓN DE MONTOS MÁXIMOS =====
 
 // Calcular el monto máximo disponible en la cuenta de origen
-const maxAmount = computed(() => {
-  if (!fromAccount.value) return 0;
-
-  // Cargar datos del store si aún no están cargados
-  if (!accountsBalanceStore.hasDailySummary) {
-    return 0;
-  }
-
-  if (fromAccount.value === "cash") {
-    // El máximo es el saldo esperado en efectivo (antes de esta transferencia)
-    return Math.max(0, accountsBalanceStore.expectedFinalCash);
-  } else if (fromAccount.value === "bank") {
-    // El máximo es el saldo esperado en banco (antes de esta transferencia)
-    return Math.max(0, accountsBalanceStore.expectedFinalBank);
-  }
-
-  return 0;
-});
+const maxAmount = computed(() =>
+  getTransferMaxAmount(fromAccount.value, {
+    hasDailySummary: accountsBalanceStore.hasDailySummary,
+    expectedFinalCash: accountsBalanceStore.expectedFinalCash,
+    expectedFinalBank: accountsBalanceStore.expectedFinalBank,
+  })
+);
 
 // Etiqueta de la cuenta de origen
 const fromAccountLabel = computed(() => {
@@ -264,14 +258,23 @@ const fromAccountLabel = computed(() => {
 
 // Validar que el monto no exceda el máximo disponible
 watch(amount, (newAmount) => {
-  if (newAmount && newAmount > maxAmount.value) {
-    // Limitar automáticamente al máximo disponible
-    amount.value = maxAmount.value;
-    console.warn(
-      `⚠️ Monto limitado a S/ ${maxAmount.value.toFixed(
-        2
-      )} (saldo disponible en ${fromAccountLabel.value})`
+  if (newAmount) {
+    const validation = validateTransferDraft(
+      { fromAccount: fromAccount.value, toAccount: toAccount.value, amount: newAmount },
+      {
+        hasDailySummary: accountsBalanceStore.hasDailySummary,
+        expectedFinalCash: accountsBalanceStore.expectedFinalCash,
+        expectedFinalBank: accountsBalanceStore.expectedFinalBank,
+      }
     );
+    if (newAmount > maxAmount.value) {
+      amount.value = validation.clampedAmount;
+      console.warn(
+        `⚠️ Monto limitado a S/ ${maxAmount.value.toFixed(
+          2
+        )} (saldo disponible en ${fromAccountLabel.value})`
+      );
+    }
   }
   transactionStore.setExpenseAmount(amount.value);
 });
@@ -299,12 +302,12 @@ onMounted(async () => {
 
 // Watchers para sincronizar con el store
 watch(fromAccount, (newFromAccount) => {
-  transactionStore.setTransferFromAccount(newFromAccount);
+  const resolved = resolveTransferAccounts(newFromAccount, toAccount.value);
+  transactionStore.setTransferFromAccount(resolved.fromAccount);
   // Si el destino es igual al origen, cambiar automáticamente
-  if (newFromAccount === toAccount.value) {
-    const newToAccount = newFromAccount === "cash" ? "bank" : "cash";
-    toAccount.value = newToAccount;
-    transactionStore.setTransferToAccount(newToAccount);
+  if (resolved.toAccount !== toAccount.value) {
+    toAccount.value = resolved.toAccount;
+    transactionStore.setTransferToAccount(resolved.toAccount);
   }
 
   // Validar que el monto actual no exceda el nuevo máximo

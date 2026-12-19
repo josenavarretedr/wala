@@ -414,7 +414,11 @@ import { useToast } from "@/composables/useToast";
 import { useSubscription } from "@/composables/useSubscription";
 import { useRoute } from "vue-router";
 import { BrightCrown, Coins, SmartphoneDevice, ShieldCheck, WarningCircle, Check } from "@iconoir/vue";
-import { round2 } from "@/utils/mathUtils";
+import {
+  computeIncomeTotals,
+  resolveIncomePaymentAndDetraction,
+  formatDateInputValue,
+} from "@/domain/transactions/incomeDomain";
 
 const route = useRoute();
 
@@ -443,56 +447,41 @@ const methodLabels = {
   plin: "Plin",
 };
 
-// Computed
-const totalAmount = computed(() => {
-  const items = transactionStore.transactionToAdd.value.items || [];
+// Computed delegados al dominio puro
+const totalAmount = computed(() =>
+  computeIncomeTotals(transactionStore.transactionToAdd.value).total
+);
 
-  if (items.length === 0) {
-    return round2(transactionStore.transactionToAdd.value.amount || 0);
-  }
+const businessIndustry = computed(
+  () => businessStore.business?.industry || userStore.currentBusiness?.industry || null
+);
 
-  const total = items.reduce((sum, item) => {
-    const price = Number(item.price) || 0;
-    const quantity = Number(item.quantity) || 0;
-    return sum + price * quantity;
-  }, 0);
+const paymentResolution = computed(() =>
+  resolveIncomePaymentAndDetraction(
+    transactionStore.transactionToAdd.value,
+    {
+      method: selectedMethod.value,
+      paymentType: paymentType.value,
+      partialAmount: partialAmount.value,
+      detractionRate: detractionRate.value,
+      promisedPaymentDate: promisedPaymentDate.value,
+    },
+    {
+      industry: businessIndustry.value,
+      isPremium: isPremium.value,
+    }
+  )
+);
 
-  const packaging = Number(transactionStore.transactionToAdd.value?.packagingCost) || 0;
-  const isFree = transactionStore.transactionToAdd.value?.isDeliveryFree === true;
-  const isDeliveryWhatsapp = transactionStore.transactionToAdd.value?.salesChannel === 'DELIVERY' && transactionStore.transactionToAdd.value?.deliveryPlatform === 'whatsapp';
-  const delivery = (!isFree && isDeliveryWhatsapp) ? (Number(transactionStore.transactionToAdd.value?.deliveryCost) || 0) : 0;
-  return round2(total + packaging + delivery);
-});
+const isCooperativaAgricola = computed(() => paymentResolution.value.isCooperativaAgricola);
 
-const isCooperativaAgricola = computed(() => {
-  const industry = businessStore.business?.industry || userStore.currentBusiness?.industry;
-  return industry === 'cooperativa_agricola';
-});
+const isSubjectToDetraction = computed(() => paymentResolution.value.isSubjectToDetraction);
 
-const isSubjectToDetraction = computed(() => {
-  return isCooperativaAgricola.value && totalAmount.value > 700;
-});
+const detractionAmount = computed(() => paymentResolution.value.detractionAmount);
 
-const detractionAmount = computed(() => {
-  if (!isSubjectToDetraction.value) return 0;
-  const rate = Number(detractionRate.value) || 0;
-  return round2(totalAmount.value * (rate / 100));
-});
+const netAmount = computed(() => paymentResolution.value.netAmount);
 
-const netAmount = computed(() => {
-  if (!isSubjectToDetraction.value) return totalAmount.value;
-  return round2(Math.max(0, totalAmount.value - detractionAmount.value));
-});
-
-const balance = computed(() => {
-  if (paymentType.value === "credit") {
-    return totalAmount.value;
-  }
-  if (paymentType.value === "partial" && partialAmount.value > 0) {
-    return Math.max(totalAmount.value - partialAmount.value, 0);
-  }
-  return 0;
-});
+const balance = computed(() => paymentResolution.value.balance);
 
 // Funciones
 function selectPaymentMethod(method) {
@@ -567,23 +556,16 @@ function setPaymentType(type) {
 
 const promisedPaymentDate = ref("");
 
-function toDateInputValue(d) {
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 function setPromisedDatePreset(days) {
   const target = new Date();
   target.setDate(target.getDate() + days);
-  promisedPaymentDate.value = toDateInputValue(target);
+  promisedPaymentDate.value = formatDateInputValue(target);
 }
 
 function setPromisedDateEndOfMonth() {
   const now = new Date();
   const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  promisedPaymentDate.value = toDateInputValue(end);
+  promisedPaymentDate.value = formatDateInputValue(end);
 }
 
 function handlePartialAmountInput() {
@@ -638,38 +620,36 @@ watch(
   [selectedMethod, paymentType, partialAmount, detractionRate, isSubjectToDetraction, promisedPaymentDate],
   () => {
     if (selectedMethod.value && paymentType.value) {
-      const isPartial = paymentType.value === "partial" || paymentType.value === "credit";
-      const amount = paymentType.value === "partial" ? partialAmount.value : (paymentType.value === "credit" ? 0 : null);
-
-      const detractionData = isSubjectToDetraction.value ? {
-        isSubjectToDetraction: true,
-        detractionRate: Number(detractionRate.value) || 0,
-        detractionAmount: detractionAmount.value,
-        netAmount: netAmount.value,
-        detractionAccount: 'detraction'
-      } : null;
-
-      console.log("🔄 StepPaymentMethod watch triggered:", {
-        selectedMethod: selectedMethod.value,
-        paymentType: paymentType.value,
-        isPartial,
-        partialAmount: partialAmount.value,
-        amount,
-        detractionData,
-        validationError: validationError.value,
-      });
+      const resolution = resolveIncomePaymentAndDetraction(
+        transactionStore.transactionToAdd.value,
+        {
+          method: selectedMethod.value,
+          paymentType: paymentType.value,
+          partialAmount: partialAmount.value,
+          detractionRate: detractionRate.value,
+          promisedPaymentDate: promisedPaymentDate.value,
+        },
+        {
+          industry: businessIndustry.value,
+          isPremium: isPremium.value,
+        }
+      );
 
       // Solo guardar si la validación es correcta
-      if (isPartial && validationError.value) {
+      if (resolution.isPartial && (validationError.value || resolution.error)) {
         console.log("⚠️ No se guarda por validationError");
         return;
       }
 
-      transactionStore.setPaymentInfo(selectedMethod.value, isPartial, amount, detractionData);
+      const detractionData = resolution.isSubjectToDetraction ? resolution.detractionData : null;
+      transactionStore.setPaymentInfo(
+        resolution.method,
+        resolution.isPartial,
+        resolution.paidAmount,
+        detractionData
+      );
       transactionStore.transactionToAdd.value.promisedPaymentDate =
-        isPartial && promisedPaymentDate.value
-          ? new Date(`${promisedPaymentDate.value}T23:59:59`)
-          : null;
+        resolution.promisedPaymentDate;
     }
   },
   { deep: true },

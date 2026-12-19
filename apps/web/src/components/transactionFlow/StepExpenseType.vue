@@ -167,6 +167,7 @@ import { useTransactionStore } from "@/stores/transaction/transactionStore";
 import { Package, Settings, User, CoinsSwap } from "@iconoir/vue";
 import { ref, watch, onMounted } from "vue";
 import { useRoute } from "vue-router";
+import { applyExpenseTypePreset } from "@/domain/transactions/expenseDomain";
 
 const route = useRoute();
 
@@ -191,46 +192,26 @@ watch(selectedCategory, (newCategory) => {
   transactionStore.setExpenseCategory(newCategory);
 });
 
+// Función para aplicar el resultado puro al store
+const syncExpensePresetToStore = (patch) => {
+  selectedCategory.value = patch.category;
+  selectedPreset.value = patch.expensePreset || null;
+  transactionStore.setExpenseCategory(patch.category);
+  transactionStore.setExpenseSubcategory(patch.subcategory ?? null);
+  transactionStore.transactionToAdd.value.expensePreset = patch.expensePreset ?? null;
+  transactionStore.transactionToAdd.value.statementLine = patch.statementLine ?? null;
+};
+
 // Función para seleccionar categoría común
 const selectExpenseCategory = (category) => {
-  const previousCategory = selectedCategory.value;
-  const shouldResetPreset =
-    category !== "labor" ||
-    previousCategory !== "labor" ||
-    selectedPreset.value === "owner_draw";
-
-  selectedCategory.value = category;
-  transactionStore.setExpenseCategory(category);
-
-  if (shouldResetPreset) {
-    selectedPreset.value = null;
-    transactionStore.setExpenseSubcategory(null);
-    transactionStore.transactionToAdd.value.expensePreset = null;
-    transactionStore.transactionToAdd.value.statementLine = null;
-  }
+  const next = applyExpenseTypePreset(transactionStore.transactionToAdd.value, { category });
+  syncExpensePresetToStore(next);
 };
 
 // Función para seleccionar presets de Negocio y Dueño (Área 1)
 const selectOwnerFamilyPreset = (preset) => {
-  selectedPreset.value = preset;
-  transactionStore.transactionToAdd.value.expensePreset = preset;
-
-  if (preset === "owner_salary") {
-    selectedCategory.value = "labor";
-    transactionStore.setExpenseCategory("labor");
-    transactionStore.setExpenseSubcategory("owner_salary");
-    transactionStore.transactionToAdd.value.statementLine = null;
-  } else if (preset === "family_salary") {
-    selectedCategory.value = "labor";
-    transactionStore.setExpenseCategory("labor");
-    transactionStore.setExpenseSubcategory("family_salary");
-    transactionStore.transactionToAdd.value.statementLine = null;
-  } else if (preset === "owner_draw") {
-    selectedCategory.value = "owner_draw";
-    transactionStore.setExpenseCategory("owner_draw");
-    transactionStore.setExpenseSubcategory("personal_withdrawal");
-    transactionStore.transactionToAdd.value.statementLine = "owner_draw";
-  }
+  const next = applyExpenseTypePreset(transactionStore.transactionToAdd.value, { preset });
+  syncExpensePresetToStore(next);
 };
 
 onMounted(() => {
