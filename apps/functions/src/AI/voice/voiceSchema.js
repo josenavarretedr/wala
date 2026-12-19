@@ -130,7 +130,7 @@ function createAmbiguitySchema() {
   return {
     type: 'object',
     additionalProperties: false,
-    required: ['field', 'code', 'message', 'suggestedOptions'],
+    required: ['field', 'code', 'message'],
     properties: {
       field: { type: 'string' },
       code: {
@@ -163,9 +163,6 @@ const VOICE_RESPONSE_JSON_SCHEMA = deepFreeze({
     'status',
     'transcript',
     'overallConfidence',
-    'operations',
-    'unsupportedOperations',
-    'globalAmbiguities',
   ],
   properties: {
     schemaVersion: {
@@ -194,11 +191,6 @@ const VOICE_RESPONSE_JSON_SCHEMA = deepFreeze({
           'type',
           'sourceFragment',
           'confidence',
-          'notes',
-          'ambiguities',
-          'income',
-          'expense',
-          'transfer',
         ],
         properties: {
           operationIndex: {
@@ -230,12 +222,7 @@ const VOICE_RESPONSE_JSON_SCHEMA = deepFreeze({
             required: [
               'items',
               'salesChannel',
-              'deliveryPlatform',
-              'deliveryCost',
-              'isDeliveryFree',
-              'deliveryAddress',
               'payment',
-              'client',
             ],
             properties: {
               items: {
@@ -245,22 +232,8 @@ const VOICE_RESPONSE_JSON_SCHEMA = deepFreeze({
                   additionalProperties: false,
                   required: [
                     'rawName',
-                    'matchedProductId',
-                    'matchedProductName',
                     'matchConfidence',
                     'isNewProduct',
-                    'productType',
-                    'quantity',
-                    'unit',
-                    'presentationId',
-                    'presentationName',
-                    'variantId',
-                    'variantLabel',
-                    'unitPrice',
-                    'soldByAmount',
-                    'discountType',
-                    'discountValue',
-                    'negotiatedUnitPrice',
                   ],
                   properties: {
                     rawName: { type: 'string' },
@@ -301,10 +274,7 @@ const VOICE_RESPONSE_JSON_SCHEMA = deepFreeze({
                 type: 'object',
                 additionalProperties: false,
                 required: [
-                  'method',
                   'paymentType',
-                  'partialAmount',
-                  'promisedPaymentDate',
                 ],
                 properties: {
                   method: {
@@ -323,9 +293,6 @@ const VOICE_RESPONSE_JSON_SCHEMA = deepFreeze({
                 type: ['object', 'null'],
                 additionalProperties: false,
                 required: [
-                  'rawName',
-                  'matchedClientId',
-                  'matchedClientName',
                   'matchConfidence',
                 ],
                 properties: {
@@ -343,15 +310,8 @@ const VOICE_RESPONSE_JSON_SCHEMA = deepFreeze({
             required: [
               'category',
               'description',
-              'amount',
-              'matchedExpenseId',
-              'matchedExpenseName',
               'matchConfidence',
-              'laborDetails',
-              'overheadDetails',
-              'ownerDrawDetails',
               'payment',
-              'supplier',
             ],
             properties: {
               category: {
@@ -366,7 +326,7 @@ const VOICE_RESPONSE_JSON_SCHEMA = deepFreeze({
               laborDetails: {
                 type: ['object', 'null'],
                 additionalProperties: false,
-                required: ['recipient', 'familyMemberName', 'paylabor'],
+                required: ['recipient'],
                 properties: {
                   recipient: {
                     type: ['string', 'null'],
@@ -401,7 +361,7 @@ const VOICE_RESPONSE_JSON_SCHEMA = deepFreeze({
               payment: {
                 type: 'object',
                 additionalProperties: false,
-                required: ['method', 'paymentType', 'partialAmount'],
+                required: ['paymentType'],
                 properties: {
                   method: {
                     type: ['string', 'null'],
@@ -418,9 +378,6 @@ const VOICE_RESPONSE_JSON_SCHEMA = deepFreeze({
                 type: ['object', 'null'],
                 additionalProperties: false,
                 required: [
-                  'rawName',
-                  'matchedSupplierId',
-                  'matchedSupplierName',
                   'matchConfidence',
                 ],
                 properties: {
@@ -461,7 +418,6 @@ const VOICE_RESPONSE_JSON_SCHEMA = deepFreeze({
           'reason',
           'sourceFragment',
           'summary',
-          'prefillHint',
         ],
         properties: {
           operationIndex: {
@@ -477,15 +433,7 @@ const VOICE_RESPONSE_JSON_SCHEMA = deepFreeze({
           prefillHint: {
             type: ['object', 'null'],
             additionalProperties: false,
-            required: [
-              'category',
-              'description',
-              'estimatedAmount',
-              'account',
-              'supplierRawName',
-              'matchedSupplierId',
-              'itemsMentioned',
-            ],
+            required: [],
             properties: {
               category: { type: ['string', 'null'] },
               description: { type: ['string', 'null'] },
@@ -679,6 +627,193 @@ function validateOperationSemantics(op, index, errors) {
   }
 }
 
+function orNull(value) {
+  return value === undefined ? null : value;
+}
+
+function normalizeAmbiguity(amb) {
+  return {
+    field: amb.field,
+    code: amb.code,
+    message: amb.message,
+    suggestedOptions: Array.isArray(amb.suggestedOptions) ? [...amb.suggestedOptions] : [],
+  };
+}
+
+function normalizeIncomeItem(item) {
+  return {
+    rawName: item.rawName,
+    matchedProductId: orNull(item.matchedProductId),
+    matchedProductName: orNull(item.matchedProductName),
+    matchConfidence: item.matchConfidence,
+    isNewProduct: item.isNewProduct,
+    productType: orNull(item.productType),
+    quantity: orNull(item.quantity),
+    unit: orNull(item.unit),
+    presentationId: orNull(item.presentationId),
+    presentationName: orNull(item.presentationName),
+    variantId: orNull(item.variantId),
+    variantLabel: orNull(item.variantLabel),
+    unitPrice: orNull(item.unitPrice),
+    soldByAmount: orNull(item.soldByAmount),
+    discountType: orNull(item.discountType),
+    discountValue: orNull(item.discountValue),
+    negotiatedUnitPrice: orNull(item.negotiatedUnitPrice),
+  };
+}
+
+function normalizeIncome(income) {
+  if (income === null || income === undefined) {
+    return null;
+  }
+  return {
+    items: Array.isArray(income.items) ? income.items.map(normalizeIncomeItem) : [],
+    salesChannel: income.salesChannel,
+    deliveryPlatform: orNull(income.deliveryPlatform),
+    deliveryCost: orNull(income.deliveryCost),
+    isDeliveryFree: orNull(income.isDeliveryFree),
+    deliveryAddress: orNull(income.deliveryAddress),
+    payment: {
+      method: orNull(income.payment.method),
+      paymentType: income.payment.paymentType,
+      partialAmount: orNull(income.payment.partialAmount),
+      promisedPaymentDate: orNull(income.payment.promisedPaymentDate),
+    },
+    client:
+      income.client === null || income.client === undefined
+        ? null
+        : {
+            rawName: orNull(income.client.rawName),
+            matchedClientId: orNull(income.client.matchedClientId),
+            matchedClientName: orNull(income.client.matchedClientName),
+            matchConfidence: income.client.matchConfidence,
+          },
+  };
+}
+
+function normalizeExpense(expense) {
+  if (expense === null || expense === undefined) {
+    return null;
+  }
+  return {
+    category: expense.category,
+    description: expense.description,
+    amount: orNull(expense.amount),
+    matchedExpenseId: orNull(expense.matchedExpenseId),
+    matchedExpenseName: orNull(expense.matchedExpenseName),
+    matchConfidence: expense.matchConfidence,
+    laborDetails:
+      expense.laborDetails === null || expense.laborDetails === undefined
+        ? null
+        : {
+            recipient: orNull(expense.laborDetails.recipient),
+            familyMemberName: orNull(expense.laborDetails.familyMemberName),
+            paylabor: orNull(expense.laborDetails.paylabor),
+          },
+    overheadDetails:
+      expense.overheadDetails === null || expense.overheadDetails === undefined
+        ? null
+        : {
+            overheadUsage: orNull(expense.overheadDetails.overheadUsage),
+          },
+    ownerDrawDetails:
+      expense.ownerDrawDetails === null || expense.ownerDrawDetails === undefined
+        ? null
+        : {
+            withdrawalReason: orNull(expense.ownerDrawDetails.withdrawalReason),
+          },
+    payment: {
+      method: orNull(expense.payment.method),
+      paymentType: expense.payment.paymentType,
+      partialAmount: orNull(expense.payment.partialAmount),
+    },
+    supplier:
+      expense.supplier === null || expense.supplier === undefined
+        ? null
+        : {
+            rawName: orNull(expense.supplier.rawName),
+            matchedSupplierId: orNull(expense.supplier.matchedSupplierId),
+            matchedSupplierName: orNull(expense.supplier.matchedSupplierName),
+            matchConfidence: expense.supplier.matchConfidence,
+          },
+  };
+}
+
+function normalizeTransfer(transfer) {
+  if (transfer === null || transfer === undefined) {
+    return null;
+  }
+  return {
+    fromAccount: orNull(transfer.fromAccount),
+    toAccount: orNull(transfer.toAccount),
+    amount: orNull(transfer.amount),
+  };
+}
+
+function normalizeOperation(op) {
+  return {
+    operationIndex: op.operationIndex,
+    type: op.type,
+    sourceFragment: op.sourceFragment,
+    confidence: op.confidence,
+    notes: orNull(op.notes),
+    ambiguities: Array.isArray(op.ambiguities) ? op.ambiguities.map(normalizeAmbiguity) : [],
+    income: normalizeIncome(op.income),
+    expense: normalizeExpense(op.expense),
+    transfer: normalizeTransfer(op.transfer),
+  };
+}
+
+function normalizeUnsupportedOperation(uop) {
+  return {
+    operationIndex: uop.operationIndex,
+    reason: uop.reason,
+    sourceFragment: uop.sourceFragment,
+    summary: uop.summary,
+    prefillHint:
+      uop.prefillHint === null || uop.prefillHint === undefined
+        ? null
+        : {
+            category: orNull(uop.prefillHint.category),
+            description: orNull(uop.prefillHint.description),
+            estimatedAmount: orNull(uop.prefillHint.estimatedAmount),
+            account: orNull(uop.prefillHint.account),
+            supplierRawName: orNull(uop.prefillHint.supplierRawName),
+            matchedSupplierId: orNull(uop.prefillHint.matchedSupplierId),
+            itemsMentioned: Array.isArray(uop.prefillHint.itemsMentioned)
+              ? [...uop.prefillHint.itemsMentioned]
+              : [],
+          },
+  };
+}
+
+/**
+ * Pure non-mutating normalizer that expands a compact schema-valid v1.0 voice
+ * response into the canonical full v1.0 shape (filling omitted optional fields
+ * with `null` for scalars/objects and `[]` for arrays).
+ *
+ * @param {object} parsed
+ * @returns {object}
+ */
+function normalizeVoiceResponse(parsed) {
+  if (!isPlainObject(parsed)) {
+    return parsed;
+  }
+  return {
+    schemaVersion: parsed.schemaVersion,
+    status: parsed.status,
+    transcript: parsed.transcript,
+    overallConfidence: parsed.overallConfidence,
+    operations: Array.isArray(parsed.operations) ? parsed.operations.map(normalizeOperation) : [],
+    unsupportedOperations: Array.isArray(parsed.unsupportedOperations)
+      ? parsed.unsupportedOperations.map(normalizeUnsupportedOperation)
+      : [],
+    globalAmbiguities: Array.isArray(parsed.globalAmbiguities)
+      ? parsed.globalAmbiguities.map(normalizeAmbiguity)
+      : [],
+  };
+}
+
 /**
  * Parses (if JSON string) and strictly validates a voice response payload against
  * `VOICE_RESPONSE_JSON_SCHEMA` plus semantic discriminated-union rules.
@@ -712,10 +847,18 @@ function validateVoiceResponse(payload) {
   const errors = [];
   validateAgainstSchema(parsed, VOICE_RESPONSE_JSON_SCHEMA, '$', errors);
 
-  if (Array.isArray(parsed.operations)) {
-    for (let i = 0; i < parsed.operations.length; i += 1) {
-      validateOperationSemantics(parsed.operations[i], i, errors);
-    }
+  if (errors.length > 0) {
+    return {
+      valid: false,
+      errors,
+      value: null,
+    };
+  }
+
+  const normalized = normalizeVoiceResponse(parsed);
+
+  for (let i = 0; i < normalized.operations.length; i += 1) {
+    validateOperationSemantics(normalized.operations[i], i, errors);
   }
 
   if (errors.length > 0) {
@@ -729,7 +872,7 @@ function validateVoiceResponse(payload) {
   return {
     valid: true,
     errors: [],
-    value: parsed,
+    value: normalized,
   };
 }
 
@@ -751,5 +894,6 @@ module.exports = {
   UNSUPPORTED_REASONS,
   AMBIGUITY_CODES,
   VOICE_RESPONSE_JSON_SCHEMA,
+  normalizeVoiceResponse,
   validateVoiceResponse,
 };

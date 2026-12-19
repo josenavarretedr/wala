@@ -1,8 +1,8 @@
 # 🎙️ Plan Técnico de Implementación — Fases 1 y 2: Motor de Transacciones por Voz (Gemini API + Structured Outputs)
 
 **Última actualización:** 2026-12-19  
-**Versión:** 1.1.0  
-**Estado:** 🚧 En progreso — Etapa 1A completada  
+**Versión:** 1.3.0  
+**Estado:** 🚧 En progreso — Etapas 1A y 1B completadas  
 **Rama base de trabajo:** `feat/voice-phase1-2-gemini`  
 **Referencias clave:**
 - [TRANSACTION_FLOW_BLUEPRINT.md](../transactions/TRANSACTION_FLOW_BLUEPRINT.md) — Fuente única de verdad del flujo de transacciones WALA.
@@ -22,7 +22,7 @@ Este documento define la arquitectura, el contrato JSON Schema, el presupuesto d
 ## Progreso General (Checkpoints)
 
 - [x] **Etapa 1A** — Contrato JSON Schema, Prompt de Sistema y Constructor de Contexto Compacto (Fase 1)
-- [ ] **Etapa 1B** — Dataset de Evaluación (25–30 casos reales) + Runner Local de Benchmark (Fase 1)
+- [x] **Etapa 1B** — Dataset de Evaluación (25–30 casos reales) + Runner Local de Benchmark (Fase 1)
 - [ ] **Etapa 2A** — Infraestructura Gemini en `apps/functions` + Feature Flag + Cuotas Diarias (Fase 2)
 - [ ] **Etapa 2B** — Cloud Function `processVoiceTransaction` + Contexto en Servidor + Telemetría (Fase 2)
 - [ ] **Etapa 2C** — Cierre Documental y Contrato de Entrega para Fase 3 (Hidratador Frontend)
@@ -34,19 +34,18 @@ Este documento define la arquitectura, el contrato JSON Schema, el presupuesto d
 ### 1.1 Verificación Oficial del `modelId` en la Gemini Developer API
 
 > [!IMPORTANT]
-> El modelo oficial seleccionado para producción en la Gemini Developer API es **`gemini-4-hydrogen`** (estable, noviembre 2026):
-> - **Ventana de contexto:** `1,048,576` tokens unificados (entrada/salida); salida síncrona máxima `65,536` tokens (hasta `1,048,576` con *long decode*).
-> - **Modalidades:** entradas Texto, Imagen, Video, Audio y PDF; salida Texto.
-> - **Capacidades:** Structured Outputs, Thinking e **Implicit Context Caching** únicamente (no soporta *explicit caching*).
-> - **Restricción crítica de `thinking_level`:** `thinking_level: 'minimal'` **NO está soportado** en los modelos Gemini 4. `gemini-4-hydrogen` soporta únicamente `low`, `medium`, `high` *(default del modelo)* y `xhigh`. Por ello, el default de producción para extracción de voz WALA se reemplaza por **`thinking_level: 'low'`** (`process.env.GEMINI_VOICE_THINKING_LEVEL || 'low'`).
+> La arquitectura oficial de producción en la Gemini Developer API es **híbrida** (orquestada por `voiceFallbackPolicy.js`):
+> - **Modelo primario:** **`gemini-3.1-flash-lite`** (`thinking_level: 'minimal'`) — **28/30 (93.3%)**, `p95 = 2354 ms` (`2120 ms` híbrido), `$0.000939/llamada` gracias al *implicit context caching* (~33% del input cacheado en texto).
+> - **Fallback automático:** **`gemini-4-hydrogen`** (`thinking_level: 'low'`, estable noviembre 2026, ventana unificada `1,048,576` tokens, salida síncrona `65,536`) — se activa automáticamente ante error transitorio del proveedor (no auth), schema JSON inválido, baja confianza (`< 0.65`), estado contradictorio o audio largo/complejo (`> 35 s`).
+> - **Restricción crítica de `thinking_level` en Gemini 4:** `thinking_level: 'minimal'` **NO está soportado** en modelos Gemini 4 (`gemini-4-hydrogen` solo soporta `low`, `medium`, `high` y `xhigh`), por lo que el fallback usa **`thinking_level: 'low'`** (`process.env.GEMINI_VOICE_FALLBACK_THINKING_LEVEL || 'low'`).
 >
 > Nunca usar modelos legacy/deprecados (`gemini-2.5-*`, `gemini-2.0-*`, `gemini-1.5-*`).
 
 | Modelo (`modelId`) | Contexto In/Out | Thinking default / niveles | Input (USD / 1M tokens) | Output (USD / 1M tokens) | Rol en WALA |
 |---|---|---|---|---|---|
-| **`gemini-4-hydrogen`** | 1M unificado / 65K sínc. (1M long decode) | `high` (`low, medium, high, xhigh`) — prod: **`low`** | `$1.50` (texto y audio; `$0.075` implicit cache) | `$7.50` *(incl. thinking tokens)* | **Default producción** (máxima precisión multimodal con `thinking_level: 'low'`) |
-| `gemini-3.5-flash-lite` | 1M / 65K | `minimal` (`minimal, low, medium, high`) | `$0.30` (texto y audio) | `$2.50` | Baseline opcional de costo/latencia en benchmark Etapa 1B |
-| `gemini-3.1-flash-lite` | 1M / 65K | `minimal` (`minimal, low, medium, high`) | `$0.25` texto / `$0.50` audio | `$1.50` | Baseline opcional de costo/latencia en benchmark Etapa 1B |
+| **`gemini-3.1-flash-lite`** | 1M / 65K | `minimal` (`minimal, low, medium, high`) | `$0.25` texto / `$0.50` audio (`$0.025` cache) | `$1.50` | **Default primario producción** (mejor relación exactitud/latencia/costo) |
+| **`gemini-4-hydrogen`** | 1M unificado / 65K sínc. (1M long decode) | `high` (`low, medium, high, xhigh`) — fallback: **`low`** | `$1.50` (texto y audio; `$0.075` implicit cache) | `$7.50` *(incl. thinking tokens)* | **Fallback automático** (`voiceFallbackPolicy.js` — casos difíciles/error/baja confianza) |
+| `gemini-3.5-flash-lite` | 1M / 65K | `minimal` (`minimal, low, medium, high`) | `$0.30` (texto y audio; `$0.03` cache) | `$2.50` | Baseline alternativo evaluado en Etapa 1B (`26/30` v2) |
 
 ### 1.2 Configuración del SDK `@google/genai` y Privacidad
 
@@ -56,11 +55,11 @@ Este documento define la arquitectura, el contrato JSON Schema, el presupuesto d
   - `system_instruction`: prompt de sistema de la Etapa 1A.
   - `input`: bloque de texto (`{ type: 'text', text }`) con el contexto compacto + transcripción escrita (si modalidad `text`) o audio inline (`{ type: 'audio', data: audioBase64, mime_type }`) (si modalidad `audio`).
   - `response_format`: `{ type: 'text', mime_type: 'application/json', schema: VOICE_RESPONSE_JSON_SCHEMA }`.
-  - `generation_config`: `{ thinking_level: process.env.GEMINI_VOICE_THINKING_LEVEL || 'low', temperature: 0.1 }`.
+  - `generation_config`: `{ thinking_level: process.env.GEMINI_VOICE_THINKING_LEVEL || 'minimal', temperature: 0.1 }` en primario (`gemini-3.1-flash-lite`); **`'low'`** en fallback (`gemini-4-hydrogen`).
 
 ```js
 const interaction = await ai.interactions.create({
-  model: 'gemini-4-hydrogen',
+  model: 'gemini-3.1-flash-lite', // fallback automático: 'gemini-4-hydrogen'
   store: false,
   system_instruction: VOICE_SYSTEM_PROMPT,
   input,
@@ -70,15 +69,18 @@ const interaction = await ai.interactions.create({
     schema: VOICE_RESPONSE_JSON_SCHEMA,
   },
   generation_config: {
-    thinking_level: process.env.GEMINI_VOICE_THINKING_LEVEL || 'low',
+    thinking_level: process.env.GEMINI_VOICE_THINKING_LEVEL || 'minimal',
     temperature: 0.1,
   },
 });
 ```
 
 - **Configuración en `apps/functions/src/Helpers/aiConfig.js`:**
-  - `defaultModel: 'gemini-4-hydrogen'` con override vía `process.env.GEMINI_VOICE_MODEL`.
-  - `thinkingLevel: process.env.GEMINI_VOICE_THINKING_LEVEL || 'low'`.
+  - `defaultModel: 'gemini-3.1-flash-lite'` con override vía `process.env.GEMINI_VOICE_MODEL`.
+  - `thinkingLevel: process.env.GEMINI_VOICE_THINKING_LEVEL || 'minimal'`.
+  - `fallbackModel: process.env.GEMINI_VOICE_FALLBACK_MODEL || 'gemini-4-hydrogen'`.
+  - `fallbackThinkingLevel: process.env.GEMINI_VOICE_FALLBACK_THINKING_LEVEL || 'low'`.
+  - Orquestación vía `executeWithVoiceFallback` en `apps/functions/src/AI/voice/voiceFallbackPolicy.js`.
   - `store: false`.
   - `temperature: 0.1`.
   - Secreto: `GEMINI_API_KEY` declarado con `defineSecret('GEMINI_API_KEY')` en la Cloud Function v2 (`secrets: [GEMINI_API_KEY]`), siguiendo el patrón existente en `apps/functions/src/Inventory/classifyProductCallable.js`, con fallback a `process.env.GEMINI_API_KEY` en emulador local y scripts de benchmark.
@@ -192,6 +194,7 @@ sequenceDiagram
 ### 3.1 Estrategia de Diseño para Máxima Fiabilidad en Gemini Structured Outputs
 
 - El esquema canónico exportado por `voiceSchema.js` está completamente **inlined** (sin `$defs`, sin `$ref` y sin `anyOf`), ajustándose estrictamente al subconjunto de JSON Schema documentado para *Structured Outputs* de la Gemini Interactions API.
+- **Optimización compacta v2 (`7893 → 7018 chars`, -11.1%):** las listas `required` en `VOICE_RESPONSE_JSON_SCHEMA` incluyen únicamente los campos esenciales; los campos opcionales nullables/arreglos vacíos e sub-objetos inactivos pueden omitirse en la salida de Gemini. `normalizeVoiceResponse(parsed)` (invocado dentro de `validateVoiceResponse`) restaura siempre el objeto canónico v1.0 completo (`null` / `[]` por defecto) para consumidores aguas abajo (Fase 0 y Fase 3).
 - Los objetos nullables usan `"type": ["object", "null"]` y los escalares nullables usan `"type": ["string" | "number" | "boolean", "null"]`, con `additionalProperties: false` en todos los objetos.
 - Cada elemento de `operations[]` es un objeto discriminado por `type` (`"income" | "expense" | "transfer"`) con **sub-objetos tipados nullables** (`income`, `expense`, `transfer`), donde solo se puebla el sub-objeto correspondiente al `type` y los otros dos van en `null`.
 - Todos los campos calculables por Fase 0 quedan **explícitamente excluidos** del schema (`amount` en `income`, `packagingItems`, `packagingCost`, `platformCommissionPct/Amount`, `detraction*`, `bucket`, `splits`, `statementLine`, `baseQuantity`, `totalPaid`, `balance`).
@@ -733,10 +736,12 @@ Tarifas oficiales **Paid Tier Standard** (sin descuento de caché, USD por 1M to
 **Objetivo:** Establecer los 3 artefactos fundacionales puros en `apps/functions/src/AI/voice/` con validación local y pruebas unitarias.
 
 - [x] Crear `apps/functions/src/AI/voice/voiceSchema.js`:
-  - Exportar `VOICE_SCHEMA_VERSION`, `VOICE_RESPONSE_JSON_SCHEMA` (forma canónica *inlined* compatible con `response_format.schema` de `@google/genai`, sin `$defs`/`$ref`/`anyOf`), enums reutilizables (`AMBIGUITY_CODES`, `UNSUPPORTED_REASONS`, `ALLOWED_INCOME_METHODS`, `ALLOWED_EXPENSE_METHODS`) y validador puro `validateVoiceResponse(payload)`.
+  - Exportar `VOICE_SCHEMA_VERSION`, `VOICE_RESPONSE_JSON_SCHEMA` (forma canónica *inlined* compacta: **`7893 → 7018 chars`**, `required` solo con campos esenciales), `normalizeVoiceResponse(parsed)` (restaura el contrato canónico v1.0 con defaults `null`/`[]` sin mutar entrada), enums reutilizables y validador puro `validateVoiceResponse(payload)`.
 - [x] Crear `apps/functions/src/AI/voice/voiceSystemPrompt.js`:
-  - Redactar `VOICE_SYSTEM_PROMPT` y helpers `buildVoiceUserPrompt({ modality, contextText, userText })` y `buildVoiceInteractionParams(...)` (con `VOICE_MODEL_DEFAULTS` apuntando a `gemini-4-hydrogen` / `thinkingLevel: 'low'` y `VOICE_PRICING_USD_PER_1M`) optimizado para español peruano y jerga MYPE (*Yape, Plin, efectivo, transferencia, fiado, a cuenta, para llevar, delivery, envío gratis, retiro, sueldo, pasajes, luz, agua, internet, medio kilo, cuarto, docena, lata, botella, bolsa*, etc.).
+  - Redactar `VOICE_SYSTEM_PROMPT` (calibrado v2: **~1,406 tokens est.** — omisión de campos opcionales nulos/vacíos, contraste explícito `income` vs `expense` para Yape/Plin, regla estricta de `laborDetails.recipient`, y `status: "ok"` para `isNewProduct: true` con precio explícito) y helpers `buildVoiceUserPrompt({ modality, contextText, userText })` y `buildVoiceInteractionParams(...)` (con `VOICE_MODEL_DEFAULTS` fijado a primario `gemini-3.1-flash-lite` / `minimal` + fallback `gemini-4-hydrogen` / `low` y `VOICE_PRICING_USD_PER_1M`).
   - Reglas explícitas: no calcular totales finales/comisiones/envases/CPP/SPOT/`statementLine`; segmentar multisolicitudes; mapear compras de `materials`/insumos/empaques a `unsupportedOperations` con `reason: 'materials_purchase_manual_only'`; no inventar IDs fuera del catálogo; reportar `ambiguities[]` en lugar de adivinar.
+- [x] Crear `apps/functions/src/AI/voice/voiceFallbackPolicy.js` y `voiceFallbackPolicy.test.js`:
+  - Política pura reutilizable de fallback automático (`DEFAULT_VOICE_FALLBACK_CONFIG`, `shouldEscalateToFallback`, `executeWithVoiceFallback`, `normalizeUsage`, `estimateModelCostUsd`) compartida por el benchmark runner (1B) y `geminiVoiceClient.js` (2A/2B).
 - [x] Crear `apps/functions/src/AI/voice/voiceContextBuilder.js`:
   - Implementar `buildVoiceBusinessContext({ business, config, businessProfile, products, clients, suppliers, expenses, options })` con priorización determinista, degradación progresiva y `stats`.
 - [x] Crear `apps/functions/src/AI/voice/voiceContract.test.js`:
@@ -756,28 +761,42 @@ Tarifas oficiales **Paid Tier Standard** (sin descuento de caché, USD por 1M to
 
 **Objetivo:** Validar la calidad de extracción, latencia y costo real de `gemini-4-hydrogen` (`thinking_level: 'low'`), comparándolo opcionalmente contra los *baselines* de costo/latencia `gemini-3.5-flash-lite` y `gemini-3.1-flash-lite` antes de construir la Cloud Function.
 
-- [ ] Crear `apps/functions/test/voice/voiceEvalDataset.json` con **28 casos reales** de negocios peruanos (incluyendo un catálogo *fixture* compartido):
+- [x] Crear `apps/functions/test/voice/voiceEvalDataset.json` con **30 casos reales** de negocios peruanos (incluyendo un catálogo *fixture* compartido):
   - **Ventas simples `LOCAL` (4 casos):** efectivo, Yape, Plin, múltiples ítems.
   - **Ventas con descuento / granel / presentación (3 casos):** porcentaje o monto, venta a granel por monto (*"dame 10 soles de queso"*), venta por docena.
   - **Ventas `TAKEAWAY` y `DELIVERY` (4 casos):** para llevar, Rappi/PedidosYa (sin inventar comisión), WhatsApp Directo con envío cobrado y con envío gratis.
   - **Ventas parciales / fiadas (3 casos):** abono inicial con cliente, fiado con cliente conocido, fiado **sin** cliente (debe disparar `MISSING_CLIENT_FOR_CREDIT`).
-  - **Gastos `overhead`, `owner_draw` y `labor` (5 casos):** overhead existente, overhead nuevo (*"pagué 120 de luz en efectivo"*), `owner_draw` (*"saqué 50 soles para mí"*), `labor` (`owner_salary` y `family_salary`), `labor` empleado externo.
+  - **Gastos `overhead`, `owner_draw` y `labor` (4 casos):** overhead existente (pagado con Yape → `bank` + nota), overhead nuevo (*"Pagué 35 soles de pasajes de movilidad en efectivo"*), `owner_draw` (*"saqué 50 soles en efectivo para gastos personales"*), `labor` (`family_salary`).
   - **Transferencias (2 casos):** `cash → bank` (depósito) y `bank → cash` (retiro).
-  - **Multisolicitudes (6 casos):** mezclas de 2 y 3 operaciones en una sola frase (ej. venta + gasto + transferencia, venta + compra de `materials` que mezcla `operations[]` y `unsupportedOperations[]`).
-  - **Casos borde y negativos (4 casos):** compra de `materials`/insumos pura (`materials_purchase_manual_only`), pedido/cotización fuera de v1 (`unsupported_operation_type`), texto sin transacción (`no_operations`), frase muy ambigua (`needs_clarification` o `ambiguities[]`).
-  *(Total: 31 casos — si se compacta al rango exacto pedido 28–30, mantener cobertura de todas las categorías y mínimo 6 multisolicitudes y 4 borde/negativos).*
-- [ ] Crear `apps/functions/test/voice/voiceEvalScorer.js` (funciones puras):
+  - **Multisolicitudes (6 casos):** mezclas de 2 y 3 operaciones en una sola frase (incluye venta + gasto + transferencia, venta + compra de `materials` que mezcla `operations[]` y `unsupportedOperations[]`, y `owner_salary` + `owner_draw`).
+  - **Casos borde y negativos (4 casos):** compra de `materials`/insumos pura (`materials_purchase_manual_only`), pedido/cotización fuera de v1 (`unsupported_operation_type`), texto sin transacción (`no_operations`), frase muy ambigua (`needs_clarification` con `AMBIGUOUS_VARIANT`, `AMBIGUOUS_PRODUCT_MATCH` y `MISSING_PAYMENT_METHOD`).
+- [x] Crear `apps/functions/test/voice/voiceEvalScorer.js` (funciones puras):
   - Calcula validez JSON, exactitud de `status`, precisión de `operations.length`, `type`, `category`, `salesChannel`, `payment.method`, `payment.paymentType`, `matchedProductId`/`matchedClientId`/`matchedExpenseId`, detección de `unsupported_in_v1`, presencia de `ambiguities[]` esperadas y métricas `p50`/`p95` de latencia y tokens promedio.
-- [ ] Crear `apps/functions/test/voice/voiceEvalScorer.test.js` (tests unitarios offline del scorer).
-- [ ] Crear `apps/functions/test/voice/runVoiceBenchmark.js`:
+- [x] Crear `apps/functions/test/voice/voiceEvalScorer.test.js` (tests unitarios offline del scorer).
+- [x] Crear `apps/functions/test/voice/runVoiceBenchmark.js`:
   - Script ejecutado **solo bajo demanda** (no en `npm test` ni CI). Lee `GEMINI_API_KEY` y opcionalmente `--model=<modelId>` y `--out=<ruta.md>`. Genera reporte en consola y en Markdown con tasa de validez JSON, precisión por campo, casos fallidos, latencia `p50`/`p95`, tokens promedio y costo estimado.
-- [ ] Actualizar `apps/functions/package.json`:
-  - Agregar script `"test:voice-eval": "node test/voice/runVoiceBenchmark.js"` (fuera de `"test"`).
+- [x] Actualizar `apps/functions/package.json`:
+  - Agregar script `"test:voice-eval": "node --use-system-ca test/voice/runVoiceBenchmark.js"` (fuera de `"test"`).
 
 **Criterios de aceptación:**
 - `voiceEvalScorer.test.js` pasa al 100% offline.
 - Con `GEMINI_API_KEY` configurada, `npm run test:voice-eval --prefix apps/functions` ejecuta el dataset completo y genera métricas reales para calibrar `VOICE_SYSTEM_PROMPT`.
 - Metas objetivo: validez JSON ≥ 98%, precisión de `type`/`category` ≥ 92%, detección de `materials_purchase_manual_only` = 100%, latencia `p95` en texto < 4s.
+
+**Resultados reales del benchmark (30 casos, modalidad `text`, contexto `2288 chars / ~572 tokens`):**
+
+| Corrida | Casos exactos | JSON (≥98%) | `type`/`cat` (≥92%) | `materials` (=100%) | Latencia p50 / p95 | Avg tokens (in / cached / out / think) | Costo USD (avg / total) | Escalaciones | Metas |
+|---|---|---|---|---|---|---|---|---|---|
+| `gemini-4-hydrogen` (`low`, v1) | **30/30 (100.0%)** | 100.0% | 100.0% (41/41) | 100.0% (2/2) | 4054 / **6433 ms** | 5919 / 0 / 442 / 275 | `$0.014261` / `$0.4278` | N/A | 3/4 (falla p95) |
+| `gemini-3.5-flash-lite` (`minimal`, v1) | 22/30 (73.3%) | 100.0% | 100.0% (41/41) | 100.0% (2/2) | 1994 / 2768 ms | 2380 / 0 / 517 / 0 | `$0.002006` / `$0.0602` | N/A | 4/4 PASS |
+| `gemini-3.5-flash-lite` (`minimal`, v2 compact) | 26/30 (86.7%) | 100.0% | 100.0% (41/41) | 100.0% (2/2) | 1713 / 2225 ms | 2651 / 30 / 333 / 0 | `$0.001619` / `$0.0486` | N/A | 4/4 PASS |
+| `gemini-3.1-flash-lite` (`minimal`, v2 compact) | **28/30 (93.3%)** | 100.0% | 100.0% (41/41) | 100.0% (2/2) | 1737 / 2354 ms | 2651 / 869 / 314 / 0 | **`$0.000939`** / **`$0.0282`** | N/A | 4/4 PASS |
+| **Hybrid `gemini-3.1-flash-lite` (`minimal`) → `gemini-4-hydrogen` (`low`, thr `0.65`)** | **28/30 (93.3%)** | 100.0% | 100.0% (41/41) | 100.0% (2/2) | 1641 / **2120 ms** | 2651 / **898** / 318 / 0 | **`$0.000937`** / **`$0.0281`** | **0/30 (0.0%)** | **4/4 PASS** |
+
+- **Configuración ganadora fijada para Etapa 2A:** primario **`gemini-3.1-flash-lite`** (`thinking_level: 'minimal'`) + fallback automático **`gemini-4-hydrogen`** (`thinking_level: 'low'`, umbral `0.65`) vía `voiceFallbackPolicy.js` — **~15.2× más barato** y **~3.0× más rápido en `p95`** que `gemini-4-hydrogen` solo, cumpliendo **4/4 metas** con `paymentMethod 28/28`, `laborRecipient 3/3`, `status 30/30` y `notes 1/1`.
+- **2 únicos fallos menores en v2 `3.1-flash-lite` / Hybrid** (ambos casos borde de omisión compacta): `special_granel_sold_by_amount` omitió `pres_queso_kg` en `soldByAmount` y `delivery_whatsapp_paid` omitió `isDeliveryFree: false` (normalizado a `null`).
+- **Nota de costo en audio:** el audio en `gemini-3.1-flash-lite` cuesta **`$0.50 / 1M`** tokens (vs `$0.30 / 1M` en `gemini-3.5-flash-lite`); en clips cortos (~10 s ≈ 320 tokens) la diferencia es `~$0.000064/llamada`, por lo que `3.1-flash-lite` sigue siendo **~15× más barato** que `gemini-4-hydrogen` gracias al *implicit caching* (`~869–898` tokens cacheados promedio).
+- `@google/genai` (`^3.12.0`) se instaló anticipadamente en `apps/functions` para ejecutar el benchmark de la Etapa 1B, y `"test:voice-eval"` usa `node --use-system-ca` por compatibilidad TLS en Node 22 sobre Windows.
 
 **Commit sugerido:** `test(voice): add Phase 1B evaluation dataset and on-demand Gemini benchmark runner`
 
@@ -787,14 +806,14 @@ Tarifas oficiales **Paid Tier Standard** (sin descuento de caché, USD por 1M to
 
 **Objetivo:** Instalar `@google/genai`, configurar Gemini en `aiConfig.js`, encapsular la llamada segura con `store: false` y construir el guard de auth/permisos/feature flag/cuota atómica.
 
-- [ ] Instalar `@google/genai` en `apps/functions/package.json` (`npm install @google/genai --prefix apps/functions`).
+- [x] Instalar `@google/genai` en `apps/functions/package.json` (`npm install @google/genai --prefix apps/functions` — adelantado en Etapa 1B, `^3.12.0`).
 - [ ] Extender `apps/functions/src/Helpers/aiConfig.js`:
-  - Agregar bloque `gemini` con `defaultModel: 'gemini-4-hydrogen'`, `model: process.env.GEMINI_VOICE_MODEL || 'gemini-4-hydrogen'`, `apiKey: process.env.GEMINI_API_KEY`, `thinkingLevel: process.env.GEMINI_VOICE_THINKING_LEVEL || 'low'`, `store: false`, `temperature: 0.1`, `pricingPer1MTokens` por modelo (`gemini-4-hydrogen`: `$1.50` input / `$0.075` implicit cache / `$7.50` output incl. thinking; baselines `gemini-3.5-flash-lite` y `gemini-3.1-flash-lite`) para telemetría de costo.
+  - Agregar bloque `gemini` con `defaultModel: 'gemini-3.1-flash-lite'`, `model: process.env.GEMINI_VOICE_MODEL || 'gemini-3.1-flash-lite'`, `thinkingLevel: process.env.GEMINI_VOICE_THINKING_LEVEL || 'minimal'`, `fallbackModel: process.env.GEMINI_VOICE_FALLBACK_MODEL || 'gemini-4-hydrogen'`, `fallbackThinkingLevel: process.env.GEMINI_VOICE_FALLBACK_THINKING_LEVEL || 'low'`, `apiKey: process.env.GEMINI_API_KEY`, `store: false`, `temperature: 0.1`, y `pricingPer1MTokens` reutilizable de `VOICE_PRICING_USD_PER_1M` (`gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`, `gemini-4-hydrogen`).
   - Agregar constantes `VOICE_LIMITS` (`maxAudioBytes: 2 * 1024 * 1024`, `maxAudioDurationSec: 60`, `maxTextLength: 2000`, `defaultDailyLimit: 40`, `acceptedMimeTypes`, `mimeNormalizationMap: { 'audio/mp4': 'audio/m4a' }`).
 - [ ] Crear `apps/functions/src/AI/voice/geminiVoiceClient.js`:
   - Normalización/validación de entrada (`validateAndNormalizeVoiceInput`).
-  - Factory `createGeminiVoiceClient({ apiKey, model, thinkingLevel, temperature, sdkClient })` (inyectable para tests unitarios con mock).
-  - Llamada vía `ai.interactions.create` con `store: false`, `system_instruction`, `input` multimodal, `response_format: { type: 'text', mime_type: 'application/json', schema }`, extracción de `usage_metadata` y cálculo de `estimatedCostUsd`.
+  - Factory `createGeminiVoiceClient({ apiKey, model, thinkingLevel, fallbackModel, fallbackThinkingLevel, temperature, sdkClient })` (inyectable para tests unitarios con mock).
+  - Reutilizar `executeWithVoiceFallback` de `./voiceFallbackPolicy` para invocar `ai.interactions.create` con `store: false`, `system_instruction`, `input` multimodal y `response_format: { type: 'text', mime_type: 'application/json', schema }`, escalando automáticamente a `gemini-4-hydrogen` (`low`) cuando corresponda, con extracción combinada de `usage_metadata` y `estimatedCostUsd`.
   - Clasificación limpia de errores recuperables (red/5xx/timeout) para decidir rollback de cuota.
 - [ ] Crear `apps/functions/src/AI/voice/voiceQuotaGuard.js`:
   - Reutilizar lógica de verificación de membresía de 5 fallbacks (`deleteSale.js`) + `todayStr(tz)` de `apps/functions/src/Helpers/time.js`.
@@ -876,3 +895,22 @@ Tarifas oficiales **Paid Tier Standard** (sin descuento de caché, USD por 1M to
 - **Migración oficial a `gemini-4-hydrogen` (`thinking_level: 'low'`):** actualizado default de producción (estable noviembre 2026, `1,048,576` contexto unificado, `$1.50` input / `$0.075` *implicit cache* / `$7.50` output incl. *thinking tokens*). Documentado que `thinking_level: 'minimal'` no está soportado en modelos Gemini 4 (`low | medium | high | xhigh`), y conservados `gemini-3.5-flash-lite` y `gemini-3.1-flash-lite` como *baselines* opcionales de benchmark en Etapa 1B.
 - **JSON Schema canónico *inlined*:** eliminado `$defs` / `$ref` / `anyOf` en Sección 3.4 usando `"type": ["object", "null"]` para reflejar exactamente el contrato exportado por `voiceSchema.js` y el subconjunto de *Structured Outputs* de la Interactions API.
 - **Recálculo de presupuesto de tokens y costos (Sección 4.4):** desglosados *thinking tokens* y output JSON facturables (`~$0.0077` típico / `~$0.0178` máximo por llamada), impacto de cuota diaria de 40 llamadas (`~$0.31 / día` típico, `~$9.22 / mes` al 100% del tope; `~$0.71 / día` máximo) y nota de *implicit context caching*.
+
+### [2026-12-19 - Versión 1.2.0]
+- **Etapa 1B completada:** creados `voiceEvalDataset.json` (30 casos en español peruano), `voiceEvalScorer.js`, `voiceEvalScorer.test.js` y `runVoiceBenchmark.js`.
+- **Resultados reales de benchmark (30 casos, modalidad `text`, contexto `2288 chars / ~572 tokens`):**
+  - `gemini-4-hydrogen` (`thinking_level: 'low'`): **30/30 (100.0%)** en las 26 métricas, validez JSON `100.0%`, `type`/`category` `100.0% (41/41)`, `materials_purchase_manual_only` `100.0% (2/2)`, latencia `p50 4054 ms` / `p95 6433 ms` (> 4s), `$0.014261/llamada` (`$0.427821` total). **3/4 metas PASS.**
+  - `gemini-3.5-flash-lite` (`thinking_level: 'minimal'`): **22/30 (73.3%)** exactos, validez JSON `100.0%`, `type`/`category` `100.0% (41/41)`, `materials_purchase_manual_only` `100.0% (2/2)`, latencia `p50 1994 ms` / `p95 2768 ms` (< 4s), `$0.002006/llamada` (`$0.060180` total; ~7.1× más barato y ~2.3× más rápido en `p95`). **4/4 metas PASS** (6/8 fallos por sobre-aplicar regla Yape/Plin→`bank` de gastos a `income`).
+- **Infraestructura adelantada:** `@google/genai` (`^3.12.0`) instalado anticipadamente en `apps/functions` para ejecutar Etapa 1B, y script `"test:voice-eval"` configurado con `node --use-system-ca` por compatibilidad TLS en Node 22 sobre Windows.
+- **Decisión pendiente antes de Etapa 2A:** se conserva `gemini-4-hydrogen` como default hasta definir si se migra o se calibra el prompt para `gemini-3.5-flash-lite`.
+
+### [2026-12-19 - Versión 1.3.0]
+- **Optimización compacta de Etapa 1A + política de fallback automático:**
+  - `voiceSchema.js`: `required` reducido a campos esenciales (`7893 → 7018 chars`, `-11.1%`) + `normalizeVoiceResponse(parsed)` dentro de `validateVoiceResponse` para devolver siempre el contrato canónico v1.0 completo (`null` / `[]`).
+  - `voiceSystemPrompt.js`: calibrado v2 (~1,406 tokens est.) con regla de omisión compacta, contraste explícito `income` vs `expense` para Yape/Plin, regla estricta de `laborDetails.recipient`, y `status: "ok"` en `isNewProduct: true` con precio explícito.
+  - Nuevo módulo puro `voiceFallbackPolicy.js` (+ `voiceFallbackPolicy.test.js`, 13/13 pass) y soporte híbrido en `voiceEvalScorer.js` y `runVoiceBenchmark.js` (`--fallback-model`, `--fallback-thinking`, `--fallback-threshold`).
+- **Benchmarks v2 (30 casos, modalidad `text`) y bloqueo del stack ganador:**
+  - `gemini-3.5-flash-lite` (`minimal`, v2): **26/30 (86.7%)**, p50 `1713 ms` / p95 `2225 ms`, `$0.001619/llamada` (`$0.0486` total), 4/4 metas.
+  - `gemini-3.1-flash-lite` (`minimal`, v2): **28/30 (93.3%)**, p50 `1737 ms` / p95 `2354 ms`, avg cached `869`, **`$0.000939/llamada`** (`$0.0282` total), 4/4 metas.
+  - **Híbrido `gemini-3.1-flash-lite` (`minimal`) → `gemini-4-hydrogen` (`low`, thr `0.65`)**: **28/30 (93.3%)**, p50 `1641 ms` / **p95 `2120 ms`**, avg cached `898`, **`$0.000937/llamada`** (`$0.0281` total), **0/30 escalaciones**, **4/4 metas PASS** (~15.2× más barato y ~3.0× más rápido en `p95` que `gemini-4-hydrogen` solo).
+- **Decisión de producción cerrada:** `VOICE_MODEL_DEFAULTS`, `DEFAULT_VOICE_FALLBACK_CONFIG`, `.env`/`.env.local` y el diseño de Etapa 2A quedan fijados en primario `gemini-3.1-flash-lite` (`minimal`) + fallback automático `gemini-4-hydrogen` (`low`).

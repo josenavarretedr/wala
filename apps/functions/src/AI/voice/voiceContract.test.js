@@ -12,6 +12,7 @@ const {
   ALLOWED_EXPENSE_METHODS,
   ALLOWED_TRANSFER_ACCOUNTS,
   VOICE_RESPONSE_JSON_SCHEMA,
+  normalizeVoiceResponse,
   validateVoiceResponse,
 } = require('./voiceSchema');
 
@@ -571,16 +572,221 @@ test('validateVoiceResponse: enforces discriminated unions, expense methods/sub-
   assert.equal(validateVoiceResponse(badUnsupported).valid, false);
 });
 
+test('validateVoiceResponse + normalizeVoiceResponse: compact payloads expand to canonical v1.0 without mutation', () => {
+  const compactIncome = deepFreeze({
+    schemaVersion: VOICE_SCHEMA_VERSION,
+    status: 'ok',
+    transcript: 'Vendí 10 panes franceses por Yape',
+    overallConfidence: 0.95,
+    operations: [
+      {
+        operationIndex: 0,
+        type: 'income',
+        sourceFragment: 'Vendí 10 panes franceses por Yape',
+        confidence: 0.95,
+        income: {
+          items: [
+            {
+              rawName: 'Pan francés',
+              matchedProductId: 'p1',
+              matchedProductName: 'Pan francés',
+              matchConfidence: 0.96,
+              isNewProduct: false,
+              productType: 'PRODUCT',
+              quantity: 10,
+              unit: 'uni',
+              unitPrice: 0.5,
+            },
+          ],
+          salesChannel: 'LOCAL',
+          payment: {
+            method: 'yape',
+            paymentType: 'complete',
+          },
+        },
+      },
+    ],
+  });
+
+  const compactRes = validateVoiceResponse(compactIncome);
+  const fullRes = validateVoiceResponse(makeValidEnvelope({ operations: [makeIncomeOp()] }));
+  assert.equal(compactRes.valid, true, compactRes.errors.join('; '));
+  assert.equal(fullRes.valid, true, fullRes.errors.join('; '));
+  assert.deepEqual(compactRes.value, fullRes.value);
+  assert.equal(compactRes.value.operations[0].expense, null);
+  assert.equal(compactRes.value.operations[0].transfer, null);
+  assert.equal(compactRes.value.operations[0].notes, null);
+  assert.deepEqual(compactRes.value.operations[0].ambiguities, []);
+  assert.equal(compactRes.value.operations[0].income.client, null);
+  assert.equal(compactRes.value.operations[0].income.items[0].presentationId, null);
+  assert.equal(compactRes.value.operations[0].income.items[0].soldByAmount, null);
+  assert.deepEqual(compactRes.value.unsupportedOperations, []);
+  assert.deepEqual(compactRes.value.globalAmbiguities, []);
+
+  // Compact no_operations & inaudible & unsupportedOperations without prefillHint / with sparse prefillHint
+  const compactNoOps = validateVoiceResponse({
+    schemaVersion: '1.0',
+    status: 'no_operations',
+    transcript: 'Hola probando',
+    overallConfidence: 0.99,
+  });
+  assert.equal(compactNoOps.valid, true, compactNoOps.errors.join('; '));
+  assert.deepEqual(compactNoOps.value.operations, []);
+  assert.deepEqual(compactNoOps.value.unsupportedOperations, []);
+  assert.deepEqual(compactNoOps.value.globalAmbiguities, []);
+
+  const compactUnsupported = validateVoiceResponse({
+    schemaVersion: '1.0',
+    status: 'ok',
+    transcript: 'Compré harina y pagué sueldo a Juan',
+    overallConfidence: 0.92,
+    operations: [
+      {
+        operationIndex: 0,
+        type: 'expense',
+        sourceFragment: 'pagué sueldo a Juan',
+        confidence: 0.91,
+        expense: {
+          category: 'labor',
+          description: 'Sueldo Juan',
+          amount: 800,
+          matchConfidence: 0.9,
+          laborDetails: { recipient: 'other' },
+          payment: { method: 'cash', paymentType: 'complete' },
+          supplier: { rawName: 'Juan', matchConfidence: 0.8 },
+        },
+      },
+      {
+        operationIndex: 1,
+        type: 'transfer',
+        sourceFragment: 'deposité 200 al banco',
+        confidence: 0.95,
+        transfer: { fromAccount: 'cash', toAccount: 'bank', amount: 200 },
+      },
+    ],
+    unsupportedOperations: [
+      {
+        operationIndex: 0,
+        reason: 'materials_purchase_manual_only',
+        sourceFragment: 'Compré harina',
+        summary: 'Compra de harina',
+        prefillHint: { category: 'materials', estimatedAmount: 150 },
+      },
+    ],
+    globalAmbiguities: [
+      { field: 'transcript', code: 'LOW_CONFIDENCE_TRANSCRIPT', message: 'Ruido leve' },
+    ],
+  });
+  assert.equal(compactUnsupported.valid, true, compactUnsupported.errors.join('; '));
+  const normLabor = compactUnsupported.value.operations[0];
+  assert.equal(normLabor.income, null);
+  assert.equal(normLabor.transfer, null);
+  assert.equal(normLabor.expense.overheadDetails, null);
+  assert.equal(normLabor.expense.ownerDrawDetails, null);
+  assert.deepEqual(normLabor.expense.laborDetails, {
+    recipient: 'other',
+    familyMemberName: null,
+    paylabor: null,
+  });
+  assert.deepEqual(normLabor.expense.supplier, {
+    rawName: 'Juan',
+    matchedSupplierId: null,
+    matchedSupplierName: null,
+    matchConfidence: 0.8,
+  });
+  assert.deepEqual(compactUnsupported.value.unsupportedOperations[0].prefillHint, {
+    category: 'materials',
+    description: null,
+    estimatedAmount: 150,
+    account: null,
+    supplierRawName: null,
+    matchedSupplierId: null,
+    itemsMentioned: [],
+  });
+  assert.deepEqual(compactUnsupported.value.globalAmbiguities[0].suggestedOptions, []);
+
+  // normalizeVoiceResponse returns a new object and never mutates input
+  const rawInput = deepFreeze({
+    schemaVersion: '1.0',
+    status: 'no_operations',
+    transcript: 'ok',
+    overallConfidence: 1,
+  });
+  const normalized = normalizeVoiceResponse(rawInput);
+  assert.notEqual(normalized, rawInput);
+  assert.deepEqual(normalized.operations, []);
+
+  // Discriminated-union violations & extra keys still rejected on compact payloads
+  const badCompactUnion = validateVoiceResponse({
+    schemaVersion: '1.0',
+    status: 'ok',
+    transcript: 'test',
+    overallConfidence: 0.9,
+    operations: [
+      {
+        operationIndex: 0,
+        type: 'income',
+        sourceFragment: 'vendí pan',
+        confidence: 0.9,
+        income: {
+          items: [{ rawName: 'Pan', matchConfidence: 0.9, isNewProduct: false }],
+          salesChannel: 'LOCAL',
+          payment: { paymentType: 'complete' },
+        },
+        expense: {
+          category: 'overhead',
+          description: 'Luz',
+          matchConfidence: 0.5,
+          payment: { paymentType: 'complete' },
+        },
+      },
+    ],
+  });
+  assert.equal(badCompactUnion.valid, false);
+  assert.ok(badCompactUnion.errors.some((e) => e.includes('expense: must be null')));
+
+  const badCompactExtraKey = validateVoiceResponse({
+    schemaVersion: '1.0',
+    status: 'ok',
+    transcript: 'test',
+    overallConfidence: 0.9,
+    operations: [
+      {
+        operationIndex: 0,
+        type: 'income',
+        sourceFragment: 'vendí pan',
+        confidence: 0.9,
+        income: {
+          items: [{ rawName: 'Pan', matchConfidence: 0.9, isNewProduct: false }],
+          salesChannel: 'LOCAL',
+          payment: { paymentType: 'complete' },
+          amount: 10,
+        },
+      },
+    ],
+  });
+  assert.equal(badCompactExtraKey.valid, false);
+  assert.ok(badCompactExtraKey.errors.some((e) => e.includes('amount')));
+});
+
 // ============================================================================
 // 3. voiceSystemPrompt & buildVoiceInteractionParams
 // ============================================================================
 
-test('voiceSystemPrompt: Gemini 4 Hydrogen defaults, pricing, and prompt budget/content', () => {
-  assert.equal(VOICE_MODEL_DEFAULTS.model, 'gemini-4-hydrogen');
-  assert.equal(VOICE_MODEL_DEFAULTS.thinkingLevel, 'low');
+test('voiceSystemPrompt: hybrid Flash-Lite + Gemini 4 Hydrogen defaults, pricing, and prompt budget/content', () => {
+  assert.equal(VOICE_MODEL_DEFAULTS.model, 'gemini-3.1-flash-lite');
+  assert.equal(VOICE_MODEL_DEFAULTS.thinkingLevel, 'minimal');
+  assert.equal(VOICE_MODEL_DEFAULTS.fallbackModel, 'gemini-4-hydrogen');
+  assert.equal(VOICE_MODEL_DEFAULTS.fallbackThinkingLevel, 'low');
   assert.equal(VOICE_MODEL_DEFAULTS.store, false);
-  assert.equal(VOICE_MODEL_DEFAULTS.supportedThinkingLevels.includes('minimal'), false);
-  assert.deepEqual(VOICE_MODEL_DEFAULTS.supportedThinkingLevels, ['low', 'medium', 'high', 'xhigh']);
+  assert.deepEqual(VOICE_MODEL_DEFAULTS.supportedThinkingLevels, ['minimal', 'low', 'medium', 'high']);
+  assert.equal(VOICE_MODEL_DEFAULTS.fallbackSupportedThinkingLevels.includes('minimal'), false);
+  assert.deepEqual(VOICE_MODEL_DEFAULTS.fallbackSupportedThinkingLevels, [
+    'low',
+    'medium',
+    'high',
+    'xhigh',
+  ]);
 
   assert.deepEqual(VOICE_PRICING_USD_PER_1M['gemini-4-hydrogen'], {
     input: 1.50,
@@ -609,6 +815,11 @@ test('voiceSystemPrompt: Gemini 4 Hydrogen defaults, pricing, and prompt budget/
     'sba',
     'ou',
     'pl',
+    'JSON COMPACTO',
+    'owner_salary',
+    'family_salary',
+    'NUNCA conviertas Yape ni Plin',
+    'isNewProduct: true',
     ...EXPECTED_AMBIGUITY_CODES,
   ]) {
     assert.ok(
@@ -641,10 +852,10 @@ test('buildVoiceUserPrompt & buildVoiceInteractionParams: text/audio contracts a
     contextText: ctx,
     userText: 'Vendí 2 panes en efectivo',
   });
-  assert.equal(textParams.model, 'gemini-4-hydrogen');
+  assert.equal(textParams.model, 'gemini-3.1-flash-lite');
   assert.equal(textParams.store, false);
   assert.equal(textParams.system_instruction, VOICE_SYSTEM_PROMPT);
-  assert.equal(textParams.generation_config.thinking_level, 'low');
+  assert.equal(textParams.generation_config.thinking_level, 'minimal');
   assert.equal(textParams.generation_config.temperature, 0.1);
   assert.deepEqual(textParams.response_format, {
     type: 'text',
@@ -661,9 +872,9 @@ test('buildVoiceUserPrompt & buildVoiceInteractionParams: text/audio contracts a
     audioBase64: 'AAAA',
     mimeType: 'audio/m4a',
   });
-  assert.equal(audioParams.model, 'gemini-4-hydrogen');
+  assert.equal(audioParams.model, 'gemini-3.1-flash-lite');
   assert.equal(audioParams.store, false);
-  assert.equal(audioParams.generation_config.thinking_level, 'low');
+  assert.equal(audioParams.generation_config.thinking_level, 'minimal');
   assert.equal(audioParams.input.length, 2);
   assert.equal(audioParams.input[0].type, 'text');
   assert.deepEqual(audioParams.input[1], {
