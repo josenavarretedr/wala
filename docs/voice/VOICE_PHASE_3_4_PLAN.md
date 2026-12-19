@@ -2,7 +2,7 @@
 
 **Última actualización:** 2026-12-19  
 **Versión:** 1.0.1  
-**Estado:** 🔄 En ejecución — Etapa 3B completada (listo para iniciar Etapa 4A)  
+**Estado:** 🔄 En ejecución — Etapa 4A completada (listo para iniciar Etapa 4B)  
 **Rama de trabajo:** `feat/voice-phase3-4-ui` *(partiendo de `feat/voice-phase1-2-gemini`)*  
 **Referencias clave:**
 - [TRANSACTION_FLOW_BLUEPRINT.md](../transactions/TRANSACTION_FLOW_BLUEPRINT.md) — Fuente única de verdad del flujo de transacciones WALA.
@@ -31,7 +31,7 @@ Este documento define la arquitectura frontend, la normalización de errores, la
 
 - [x] **Etapa 3A** — Cliente Callable, Normalización de Errores y Motor de Hidratación/Semáforo (Fase 3)
 - [x] **Etapa 3B** — Composable Orquestador `useVoiceTransactionHydrator` + Guardado Real y Puentes al Wizard (Fase 3)
-- [ ] **Etapa 4A** — Grabador Multiplataforma `useVoiceRecorder` + Validación en `/pruebasvoz` (Fase 4)
+- [x] **Etapa 4A** — Grabador Multiplataforma `useVoiceRecorder` + Validación en `/pruebasvoz` (Fase 4)
 - [ ] **Etapa 4B** — Componentes UI de Confirmación 1-Tap y Bandeja de Multisolicitudes (Fase 4)
 - [ ] **Etapa 4C** — Integración en Producción con Feature Flag + Checklist Móvil + Cierre Documental (Fase 4)
 
@@ -336,7 +336,7 @@ Los componentes vivirán en `apps/web/src/components/voice/` usando estrictament
 **Objetivo:** Construir un grabador de audio multiplataforma robusto (Chrome/Android/Desktop + Safari/iOS) con liberación garantizada de recursos y conectarlo junto a `useVoiceTransactionHydrator` en `/pruebasvoz` para pruebas E2E en emulador y móvil.
 
 #### Checklist de tareas
-- [ ] Crear `apps/web/src/composables/useVoiceRecorder.js`:
+- [x] Crear `apps/web/src/composables/useVoiceRecorder.js`:
   - Detección ordenada con `MediaRecorder.isTypeSupported(...)`: `audio/webm;codecs=opus` → `audio/webm` → `audio/mp4` → `''` (fallback seguro del navegador).
   - Temporizador preciso de `durationSec` (`elapsedMs` / `durationSec`), advertencia reactiva `isNearLimit` (`>= 50 s`) y auto-detención estricta a los `60 s`.
   - Validación de grabación mínima (`< 0.5 s` bloqueada con mensaje claro) y límite de tamaño (`<= 2 MB` = `2,097,152` bytes).
@@ -345,10 +345,10 @@ Los componentes vivirán en `apps/web/src/components/voice/` usando estrictament
   - Mapeo explícito de errores de navegador (`NotAllowedError` / `PermissionDeniedError`, `NotFoundError`, `NotReadableError`, `OverconstrainedError`, `MediaRecorder` no soportado) a mensajes claros + sugerencia de modo escrito (`fallbackToTextRecommended: true`).
   - Limpieza garantizada (`stopTracks()`, cierre de `AudioContext`, `clearInterval`, `cancelAnimationFrame`) en `stop()`, `cancel()` y `onUnmounted()`.
   - Cero almacenamiento en `localStorage`, `IndexedDB` ni Storage.
-- [ ] Actualizar `apps/web/src/views/testing/VoiceTesting.vue` (`/pruebasvoz`):
+- [x] Actualizar `apps/web/src/views/testing/VoiceTesting.vue` (`/pruebasvoz`):
   - Reemplazar la lógica manual de `MediaRecorder` y llamada directa `httpsCallable` por `useVoiceRecorder` y `useVoiceTransactionHydrator`.
   - Mostrar semáforo (`ready | needs_input | blocked`), resolución inline de prueba y un switch explícito (apagado por defecto) **"Permitir guardado real en emulador"** para probar `confirmAndSaveSelected()` en emuladores locales antes de producción.
-- [ ] Crear `apps/web/src/composables/useVoiceRecorder.test.js`:
+- [x] Crear `apps/web/src/composables/useVoiceRecorder.test.js`:
   - Tests con mocks de `MediaRecorder`, `navigator.mediaDevices` y `FileReader`: selección MIME Chrome (`webm;codecs=opus`) vs Safari (`audio/mp4`), auto-stop a `60 s`, rechazo `< 0.5 s`, rechazo `> 2 MB`, conversión base64 sin prefijo, manejo de `NotAllowedError` / `NotFoundError` / sin `MediaRecorder`, y verificación de que `track.stop()` se invoca en `stop()` y `cancel()`.
 
 #### Criterios de aceptación
