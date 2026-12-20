@@ -1,8 +1,8 @@
 # 🎙️ Plan Técnico de Implementación — Fases 1 y 2: Motor de Transacciones por Voz (Gemini API + Structured Outputs)
 
 **Última actualización:** 2026-12-19  
-**Versión:** 1.3.0  
-**Estado:** 🚧 En progreso — Etapas 1A, 1B, 2A y 2B completadas  
+**Versión:** 1.4.0  
+**Estado:** ✅ Completado — Etapas 1A a 2C cerradas (listo para Fase 3)  
 **Rama base de trabajo:** `feat/voice-phase1-2-gemini`  
 **Referencias clave:**
 - [TRANSACTION_FLOW_BLUEPRINT.md](../transactions/TRANSACTION_FLOW_BLUEPRINT.md) — Fuente única de verdad del flujo de transacciones WALA.
@@ -14,7 +14,7 @@
 
 Este documento define la arquitectura, el contrato JSON Schema, el presupuesto de contexto, la estrategia de seguridad/cuotas y el plan de ejecución por etapas para las **Fases 1 y 2 del Motor de Transacciones por Voz de WALA**:
 
-- **Fase 1 (Contrato, Prompt, Contexto y Evaluación):** esquema estructurado estricto compatible con `@google/genai`, *System Prompt* optimizado para español peruano y jerga MYPE, constructor puro de contexto compacto del negocio (`buildVoiceBusinessContext`), dataset versionado de 28 casos reales y runner local de benchmark bajo demanda.
+- **Fase 1 (Contrato, Prompt, Contexto y Evaluación):** esquema estructurado estricto compatible con `@google/genai`, *System Prompt* optimizado para español peruano y jerga MYPE, constructor puro de contexto compacto del negocio (`buildVoiceBusinessContext`), dataset versionado de 30 casos reales y runner local de benchmark bajo demanda.
 - **Fase 2 (Backend Serverless Seguro):** infraestructura `@google/genai` en `apps/functions`, gating por autenticación + pertenencia al negocio + feature flag + cuota diaria atómica en Firestore (`America/Lima`), Cloud Function `processVoiceTransaction` (`southamerica-east1`) con telemetría estructurada y contrato de entrega listo para la Fase 3 (`useVoiceTransactionHydrator`).
 
 ---
@@ -25,7 +25,7 @@ Este documento define la arquitectura, el contrato JSON Schema, el presupuesto d
 - [x] **Etapa 1B** — Dataset de Evaluación (25–30 casos reales) + Runner Local de Benchmark (Fase 1)
 - [x] **Etapa 2A** — Infraestructura Gemini en `apps/functions` + Feature Flag + Cuotas Diarias (Fase 2)
 - [x] **Etapa 2B** — Cloud Function `processVoiceTransaction` + Contexto en Servidor + Telemetría (Fase 2)
-- [ ] **Etapa 2C** — Cierre Documental y Contrato de Entrega para Fase 3 (Hidratador Frontend)
+- [x] **Etapa 2C** — Cierre Documental y Contrato de Entrega para Fase 3 (Hidratador Frontend)
 
 ---
 
@@ -151,11 +151,11 @@ sequenceDiagram
   participant QG as "voiceQuotaGuard"
   participant FS as "Firestore (settings, catalogs, voiceUsage)"
   participant CB as "buildVoiceBusinessContext"
-  participant GM as "Gemini API (gemini-4-hydrogen)"
+  participant GM as "Gemini API (3.1-flash-lite -> 4-hydrogen)"
   participant VAL as "validateVoiceResponse"
   participant TEL as "voiceTelemetry"
 
-  U->>CF: "onCall({ businessId, modality, audioBase64 | text, mimeType, durationSec })"
+  U->>CF: "onCall({ businessId, text | audioBase64 + mimeType + durationSec })"
   CF->>QG: "Verifica Auth, pertenencia, payload y limites"
   QG->>FS: "Lee membresia y settings/config (voiceTransactionsEnabled, voiceDailyLimit)"
   QG->>FS: "runTransaction: verifica e incrementa voiceUsage/YYYY-MM-DD (America/Lima)"
@@ -168,7 +168,7 @@ sequenceDiagram
   CF->>CB: "Proyecta catalogo compacto y aplica recorte <= 3500 tokens"
   CB-->>CF: "{ contextText, stats }"
 
-  CF->>GM: "interactions.create(store: false, system_instruction, input audio|text, response_format JSON Schema, thinking_level: low)"
+  CF->>GM: "interactions.create(store: false, 3.1-flash-lite minimal + fallback 4-hydrogen low)"
   alt "Error de red / 5xx / timeout en Gemini"
     CF->>FS: "Rollback compensatorio voiceUsage.count (-1)"
     CF->>TEL: "Log error estructurado (sin audio)"
@@ -183,7 +183,7 @@ sequenceDiagram
   end
 
   CF->>TEL: "Registra latencia, tokens, costo estimado, operaciones y actualiza agregados voiceUsage"
-  CF-->>U: "{ requestId, modelId, latencyMs, usage, quotaRemaining, result }"
+  CF-->>U: "{ requestId, modelId, primaryModel, finalModel, thinkingLevel, escalated, latencyMs, usage, estimatedCostUsd, quotaRemaining, quotaLimit, dayKey, contextStats, result }"
   Note over U: "Fase 3 (useVoiceTransactionHydrator) mapea result hacia Fase 0 (hydrateTransactionPayload / executeTransactionBatch)"
 ```
 
@@ -607,15 +607,15 @@ sequenceDiagram
 ```
 
 > [!NOTE]
-> `apps/functions/src/AI/voice/voiceSchema.js` exporta directamente esta forma canónica **inlined** (sin `$defs`, sin `$ref`, sin `anyOf` y usando `"type": ["object", "null"]` para objetos nullables), compatible con el subconjunto de JSON Schema de *Structured Outputs* de `gemini-4-hydrogen` en la Interactions API (`@google/genai >= 3.8.0`).
+> `apps/functions/src/AI/voice/voiceSchema.js` exporta directamente esta forma canónica **inlined** (sin `$defs`, sin `$ref`, sin `anyOf` y usando `"type": ["object", "null"]` para objetos nullables), compatible con el subconjunto de JSON Schema de *Structured Outputs* de `gemini-3.1-flash-lite` y `gemini-4-hydrogen` en la Interactions API (`@google/genai >= 3.8.0`).
 
 ### 3.5 Mapeo Directo hacia la Hidratación de Fase 0 (`hydrateTransactionPayload`)
 
 | Rama de Voz (`operations[i]`) | Entrada al Hidratador de Fase 0 (`transactionRunner.js`) | Calculado por Fase 0 (NO por Gemini) |
 |---|---|---|
 | `type: "income"` | `type: 'income'`, `items[]` (`selectedProductUuid`, `oldOrNewProduct`, `description`, `quantity`, `unit`, `type`, `presentationId`, `variantId`, `price`, `soldByAmount`, `discount`, `negotiatedPrice`), `salesChannel`, `deliveryPlatform`, `deliveryCost`, `isDeliveryFree`, `deliveryAddress`, `clientId`, `clientName`, `paymentInput: { method, paymentType, partialAmount, promisedPaymentDate }` | `packagingItems[]`, `packagingCost`, `platformCommissionPct`, `platformCommissionAmount`, `amount`, `isSubjectToDetraction`/`detractionAmount`/`netAmount`, `payments[]`, `paymentStatus`, `totalPaid`, `balance`, `statementLine: 'sales_revenue'`, `cost`, `costStructure`, `marginCheck` |
-| `type: "expense"` (`labor`) | `type: 'expense'`, `category: 'labor'`, `description`, `amount`, `oldOrNewExpense`, `expenseId`, `recipient`, `familyMemberName`, `paylabor`, `supplierId`, `supplierName`, `paymentInput` | `bucket` (`classifyPayroll`), `subcategory`, `expensePreset`, `payments[]`, `paymentStatus`, `totalPaid`, `balance`, `statementLine` |
-| `type: "expense"` (`overhead`) | `type: 'expense'`, `category: 'overhead'`, `description`, `amount`, `oldOrNewExpense`, `expenseId`, `overheadUsage`, `supplierId`, `supplierName`, `paymentInput` | `bucket` (`MANUFACTURING_OH \| OVERHEAD \| null`), `splits` (si `MIXED`), `subcategory`/`subsubcategory` (`classifyOverhead`), `payments[]`, `paymentStatus`, `totalPaid`, `balance`, `statementLine` |
+| `type: "expense"` (`labor`) | `type: 'expense'`, `category: 'labor'`, `description`, `amount`, `oldOrNewExpense`, `expenseId`, `existingExpense` *(cuando existe: `selectedExpenseId`, `uuid`, `oldOrNewExpense: 'old'`, `description`)*, `recipient`, `familyMemberName`, `paylabor`, `supplierId`, `supplierName`, `paymentInput` | `bucket` (`classifyPayroll`), `subcategory`, `expensePreset`, `payments[]`, `paymentStatus`, `totalPaid`, `balance`, `statementLine` |
+| `type: "expense"` (`overhead`) | `type: 'expense'`, `category: 'overhead'`, `description`, `amount`, `oldOrNewExpense`, `expenseId`, `existingExpense` *(cuando existe: `selectedExpenseId`, `uuid`, `oldOrNewExpense: 'old'`, `description`)*, `overheadUsage`, `supplierId`, `supplierName`, `paymentInput` | `bucket` (`MANUFACTURING_OH \| OVERHEAD \| null`), `splits` (si `MIXED`), `subcategory`/`subsubcategory` (`classifyOverhead`), `payments[]`, `paymentStatus`, `totalPaid`, `balance`, `statementLine` |
 | `type: "expense"` (`owner_draw`) | `type: 'expense'`, `category: 'owner_draw'`, `amount`, `withdrawalReason`, `description`, `paymentInput` | `subcategory: 'personal_withdrawal'`, `expensePreset: 'owner_draw'`, `oldOrNewExpense: 'new'`, `statementLine: 'owner_draw'`, `bucket: null` |
 | `type: "transfer"` | `type: 'transfer'`, `fromAccount`, `toAccount`, `amount`, `notes` | `account: null`, `statementLine: 'other'`, validación de saldo disponible |
 | `unsupportedOperations[j]` | **No se envía al runner.** La UI (Fase 4) muestra tarjeta informativa y botón para abrir wizard manual prellenado con `prefillHint`. | — |
@@ -707,7 +707,10 @@ Claves cortas documentadas en el *System Prompt* para minimizar tokens sin perde
   5. Marcar `stats.truncated = true` y registrar `truncatedSteps[]` en telemetría.
 - **Retorno de `buildVoiceBusinessContext`:** `{ contextText, contextObject, stats }`.
 
-### 4.4 Presupuesto Total de Tokens y Costo Estimado (`gemini-4-hydrogen`, `thinking_level: 'low'`)
+### 4.4 Presupuesto Total de Tokens y Costo Estimado — Cota Superior / Fallback (`gemini-4-hydrogen`, `thinking_level: 'low'`)
+
+> [!NOTE]
+> La tabla siguiente refleja la **cota superior** (modelo de fallback `gemini-4-hydrogen`, `thinking_level: 'low'`). En operación normal con el modelo primario **`gemini-3.1-flash-lite`** (`thinking_level: 'minimal'`), el costo medido es **`~$0.00094–$0.00158 / llamada`** (~15× menor): `$0.000937` promedio en el benchmark híbrido (30 casos texto con *implicit caching*) y `$0.001579` en el smoke test real E2E sin caché.
 
 Tarifas oficiales **Paid Tier Standard** (sin descuento de caché, USD por 1M tokens): Input **`$1.50`** (texto y audio; `$0.075` con *implicit context caching*), Output **`$7.50`** *(incluyendo thinking tokens)*.
 
@@ -865,21 +868,164 @@ Tarifas oficiales **Paid Tier Standard** (sin descuento de caché, USD por 1M to
 
 **Objetivo:** Cerrar Fases 1 y 2 con métricas reales, guía de despliegue y contrato definitivo para Fase 3.
 
-- [ ] Actualizar `docs/voice/VOICE_PHASE_1_2_PLAN.md`:
+- [x] Actualizar `docs/voice/VOICE_PHASE_1_2_PLAN.md`:
   - Marcar todos los ítems y etapas en `[x]`.
   - Registrar tabla con resultados reales del benchmark de Etapa 1B (validez JSON, precisión por campo, latencia `p50`/`p95`, tokens promedio, costo real estimado y ajustes aplicados al prompt).
   - Documentar guía breve de despliegue y configuración:
     - `firebase functions:secrets:set GEMINI_API_KEY`
-    - Variables opcionales: `GEMINI_VOICE_MODEL`, `GEMINI_VOICE_THINKING_LEVEL`
+    - Variables opcionales: `GEMINI_VOICE_MODEL`, `GEMINI_VOICE_THINKING_LEVEL`, `GEMINI_VOICE_FALLBACK_MODEL`, `GEMINI_VOICE_FALLBACK_THINKING_LEVEL`
     - Activación gradual por negocio en `businesses/{businessId}/settings/config` (`voiceTransactionsEnabled: true`, `voiceDailyLimit: 40`).
     - Despliegue selectivo: `firebase deploy --only functions:processVoiceTransaction`.
   - Congelar el contrato final de request/response de `processVoiceTransaction` (incluyendo códigos de error `HttpsError`) para consumo directo de `useVoiceTransactionHydrator` (Fase 3).
-- [ ] Actualizar `docs/README.md` cambiando el estado de `VOICE_PHASE_1_2_PLAN.md` a `✅ Activo`.
+- [x] Actualizar `docs/README.md` cambiando el estado de `VOICE_PHASE_1_2_PLAN.md` a `✅ Activo`.
 
 **Criterios de aceptación:**
 - Documentación alineada al 100% con el código implementado y verificada contra `docs/DOC_MAINTENANCE_CHECKLIST.md`.
 
 **Commit sugerido:** `docs(voice): complete Phase 1 and 2 documentation, benchmark results, and Phase 3 handoff contract`
+
+---
+
+## 6. Contrato Definitivo de Entrega para Fase 3 (`processVoiceTransaction`)
+
+> [!IMPORTANT]
+> Este contrato está congelado y alineado 100% con el código implementado en `apps/functions/src/AI/processVoiceTransaction.js` y `apps/functions/src/AI/voice/geminiVoiceClient.js`. Debe ser consumido directamente por `useVoiceTransactionHydrator` en la Fase 3.
+
+**Metadatos Cloud Function v2 (`onCall`):**
+- **Export:** `processVoiceTransaction` en `apps/functions/index.js`
+- **Región:** `southamerica-east1`
+- **Opciones:** `cors: true`, `memory: '512MiB'`, `timeoutSeconds: 60`, `secrets: [GEMINI_API_KEY]`
+
+### 6.1 Request (`request.data`)
+
+| Campo | Tipo | Obligatorio | Reglas y normalización |
+|---|---|---|---|
+| `businessId` | `string` | Sí | No vacío tras `.trim()`. |
+| `text` | `string` | Modalidad `text` | `1..2000` caracteres tras `.trim()`. Mutuamente excluyente con `audio` / `audioBase64`. |
+| `audioBase64` *(o `audio.audioBase64`)* | `string` | Modalidad `audio` | Base64 válido (acepta prefijo opcional `data:<mime>;base64,`; ignora espacios). Decodificado `> 0` y `<= 2,097,152` bytes (2 MB). |
+| `mimeType` *(o `audio.mimeType`)* | `string` | Modalidad `audio` | Aceptados: `audio/webm`, `audio/mp4`, `audio/m4a`, `audio/mpeg`, `audio/mp3`, `audio/ogg`, `audio/wav`. Elimina parámetros (`;codecs=...`) y normaliza `audio/mp4` → `audio/m4a`. |
+| `durationSec` *(o `audio.durationSec`)* | `number` | Modalidad `audio` | Número finito `> 0` y `<= 60` segundos. |
+
+- La modalidad **audio** acepta tanto formato plano (`{ businessId, audioBase64, mimeType, durationSec }`) como anidado (`{ businessId, audio: { audioBase64, mimeType, durationSec } }`).
+- **Exclusión mutua estricta:** enviar ambas modalidades (`text` y `audio`/`audioBase64`) o ninguna devuelve `invalid-argument`.
+- La validación de entrada se ejecuta **antes** de `checkAndConsumeVoiceQuota`: ningún payload inválido consume cuota diaria.
+
+### 6.2 Response (`200 OK`)
+
+La Cloud Function devuelve exactamente los siguientes 15 campos:
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `requestId` | `string` | UUID v4 único por invocación (correlación en logs/soporte). |
+| `modelId` | `string \| null` | Modelo efectivo utilizado (alias de `finalModel`). |
+| `primaryModel` | `string \| null` | Modelo primario configurado (default `gemini-3.1-flash-lite`). |
+| `finalModel` | `string \| null` | Modelo que produjo la respuesta final (`gemini-3.1-flash-lite` o `gemini-4-hydrogen` si escaló). |
+| `thinkingLevel` | `string \| null` | Nivel de razonamiento del modelo final (`'minimal'` en primario, `'low'` en fallback). |
+| `escalated` | `boolean` | Indica si se activó `voiceFallbackPolicy.js` hacia el modelo de fallback. |
+| `escalationReasons` | `string[]` | Motivos de escalación (`'primary_error'`, `'schema_invalid'`, `'low_overall_confidence'`, `'low_operation_confidence'`, `'clarification_without_ambiguities'`, `'ok_without_operations'`, `'long_complex_audio'`). |
+| `latencyMs` | `number \| null` | Latencia acumulada de invocación a Gemini en ms. |
+| `usage` | `object \| null` | `{ inputTokens, cachedTokens, outputTokens, thinkingTokens, totalTokens }`. |
+| `estimatedCostUsd` | `number \| null` | Costo estimado combinado en USD según `VOICE_PRICING_USD_PER_1M`. |
+| `quotaRemaining` | `number` | Llamadas restantes del negocio en el día (`quotaLimit - used`). |
+| `quotaLimit` | `number` | Límite diario efectivo del negocio (`voiceDailyLimit`, default `40`). |
+| `dayKey` | `string` | Fecha operativa de corte `YYYY-MM-DD` (zona horaria del negocio, default `America/Lima`). |
+| `contextStats` | `object` | `{ productsTotal, productsIncluded, clientsTotal, clientsIncluded, suppliersTotal, suppliersIncluded, expensesTotal, expensesIncluded, contextChars, estimatedContextTokens, targetMaxChars, hardMaxChars, truncated, truncatedSteps }`. |
+| `result` | `object` | Objeto canónico normalizado v1.0: `{ schemaVersion: '1.0', status, transcript, overallConfidence, operations[], unsupportedOperations[], globalAmbiguities[] }`. |
+
+> [!NOTE]
+> Por privacidad, la respuesta **nunca** devuelve `audioBase64`, claves de API ni detalles internos crudos del proveedor.
+
+### 6.3 Códigos de Error (`HttpsError`)
+
+| Código `HttpsError` | HTTP | Causa exacta | `details` | Efecto en cuota |
+|---|---|---|---|---|
+| `unauthenticated` | 401 | Falta `request.auth.uid`. | `{ requestId }` | No consumida |
+| `invalid-argument` | 400 | Falta `businessId` o payload de voz/texto inválido. | `{ requestId }` o `{ requestId, reason }` *(catálogo `reason` abajo)* | No consumida |
+| `permission-denied` | 403 | Sin membresía en `businessId`, `activo === false`, o sin rol de gerente/admin/owner ni `permissions.crearMovimientos`. | — | No consumida |
+| `failed-precondition` | 400 | (a) `voiceTransactionsEnabled !== true` en `businesses/{businessId}/settings/config`. | — | No consumida |
+| `failed-precondition` | 400 | (b) `GEMINI_API_KEY` ausente en servidor. | `{ requestId, quotaRefunded }` | Reembolsada (`-1`) |
+| `failed-precondition` | 400 | (c) Error de autenticación en Gemini (`401`/`403`/`API_KEY_INVALID`). | `{ requestId, quotaRefunded: false }` | No reembolsada |
+| `resource-exhausted` | 429 | Límite diario alcanzado (`count >= dailyLimit`). | `{ dayKey, dailyLimit, used, quotaRemaining: 0 }` | Sin incremento adicional |
+| `deadline-exceeded` | 504 | Timeout en Gemini (`408`/`504`/`ETIMEDOUT`/`DEADLINE_EXCEEDED`). | `{ requestId, quotaRefunded }` | Reembolsada (`-1`) |
+| `unavailable` | 503 | Error transitorio de red/5xx/429 en Gemini. | `{ requestId, quotaRefunded }` | Reembolsada (`-1`) |
+| `internal` | 500 | (a) JSON inválido tras `validateVoiceResponse`. | `{ requestId }` | No reembolsada |
+| `internal` | 500 | (b) Error no clasificado / no recuperable del proveedor. | `{ requestId, quotaRefunded: false }` | No reembolsada |
+
+**Catálogo cerrado de `reason` en `invalid-argument`:**
+`invalid_payload`, `conflicting_modalities`, `missing_input`, `invalid_text`, `empty_text`, `text_too_long`, `invalid_audio_payload`, `missing_audio`, `invalid_base64`, `audio_too_large`, `missing_mime_type`, `unsupported_mime_type`, `invalid_duration`, `audio_too_long`.
+
+### 6.4 Estructura Firestore de Cuota y Telemetría (`businesses/{businessId}/voiceUsage/{YYYY-MM-DD}`)
+
+- **Campos transaccionales (`voiceQuotaGuard.js`):** `count`, `dayKey`, `dailyLimit`, `lastUid`, `refundedCount`, `updatedAt`.
+- **Agregados diarios best-effort (`voiceTelemetry.js`):** `totalInputTokens`, `totalCachedTokens`, `totalOutputTokens`, `totalThinkingTokens`, `totalEstimatedCostUsd`, `escalatedCount`, `byModality.{audio|text}`, `lastFinalModel`, `lastEscalated`, `lastEscalationReasons`, `lastStatus`, `lastRequestAt`.
+- **Garantía de privacidad:** `stripForbiddenKeys` en `voiceTelemetry.js` bloquea explícitamente `audioBase64`, `transcript`, `userText`, `apiKey`, `GEMINI_API_KEY`, `rawAudio` y `authorization` tanto en Cloud Logging como en Firestore.
+
+### 6.5 Punto de Partida para Fase 3 (`useVoiceTransactionHydrator`) y Banco de Pruebas `/pruebasvoz`
+
+- **`apps/web/src/services/voice/voicePreviewHydrator.js`** (+ `voicePreviewHydrator.test.js`): mapper puro y preview headless (sin escrituras a Firestore) que exporta `mapVoiceOperationToRawPayload` y `previewVoiceTransactions` hacia `hydrateTransactionPayload` de la Fase 0 (`transactionRunner.js`). Incluye normalización de `existingExpense` con `selectedExpenseId`, `uuid` y `oldOrNewExpense: 'old'`. Sirve como base directa para `useVoiceTransactionHydrator` en la Fase 3.
+- **`apps/web/src/views/testing/VoiceTesting.vue`** y ruta `/pruebasvoz` en `apps/web/src/router/index.js`: banco de pruebas para ejercitar audio/texto contra `processVoiceTransaction` y validar visualmente el preview hidratado de Fase 0.
+
+---
+
+## 7. Resultados de Verificación (Tests Offline + Smoke Test E2E en Emulador)
+
+### 7.1 Suites Offline y Build
+
+- **`apps/functions`:** **90/90 tests PASS** (`npm test --prefix apps/functions`), ESLint limpio en los 10 archivos nuevos/modificados de Etapas 2A/2B.
+- **`apps/web`:** **60/60 tests PASS** (incluyendo `voicePreviewHydrator.test.js`) y build Vite OK.
+
+### 7.2 Smoke Test E2E Real en Emuladores Locales (`wala-lat`)
+
+Ejecutado sobre el negocio `PERU` (`2a2272b5-d5a7-4035-8dc2-84131ab652b6`):
+
+| Prueba | Resultado observado |
+|---|---|
+| Sin autenticación | `401 UNAUTHENTICATED` (0 consumo de cuota) |
+| Negocio `WALA COOP` sin feature flag | `400 FAILED_PRECONDITION` (0 consumo de cuota) |
+| Negocio ajeno `COOPERATIVA PACORAS` | `403 PERMISSION_DENIED` (0 consumo de cuota) |
+| Audio con `durationSec: 61` | `400 INVALID_ARGUMENT` (0 consumo de cuota) |
+| Texto real (`PERU`) | `200 OK`, **`4079 ms`** total (`3695 ms` Gemini), `gemini-3.1-flash-lite` (`minimal`, `escalated: false`) |
+| Tokens y costo | `2885` in / `0` cached / `572` out / `0` think — costo **`$0.001579`** — `quotaRemaining: 39/40` |
+| Filtros reales `voiceCatalogLoader` | `7/8` productos, `2/3` clientes, `5/5` proveedores, `3/9` gastos (`1999` chars / `~500` tokens) |
+| Telemetría `voiceUsage/2026-12-19` | Verificada sin `transcript`, sin `audioBase64` ni API keys |
+
+---
+
+## 8. Guía Definitiva de Despliegue y Configuración
+
+1. **Configurar secreto obligatorio (Google Secret Manager / Firebase Functions):**
+   ```bash
+   firebase functions:secrets:set GEMINI_API_KEY
+   ```
+
+2. **Variables de entorno opcionales:**
+
+   | Variable | Default | Notas |
+   |---|---|---|
+   | `GEMINI_VOICE_MODEL` | `gemini-3.1-flash-lite` | Modelo primario en producción. |
+   | `GEMINI_VOICE_THINKING_LEVEL` | `minimal` | Nivel de razonamiento del primario (`minimal \| low \| medium \| high`). |
+   | `GEMINI_VOICE_FALLBACK_MODEL` | `gemini-4-hydrogen` | Modelo de fallback automático (`voiceFallbackPolicy.js`). |
+   | `GEMINI_VOICE_FALLBACK_THINKING_LEVEL` | `low` | **No usar `minimal`:** Gemini 4 solo soporta `low \| medium \| high \| xhigh`. |
+
+3. **Despliegue selectivo de la Cloud Function:**
+   ```bash
+   firebase deploy --only functions:processVoiceTransaction
+   ```
+
+4. **Activación gradual por negocio en Firestore:**
+   - Documento: `businesses/{businessId}/settings/config`
+   - Campos:
+     - `voiceTransactionsEnabled: true`
+     - `voiceDailyLimit: 40` *(entero positivo; default `40`)*
+   - **Rollback inmediato:** cambiar `voiceTransactionsEnabled: false` sin necesidad de redeploy.
+
+---
+
+## 9. Deuda Técnica Menor Conocida (Opcional, No Bloqueante)
+
+- **`apps/functions/src/AI/voice/voiceTelemetry.js`:** `status: 'missing_api_key'` no está incluido en `ERROR_STATUSES`, por lo que actualmente loguea con `logger.info` en lugar de `logger.error`.
+- **`apps/functions/src/AI/voice/geminiVoiceClient.js`:** `GeminiVoiceProviderError` no transporta `estimatedCostUsd` de intentos fallidos hacia la telemetría de error.
+- **`apps/functions/test/voice/voiceEvalScorer.test.js`:** error de parseo ESLint preexistente por uso de *numeric separator* bajo `ecmaVersion: 2020`.
 
 ---
 
@@ -914,3 +1060,12 @@ Tarifas oficiales **Paid Tier Standard** (sin descuento de caché, USD por 1M to
   - `gemini-3.1-flash-lite` (`minimal`, v2): **28/30 (93.3%)**, p50 `1737 ms` / p95 `2354 ms`, avg cached `869`, **`$0.000939/llamada`** (`$0.0282` total), 4/4 metas.
   - **Híbrido `gemini-3.1-flash-lite` (`minimal`) → `gemini-4-hydrogen` (`low`, thr `0.65`)**: **28/30 (93.3%)**, p50 `1641 ms` / **p95 `2120 ms`**, avg cached `898`, **`$0.000937/llamada`** (`$0.0281` total), **0/30 escalaciones**, **4/4 metas PASS** (~15.2× más barato y ~3.0× más rápido en `p95` que `gemini-4-hydrogen` solo).
 - **Decisión de producción cerrada:** `VOICE_MODEL_DEFAULTS`, `DEFAULT_VOICE_FALLBACK_CONFIG`, `.env`/`.env.local` y el diseño de Etapa 2A quedan fijados en primario `gemini-3.1-flash-lite` (`minimal`) + fallback automático `gemini-4-hydrogen` (`low`).
+
+### [2026-12-19 - Versión 1.4.0]
+- **Etapa 2C completada — Fases 1 y 2 cerradas (listo para Fase 3):**
+  - Congelado el contrato definitivo de `processVoiceTransaction` (Sección 6): request multimodal plano/anidado, 15 campos de response, catálogo completo de `HttpsError` + `reason`, política de reembolso de cuota y estructura Firestore `businesses/{businessId}/voiceUsage/{YYYY-MM-DD}`.
+  - Documentados los resultados de verificación (Sección 7): `apps/functions` 90/90 tests PASS + ESLint limpio en los 10 archivos de 2A/2B, `apps/web` 60/60 tests PASS + build Vite OK, y smoke test E2E real en emuladores locales (`wala-lat`) sobre `PERU` (`200 OK`, `4079 ms`, `gemini-3.1-flash-lite`, `$0.001579`, `quotaRemaining: 39/40`, guardas verificadas y telemetría sin PII/audio/transcript).
+  - Referenciados el banco de pruebas `/pruebasvoz` (`VoiceTesting.vue`) y `voicePreviewHydrator.js` (incluyendo normalización de `existingExpense`) como base directa de `useVoiceTransactionHydrator` (Fase 3).
+  - Agregada guía definitiva de despliegue y configuración (Sección 8: `GEMINI_API_KEY`, variables opcionales, despliegue selectivo y rollout/rollback por negocio) y registro de deuda técnica menor no bloqueante (Sección 9).
+  - Alineados detalles menores en diagrama Mermaid (Sección 2), notas de Sección 3.4/4.4, tabla de mapeo (Sección 3.5) y conteo de casos del dataset (30 casos).
+  - Actualizado el estado de `VOICE_PHASE_1_2_PLAN.md` a `✅ Activo` en `docs/README.md`.
