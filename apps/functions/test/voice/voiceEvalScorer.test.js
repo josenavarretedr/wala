@@ -237,11 +237,11 @@ test('estimateCallCostUsd applies cached discount and avoids double-counting thi
   const costNoDouble = estimateCallCostUsd({
     model: 'gemini-4-hydrogen',
     usage: {
-      total_input_tokens: 1_000_000,
-      total_cached_tokens: 400_000,
-      total_output_tokens: 200_000,
-      total_thought_tokens: 50_000,
-      total_tokens: 1_200_000,
+      total_input_tokens: 1000000,
+      total_cached_tokens: 400000,
+      total_output_tokens: 200000,
+      total_thought_tokens: 50000,
+      total_tokens: 1200000,
     },
   });
   const expectedNoDouble =
@@ -252,11 +252,11 @@ test('estimateCallCostUsd applies cached discount and avoids double-counting thi
   const costSeparateThinking = estimateCallCostUsd({
     model: 'gemini-4-hydrogen',
     usage: {
-      total_input_tokens: 1_000_000,
+      total_input_tokens: 1000000,
       total_cached_tokens: 0,
-      total_output_tokens: 200_000,
-      total_thought_tokens: 50_000,
-      total_tokens: 1_250_000,
+      total_output_tokens: 200000,
+      total_thought_tokens: 50000,
+      total_tokens: 1250000,
     },
   });
   const expectedSeparate = 1.0 * pricing.input + 0.25 * pricing.output;
@@ -266,11 +266,11 @@ test('estimateCallCostUsd applies cached discount and avoids double-counting thi
   const costClamped = estimateCallCostUsd({
     model: 'gemini-3.5-flash-lite',
     usage: {
-      inputTokens: 100_000,
-      cachedTokens: 150_000,
+      inputTokens: 100000,
+      cachedTokens: 150000,
       outputTokens: 0,
       thinkingTokens: 0,
-      totalTokens: 100_000,
+      totalTokens: 100000,
     },
   });
   const flashPricing = VOICE_PRICING_USD_PER_1M['gemini-3.5-flash-lite'];
@@ -909,7 +909,7 @@ test('scoreCase, aggregateBenchmarkResults, and formatMarkdownReport support hyb
   assert.equal(r2.costUsd, 0.0125);
 
   // Legacy caller omitting costUsd -> falls back to estimateCallCostUsd using primary model
-  const r3Usage = { total_input_tokens: 1_000_000, total_output_tokens: 0, total_tokens: 1_000_000 };
+  const r3Usage = { total_input_tokens: 1000000, total_output_tokens: 0, total_tokens: 1000000 };
   const r3 = scoreCase({
     testCase: simpleCase('h3'),
     rawResponse: makeBaseResponse({ operations: [makeIncomeOp()] }),
