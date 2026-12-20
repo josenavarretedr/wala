@@ -205,8 +205,16 @@ export function useInventoryStore() {
         const materialType = material.productType || existingProduct?.type || 'MERCH';
         const defaultUsage = materialType === 'RAW_MATERIAL' ? ['buy'] : ['buy', 'sell'];
 
-        // Si es un material nuevo, crearlo en el inventario con stock 0 (el stockLog 'buy' sumará baseQty)
-        if (material.oldOrNewProduct === "new") {
+        // Si es un material nuevo, crearlo en el inventario con stock 0 (el stockLog 'buy' sumará baseQty).
+        // En modo idempotente (stockLogUuid presente), verificar primero si ya existe para no resetear stock a 0 en reintentos.
+        if (material.oldOrNewProduct === "new" && material.stockLogUuid) {
+          existingProduct = await getProductById(productId);
+          if (existingProduct) {
+            console.log(`ℹ️ [IDEMPOTENCY] Material nuevo ${productId} ya existe, omitiendo createItem.`);
+          }
+        }
+
+        if (material.oldOrNewProduct === "new" && !existingProduct) {
           const baseUnit = material.unit || 'uni';
           const initialPresentations = isPres
             ? [
@@ -328,6 +336,7 @@ export function useInventoryStore() {
         const stockLogData = {
           uuid: productId,
           productId: productId,
+          ...(material.stockLogUuid && { stockLogUuid: material.stockLogUuid }),
           quantity: baseQty, // ¡Siempre en unidad base!
           type: 'buy',
           cost: baseCost,    // ¡Costo por unidad base para cálculo CPP!

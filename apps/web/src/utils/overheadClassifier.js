@@ -3,7 +3,7 @@
  * Clasifica gastos indirectos usando regex matching basado en reglas predefinidas
  */
 
-import { OVERHEAD_TAXONOMY } from '@/constants/overheadTaxonomy';
+import { OVERHEAD_TAXONOMY } from '../constants/overheadTaxonomy.js';
 
 /**
  * Normaliza texto para matching:

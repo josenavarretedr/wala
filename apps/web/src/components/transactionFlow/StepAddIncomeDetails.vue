@@ -634,14 +634,16 @@ import { useTransactionStore } from "@/stores/transaction/transactionStore";
 import { useBusinessStore } from "@/stores/businessStore";
 import { useCompositionStockValidation } from "@/composables/useCompositionStockValidation";
 import {
-  getPresentations,
   isFractionalUnit,
   quantityFromAmount,
   applyDiscount,
-  evaluateMargin,
-  resolveMinMargin,
   toBaseQuantity,
 } from "@/utils/presentationMath";
+import {
+  resolveSellPresentations,
+  resolveDefaultSellPresentation,
+  evaluateSaleItemMargin,
+} from "@/domain/transactions/incomeDomain";
 import { getAvailableUnitsForProductType } from "@/constants/presentations";
 import { getBusinessCapabilities } from "@/utils/businessCapabilities";
 
@@ -726,23 +728,17 @@ const baseUnit = computed(() => {
 
 const sellPresentations = computed(() => {
   const item = transactionStore.itemToAddInTransaction.value;
-  if (!item.hasPresentations || !Array.isArray(item.presentations)) {
+  if (!item.hasPresentations) {
     return [];
   }
-  return item.presentations.filter((p) => p && p.isActive !== false && (!p.usage || p.usage.includes("sell")));
+  return resolveSellPresentations(item);
 });
 
 const currentPresentation = computed(() => {
   const item = transactionStore.itemToAddInTransaction.value;
   const pId = item.presentationId;
   const pres = sellPresentations.value;
-  return pres.find((p) => p.id === pId) || pres[0] || {
-    id: "pres_base",
-    name: (item.unit || "UNIDAD").toUpperCase(),
-    factor: 1,
-    price: item.price || 0,
-    allowSellByAmount: isFractionalUnit(item.unit),
-  };
+  return pres.find((p) => p.id === pId) || resolveDefaultSellPresentation(item);
 });
 
 const isGranelAllowed = computed(() => {
@@ -796,39 +792,24 @@ const canBypassMargin = computed(() => {
 
 const marginEvaluation = computed(() => {
   const item = transactionStore.itemToAddInTransaction.value;
-  if (!item.description || !item.price || !item.baseUnitCost) return null;
+  if (!item.description) return null;
 
-  const minMargin = resolveMinMargin(currentPresentation.value, pricingPolicy.value);
-  return evaluateMargin({
+  return evaluateSaleItemMargin({
     netPrice: item.price,
-    baseCost: item.baseUnitCost,
-    factor: item.conversionFactor || 1,
-    minMarginPct: minMargin,
-    allowBelowCost: pricingPolicy.value.allowBelowCost || canBypassMargin.value,
+    baseUnitCost: item.baseUnitCost,
+    conversionFactor: item.conversionFactor || 1,
+    presentation: currentPresentation.value,
+    pricingPolicy: pricingPolicy.value,
+    userPermissions: {
+      canBypassMargin: canBypassMargin.value,
+      userId: businessStore.currentUser?.uid || null,
+    },
   });
 });
 
-const isBlockedByPolicy = computed(() => {
-  if (!marginEvaluation.value) return false;
-  if (marginEvaluation.value.isBlocked) return true;
-
-  if (
-    marginEvaluation.value.status === "below_floor" &&
-    pricingPolicy.value.belowFloorAction === "require_manager" &&
-    !canBypassMargin.value
-  ) {
-    return true;
-  }
-
-  if (
-    marginEvaluation.value.status === "below_floor" &&
-    pricingPolicy.value.belowFloorAction === "block"
-  ) {
-    return true;
-  }
-
-  return false;
-});
+const isBlockedByPolicy = computed(() =>
+  Boolean(marginEvaluation.value?.isBlockedByPolicy)
+);
 
 const totalDiscountAccumulated = computed(() => {
   return (transactionStore.transactionToAdd.value.items || []).reduce((sum, it) => {
@@ -981,13 +962,8 @@ const handleAddProduct = () => {
   const item = transactionStore.itemToAddInTransaction.value;
   item.proceedAnyway = proceedAnyway.value;
 
-  if (marginEvaluation.value) {
-    item.marginCheck = {
-      floorPrice: marginEvaluation.value.floorPrice,
-      minMarginPct: resolveMinMargin(currentPresentation.value, pricingPolicy.value),
-      status: marginEvaluation.value.status,
-      authorizedBy: canBypassMargin.value ? (businessStore.currentUser?.uid || "gerente") : null,
-    };
+  if (marginEvaluation.value?.marginCheck) {
+    item.marginCheck = { ...marginEvaluation.value.marginCheck };
   }
 
   transactionStore.addItemToTransaction();

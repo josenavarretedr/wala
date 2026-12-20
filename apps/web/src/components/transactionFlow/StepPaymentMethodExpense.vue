@@ -293,6 +293,10 @@ import { useAccountsBalanceStore } from "@/stores/AccountsBalanceApp/accountsBal
 import { useToast } from "@/composables/useToast";
 import { useRoute } from "vue-router";
 import { round2 } from "@/utils/mathUtils";
+import {
+  computeMaterialsTotal,
+  resolveExpensePayment,
+} from "@/domain/transactions/expenseDomain";
 
 const route = useRoute();
 const transactionStore = useTransactionStore();
@@ -346,20 +350,29 @@ const totalAmount = computed(() => {
   // Flujo normal de gasto
   const items = transactionStore.transactionToAdd.value.materialItems || [];
   if (items.length > 0) {
-    return round2(items.reduce((sum, item) => sum + (Number(item.cost) || 0) * (Number(item.quantity) || 0), 0));
+    return computeMaterialsTotal(items);
   }
   return round2(transactionStore.transactionToAdd.value.amount || 0);
 });
 
-const balance = computed(() => {
-  if (paymentType.value === "credit") {
-    return totalAmount.value;
-  }
-  if (paymentType.value === "partial") {
-    return Math.max(totalAmount.value - (partialAmount.value || 0), 0);
-  }
-  return 0;
-});
+const dailyBalances = computed(() => ({
+  cash: cashBalance.value,
+  bank: bankBalance.value,
+}));
+
+const paymentEvaluation = computed(() =>
+  resolveExpensePayment(
+    totalAmount.value,
+    {
+      method: selectedMethod.value,
+      paymentType: paymentType.value,
+      partialAmount: partialAmount.value,
+    },
+    dailyBalances.value
+  )
+);
+
+const balance = computed(() => paymentEvaluation.value.balance);
 
 // Validaciones de selección de cuenta
 const canSelectCash = computed(() => {
@@ -371,33 +384,38 @@ const canSelectBank = computed(() => {
   return true;
 });
 
-const hasAnyValidAccount = computed(() => {
-  return cashBalance.value > 0 || bankBalance.value > 0;
-});
+const hasAnyValidAccount = computed(() => paymentEvaluation.value.hasAnyValidAccount);
 
 const canPayComplete = computed(() => {
   if (!selectedMethod.value) return true;
-  return activeBalance.value >= totalAmount.value;
+  return paymentEvaluation.value.canPayComplete;
 });
 
 // Funciones
 function selectPaymentMethod(method) {
   selectedMethod.value = method;
   validationError.value = "";
-  
+
+  const resolution = resolveExpensePayment(
+    totalAmount.value,
+    {
+      method,
+      paymentType: paymentType.value,
+      partialAmount: partialAmount.value,
+      autoAdjust: true,
+    },
+    dailyBalances.value
+  );
+
   // Si seleccionó un método pero no puede pagar completo, auto-cambiar a parcial
-  if (activeBalance.value < totalAmount.value) {
+  if (resolution.autoAdjustedToPartial) {
     paymentType.value = "partial";
-    partialAmount.value = activeBalance.value;
+    partialAmount.value = resolution.paid;
     warning("Saldo insuficiente para pago completo, cambiado a Pago Parcial");
+  } else if (paymentType.value === "complete") {
+    partialAmount.value = 0;
   } else {
-    // Si puede pagar completo y el tipo estaba en complete
-    if (paymentType.value === "complete") {
-      partialAmount.value = 0;
-    } else {
-      // Si estaba en parcial, mantener
-      partialAmount.value = Math.min(partialAmount.value, totalAmount.value - 0.01);
-    }
+    partialAmount.value = Math.min(partialAmount.value, totalAmount.value - 0.01);
   }
 }
 
@@ -423,33 +441,25 @@ function handlePartialAmountInput() {
 
 // Validaciones en tiempo real
 watch([selectedMethod, paymentType, partialAmount, totalAmount], () => {
-  validationError.value = "";
+  const resolution = resolveExpensePayment(
+    totalAmount.value,
+    {
+      method: selectedMethod.value,
+      paymentType: paymentType.value,
+      partialAmount: partialAmount.value,
+    },
+    dailyBalances.value
+  );
 
-  if (!selectedMethod.value) {
-    validationError.value = "Debes seleccionar un método de pago";
+  if (resolution.autoSwitchedToComplete) {
+    paymentType.value = "complete";
+    partialAmount.value = 0;
+    validationError.value = "";
+    success("Cambiado a Pago Completo automáticamente");
     return;
   }
 
-  const currentPaid = paymentType.value === "complete" ? totalAmount.value : (partialAmount.value || 0);
-
-  if (paymentType.value === "partial") {
-    if (currentPaid <= 0) {
-      validationError.value = "El abono inicial debe ser mayor a 0";
-    } else if (currentPaid >= totalAmount.value) {
-      paymentType.value = "complete";
-      partialAmount.value = 0;
-      success("Cambiado a Pago Completo automáticamente");
-      return;
-    }
-  } else if (paymentType.value === "credit") {
-    // Para crédito total, el pago inicial es 0 y es válido
-    return;
-  }
-
-  // Validar contra saldo disponible en la cuenta (solo si se desembolsa dinero ahora)
-  if (paymentType.value !== "credit" && currentPaid > activeBalance.value) {
-    validationError.value = `Saldo insuficiente en ${methodLabels[selectedMethod.value]} (Disponible: S/ ${activeBalance.value.toFixed(2)})`;
-  }
+  validationError.value = resolution.error || "";
 });
 
 // Guardar información en stores correspondientes

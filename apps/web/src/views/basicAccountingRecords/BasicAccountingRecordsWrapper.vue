@@ -17,6 +17,14 @@ const flow = useTransactionFlowStore();
 const transactionStore = useTransactionStore();
 
 onMounted(() => {
+  if (route.query.fromVoice === "1") {
+    const maxStep = Math.max(0, (flow.steps?.length || 1) - 1);
+    if (flow.currentStep < 0 || flow.currentStep > maxStep) {
+      flow.currentStep = Math.min(Math.max(flow.currentStep, 0), maxStep);
+    }
+    return;
+  }
+
   const qType = route.query.type;
   const qCategory = route.query.category;
   const qPreset = route.query.preset;

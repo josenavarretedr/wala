@@ -57,7 +57,7 @@
             {{
               getPaymentStatus() === 'completed'
                 ? 'Pagado'
-                : getPaymentStatus() === 'credit'
+                : getPaymentStatus() === 'pending'
                 ? 'Crédito Total'
                 : 'Pago Parcial'
             }}
@@ -418,13 +418,16 @@ import {
   WarningCircle,
 } from "@iconoir/vue";
 import { useTransactionStore } from "@/stores/transaction/transactionStore";
+import { round2, addMoney, multiplyMoney } from "@/utils/mathUtils";
 
 const transactionStore = useTransactionStore();
 
 const getItemsSubtotal = () => {
-  return (transactionStore.transactionToAdd.value.items || []).reduce((sum, item) => {
-    return sum + (item.price || 0) * (item.quantity || 0);
-  }, 0);
+  return round2(
+    (transactionStore.transactionToAdd.value.items || []).reduce((sum, item) => {
+      return addMoney(sum, multiplyMoney(item.price || 0, item.quantity || 0));
+    }, 0)
+  );
 };
 
 const hasFinancialExtras = computed(() => {
@@ -442,7 +445,7 @@ const getTotal = () => {
   const packagingCost = transactionStore.transactionToAdd.value.packagingCost || 0;
   const isFree = transactionStore.transactionToAdd.value.isDeliveryFree === true;
   const deliveryCost = (transactionStore.transactionToAdd.value.salesChannel === 'DELIVERY' && transactionStore.transactionToAdd.value.deliveryPlatform === 'whatsapp' && !isFree) ? (transactionStore.transactionToAdd.value.deliveryCost || 0) : 0;
-  return itemsTotal + packagingCost + deliveryCost;
+  return round2(addMoney(addMoney(itemsTotal, packagingCost), deliveryCost));
 };
 
 const getTypeLabel = computed(() => {

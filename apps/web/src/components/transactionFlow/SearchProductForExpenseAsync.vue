@@ -17,6 +17,10 @@ import { useInventoryStore } from "@/stores/inventoryStore";
 import { useTransactionStore } from "@/stores/transaction/transactionStore";
 import { useBusinessStore } from "@/stores/businessStore";
 import { getBusinessCapabilities } from "@/utils/businessCapabilities";
+import {
+  buildProductSearchIndex,
+  searchProductsByTokens,
+} from "@/domain/transactions/transferAndEntityDomain";
 const inventoryStore = useInventoryStore();
 const transactionStore = useTransactionStore();
 const businessStore = useBusinessStore();
@@ -24,73 +28,8 @@ const businessStore = useBusinessStore();
 // ===== PREINDEXAR INVENTARIO =====
 const index = ref([]);
 
-function normalize(s = "") {
-  return s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function buildSearchTokens(query = "") {
-  return normalize(query)
-    .split(" ")
-    .map((token) => token.trim())
-    .filter(Boolean);
-}
-
 function buildIndex(items) {
-  const filteredItems = items.filter((p) => p.trackStock === true);
-  const flatIndex = [];
-
-  filteredItems.forEach((p) => {
-    const productDescription_lc = normalize(p.description || "");
-    const baseItem = {
-      productId: p.uuid,
-      productDescription: p.description,
-      productDescription_lc,
-      productPrice: p.price,
-      productCost: p.cost,
-      productUnit: p.unit || "uni",
-      productStock: p.stock ?? 0,
-      productTrackStock: p.trackStock ?? false,
-      hasVariants: Boolean(p.hasVariants),
-    };
-
-    const variants = Array.isArray(p.variantCombos)
-      ? p.variantCombos.filter((variant) => variant?.isActive !== false)
-      : [];
-
-    if (baseItem.hasVariants && variants.length) {
-      variants.forEach((variant) => {
-        const variantLabel = String(variant?.label || "").trim();
-
-        flatIndex.push({
-          ...baseItem,
-          searchText_lc: normalize(
-            `${baseItem.productDescription} ${variantLabel}`,
-          ),
-          variantId: variant?.id || null,
-          variantLabel,
-          variantSku: variant?.sku || null,
-          variantStock: Number(variant?.stock || 0),
-        });
-      });
-      return;
-    }
-
-    flatIndex.push({
-      ...baseItem,
-      searchText_lc: productDescription_lc,
-      variantId: null,
-      variantLabel: null,
-      variantSku: null,
-      variantStock: null,
-    });
-  });
-
-  index.value = flatIndex;
+  index.value = buildProductSearchIndex(items, { mode: "expense_materials" });
 }
 
 // Cargar inventario y construir índice inicial
@@ -107,30 +46,17 @@ watch(
 // ===== DEBOUNCE DEL FILTRADO =====
 let _debounceTimer;
 function getItemsDebounced(query) {
-  const q = normalize(query || "");
-  const tokens = buildSearchTokens(query || "");
-
   return new Promise((resolve) => {
     clearTimeout(_debounceTimer);
     _debounceTimer = setTimeout(() => {
-      const dataFiltered = q
-        ? index.value.filter((entry) => {
-            if (!tokens.length) return true;
-            return tokens.every((token) =>
-              (entry.searchText_lc || "").includes(token),
-            );
-          })
-        : index.value;
-
       resolve(
-        dataFiltered.length
-          ? dataFiltered.slice(0, 5)
-          : [
-              {
-                productDescription: `Registrar nuevo material/insumo: ${query}`,
-                isNewProduct: true,
-              },
-            ],
+        searchProductsByTokens(index.value, query || "", {
+          mode: "expense_materials",
+          limit: 5,
+          includeNewFallback: true,
+          newItemPrefix: "Registrar nuevo material/insumo: ",
+          sortResults: false,
+        })
       );
     }, 120);
   });

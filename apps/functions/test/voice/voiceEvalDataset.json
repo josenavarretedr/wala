@@ -1,0 +1,1086 @@
+{
+  "datasetVersion": "1.0",
+  "description": "Dataset dorado de evaluación v1 (30 casos en español peruano) para el extractor de transacciones por voz de WALA.",
+  "fixture": {
+    "business": {
+      "name": "Panadería y Bodega Sol",
+      "businessType": "PRODUCTION",
+      "industry": "panaderia",
+      "settings": {
+        "timezone": "America/Lima"
+      }
+    },
+    "config": {
+      "deliveryPlatforms": [
+        {
+          "id": "rappi",
+          "name": "Rappi",
+          "defaultCommission": 30,
+          "enabled": true
+        },
+        {
+          "id": "pedidosya",
+          "name": "PedidosYa",
+          "defaultCommission": 25,
+          "enabled": true
+        },
+        {
+          "id": "whatsapp",
+          "name": "WhatsApp Directo",
+          "defaultCommission": 0,
+          "enabled": true
+        }
+      ]
+    },
+    "businessProfile": {
+      "businessName": "Panadería y Bodega Sol",
+      "ownerSalaryAmount": 2500
+    },
+    "products": [
+      {
+        "id": "p_pan_frances",
+        "description": "Pan francés",
+        "price": 0.5,
+        "unit": "uni",
+        "type": "PRODUCT",
+        "isActive": true,
+        "updatedAt": "2026-11-20T12:00:00.000Z",
+        "metadata": {
+          "lastSaleAt": "2026-11-20T11:55:00.000Z"
+        },
+        "presentations": [
+          {
+            "id": "pres_pan_uni",
+            "name": "Unidad",
+            "factor": 1,
+            "price": 0.5,
+            "isBase": true,
+            "isActive": true,
+            "usage": [
+              "sell"
+            ]
+          },
+          {
+            "id": "pres_pan_docena",
+            "name": "Docena",
+            "factor": 12,
+            "price": 5.5,
+            "isBase": false,
+            "isActive": true,
+            "usage": [
+              "sell"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "p_cafe_pasado",
+        "description": "Café pasado",
+        "price": 5,
+        "unit": "uni",
+        "type": "PRODUCT",
+        "isActive": true,
+        "updatedAt": "2026-11-20T11:40:00.000Z",
+        "metadata": {
+          "lastSaleAt": "2026-11-20T11:35:00.000Z"
+        },
+        "variantCombos": [
+          {
+            "id": "var_cafe_chico",
+            "label": "Chico",
+            "isActive": true
+          },
+          {
+            "id": "var_cafe_grande",
+            "label": "Grande",
+            "isActive": true
+          }
+        ]
+      },
+      {
+        "id": "p_queso_fresco",
+        "description": "Queso fresco",
+        "price": 28,
+        "unit": "kg",
+        "type": "MERCH",
+        "isActive": true,
+        "updatedAt": "2026-11-20T10:30:00.000Z",
+        "metadata": {
+          "lastSaleAt": "2026-11-20T10:20:00.000Z"
+        },
+        "presentations": [
+          {
+            "id": "pres_queso_kg",
+            "name": "Kilo",
+            "factor": 1,
+            "price": 28,
+            "isBase": true,
+            "isActive": true,
+            "allowSellByAmount": true,
+            "usage": [
+              "sell"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "p_empanada_carne",
+        "description": "Empanada de carne",
+        "price": 6,
+        "unit": "uni",
+        "type": "PRODUCT",
+        "isActive": true,
+        "updatedAt": "2026-11-20T11:15:00.000Z",
+        "metadata": {
+          "lastSaleAt": "2026-11-20T11:10:00.000Z"
+        }
+      },
+      {
+        "id": "p_empanada_pollo",
+        "description": "Empanada de pollo",
+        "price": 5.5,
+        "unit": "uni",
+        "type": "PRODUCT",
+        "isActive": true,
+        "updatedAt": "2026-11-20T11:05:00.000Z",
+        "metadata": {
+          "lastSaleAt": "2026-11-20T11:00:00.000Z"
+        }
+      },
+      {
+        "id": "p_inca_kola_500",
+        "description": "Inca Kola 500ml",
+        "price": 4,
+        "unit": "botella",
+        "type": "MERCH",
+        "isActive": true,
+        "updatedAt": "2026-11-20T10:50:00.000Z",
+        "metadata": {
+          "lastSaleAt": "2026-11-20T10:45:00.000Z"
+        }
+      },
+      {
+        "id": "p_torta_choco",
+        "description": "Torta de chocolate",
+        "price": 45,
+        "unit": "uni",
+        "type": "PRODUCT",
+        "isActive": true,
+        "updatedAt": "2026-11-19T18:00:00.000Z",
+        "metadata": {
+          "lastSaleAt": "2026-11-19T17:45:00.000Z"
+        }
+      },
+      {
+        "id": "p_tamal_pollo",
+        "description": "Tamal de pollo",
+        "price": 7,
+        "unit": "uni",
+        "type": "PRODUCT",
+        "isActive": true,
+        "updatedAt": "2026-11-20T09:30:00.000Z",
+        "metadata": {
+          "lastSaleAt": "2026-11-20T09:20:00.000Z"
+        }
+      },
+      {
+        "id": "p_jugo_naranja",
+        "description": "Jugo de naranja",
+        "price": 6.5,
+        "unit": "vaso",
+        "type": "PRODUCT",
+        "isActive": true,
+        "updatedAt": "2026-11-20T09:10:00.000Z",
+        "metadata": {
+          "lastSaleAt": "2026-11-20T09:05:00.000Z"
+        }
+      },
+      {
+        "id": "p_huevo_pardos",
+        "description": "Huevos pardos",
+        "price": 10,
+        "unit": "kg",
+        "type": "MERCH",
+        "isActive": true,
+        "updatedAt": "2026-11-19T16:00:00.000Z",
+        "metadata": {
+          "lastSaleAt": "2026-11-19T15:30:00.000Z"
+        }
+      },
+      {
+        "id": "p_catering_desayuno",
+        "description": "Catering de desayuno",
+        "price": 180,
+        "unit": "serv",
+        "type": "SERVICE",
+        "isActive": true,
+        "updatedAt": "2026-11-18T14:00:00.000Z",
+        "metadata": {
+          "lastSaleAt": "2026-11-18T13:30:00.000Z"
+        }
+      },
+      {
+        "id": "p_raw_harina",
+        "description": "Harina de trigo",
+        "price": 4.2,
+        "unit": "kg",
+        "type": "RAW_MATERIAL",
+        "isActive": true,
+        "updatedAt": "2026-11-15T10:00:00.000Z",
+        "metadata": {
+          "lastSaleAt": null
+        }
+      }
+    ],
+    "clients": [
+      {
+        "id": "c_maria",
+        "name": "María Pérez",
+        "address": "Av. Larco 450, Miraflores",
+        "lastPurchase": "2026-11-20T10:15:00.000Z",
+        "transactionCount": 14
+      },
+      {
+        "id": "c_carlos_r",
+        "name": "Carlos Ramírez",
+        "address": "Jr. Unión 210, Pueblo Libre",
+        "lastPurchase": "2026-11-19T19:20:00.000Z",
+        "transactionCount": 9
+      },
+      {
+        "id": "c_carlos_m",
+        "name": "Carlos Mendoza",
+        "address": "Calle Los Pinos 88, Surco",
+        "lastPurchase": "2026-11-18T16:40:00.000Z",
+        "transactionCount": 6
+      },
+      {
+        "id": "c_lucia",
+        "name": "Lucía Torres",
+        "address": "",
+        "lastPurchase": "2026-11-17T08:50:00.000Z",
+        "transactionCount": 11
+      },
+      {
+        "id": "c_bodega_don_pepe",
+        "name": "Bodega Don Pepe",
+        "address": "Av. Brasil 1200, Jesús María",
+        "lastPurchase": "2026-11-20T07:30:00.000Z",
+        "transactionCount": 22
+      }
+    ],
+    "suppliers": [
+      {
+        "id": "s_luz_del_sur",
+        "name": "Luz del Sur",
+        "lastExpense": "2026-11-05T15:00:00.000Z",
+        "transactionCount": 12
+      },
+      {
+        "id": "s_sedapal",
+        "name": "Sedapal",
+        "lastExpense": "2026-11-04T12:00:00.000Z",
+        "transactionCount": 12
+      },
+      {
+        "id": "s_claro",
+        "name": "Claro",
+        "lastExpense": "2026-11-08T10:30:00.000Z",
+        "transactionCount": 10
+      },
+      {
+        "id": "s_molinos_peru",
+        "name": "Molinos Perú",
+        "lastExpense": "2026-11-18T09:00:00.000Z",
+        "transactionCount": 18
+      },
+      {
+        "id": "s_distribuidora_sur",
+        "name": "Distribuidora Sur",
+        "lastExpense": "2026-11-16T14:20:00.000Z",
+        "transactionCount": 8
+      }
+    ],
+    "expenses": [
+      {
+        "id": "e_luz",
+        "description": "Recibo de luz",
+        "category": "overhead",
+        "subcategory": "Servicios",
+        "overheadUsage": "MIXED",
+        "metadata": {
+          "lastUsedAt": "2026-11-05T15:00:00.000Z",
+          "occurrences": 12
+        }
+      },
+      {
+        "id": "e_internet",
+        "description": "Internet del local",
+        "category": "overhead",
+        "subcategory": "Servicios",
+        "overheadUsage": "ADMIN",
+        "metadata": {
+          "lastUsedAt": "2026-11-08T10:30:00.000Z",
+          "occurrences": 10
+        }
+      },
+      {
+        "id": "e_sueldo_juan",
+        "description": "Sueldo de Juan",
+        "category": "labor",
+        "paylabor": "PRODUCTION_SUPPORT",
+        "metadata": {
+          "lastUsedAt": "2026-11-15T18:00:00.000Z",
+          "occurrences": 9
+        }
+      },
+      {
+        "id": "e_alquiler",
+        "description": "Alquiler del local",
+        "category": "overhead",
+        "subcategory": "Alquiler",
+        "overheadUsage": "MIXED",
+        "metadata": {
+          "lastUsedAt": "2026-11-01T11:00:00.000Z",
+          "occurrences": 12
+        }
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "local_cash_single_item",
+      "category": "income_local",
+      "description": "Venta local de un solo producto en efectivo",
+      "inputText": "Vendí 2 tamales de pollo en efectivo.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "LOCAL",
+            "paymentMethod": "cash",
+            "paymentType": "complete",
+            "matchedProductIds": [
+              "p_tamal_pollo"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "local_yape_multi_item",
+      "category": "income_local",
+      "description": "Venta local de varios productos pagada con Yape",
+      "inputText": "Me compraron 2 empanadas de carne y 1 Inca Kola 500ml, me pagaron con Yape.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "LOCAL",
+            "paymentMethod": "yape",
+            "paymentType": "complete",
+            "matchedProductIds": [
+              "p_empanada_carne",
+              "p_inca_kola_500"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "local_plin_with_variant",
+      "category": "income_local",
+      "description": "Venta local con variante especificada pagada con Plin",
+      "inputText": "Cobré un café pasado grande con Plin aquí en el local.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "LOCAL",
+            "paymentMethod": "plin",
+            "paymentType": "complete",
+            "matchedProductIds": [
+              "p_cafe_pasado"
+            ],
+            "matchedVariantIds": [
+              "var_cafe_grande"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "local_bank_new_product",
+      "category": "income_local",
+      "description": "Venta local de producto nuevo no catalogado pagada con tarjeta",
+      "inputText": "Vendí un keke de zanahoria a 25 soles, pagaron con tarjeta.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "LOCAL",
+            "paymentMethod": "bank",
+            "paymentType": "complete",
+            "hasNewProduct": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "special_percent_discount",
+      "category": "income_special",
+      "description": "Venta con descuento porcentual en efectivo",
+      "inputText": "Vendí una torta de chocolate con 10 por ciento de descuento en efectivo.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "LOCAL",
+            "paymentMethod": "cash",
+            "paymentType": "complete",
+            "matchedProductIds": [
+              "p_torta_choco"
+            ],
+            "discountType": "percent"
+          }
+        ]
+      }
+    },
+    {
+      "id": "special_granel_sold_by_amount",
+      "category": "income_special",
+      "description": "Venta a granel por monto en soles (queso fresco)",
+      "inputText": "Me compraron 10 soles de queso fresco, pagaron en efectivo.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "LOCAL",
+            "paymentMethod": "cash",
+            "paymentType": "complete",
+            "matchedProductIds": [
+              "p_queso_fresco"
+            ],
+            "matchedPresentationIds": [
+              "pres_queso_kg"
+            ],
+            "soldByAmount": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "special_docena_presentation",
+      "category": "income_special",
+      "description": "Venta por presentación docena de pan francés con Yape",
+      "inputText": "Vendí una docena de pan francés con Yape.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "LOCAL",
+            "paymentMethod": "yape",
+            "paymentType": "complete",
+            "matchedProductIds": [
+              "p_pan_frances"
+            ],
+            "matchedPresentationIds": [
+              "pres_pan_docena"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "takeaway_cash",
+      "category": "income_delivery_takeaway",
+      "description": "Venta para llevar pagada en efectivo",
+      "inputText": "Para llevar, 2 jugos de naranja y 1 tamal de pollo en efectivo.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "TAKEAWAY",
+            "paymentMethod": "cash",
+            "paymentType": "complete",
+            "matchedProductIds": [
+              "p_jugo_naranja",
+              "p_tamal_pollo"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "delivery_rappi",
+      "category": "income_delivery_takeaway",
+      "description": "Venta por Rappi con cliente y dirección conocidos",
+      "inputText": "Pedido por Rappi para María Pérez en Av. Larco 450, Miraflores: 2 empanadas de pollo y 1 Inca Kola 500ml, pagado con tarjeta.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "DELIVERY",
+            "deliveryPlatform": "rappi",
+            "paymentMethod": "bank",
+            "paymentType": "complete",
+            "matchedProductIds": [
+              "p_empanada_pollo",
+              "p_inca_kola_500"
+            ],
+            "matchedClientId": "c_maria"
+          }
+        ]
+      }
+    },
+    {
+      "id": "delivery_whatsapp_paid",
+      "category": "income_delivery_takeaway",
+      "description": "Delivery por WhatsApp Directo con costo de envío pagado",
+      "inputText": "Delivery por WhatsApp Directo para Carlos Ramírez en Jr. Unión 210, Pueblo Libre: 1 torta de chocolate con 8 soles de envío, me yapeó.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "DELIVERY",
+            "deliveryPlatform": "whatsapp",
+            "isDeliveryFree": false,
+            "deliveryCost": 8,
+            "paymentMethod": "yape",
+            "paymentType": "complete",
+            "matchedProductIds": [
+              "p_torta_choco"
+            ],
+            "matchedClientId": "c_carlos_r"
+          }
+        ]
+      }
+    },
+    {
+      "id": "delivery_whatsapp_free",
+      "category": "income_delivery_takeaway",
+      "description": "Delivery por WhatsApp Directo con envío gratis",
+      "inputText": "Venta por WhatsApp Directo con envío gratis para Bodega Don Pepe en Av. Brasil 1200, Jesús María: 1 catering de desayuno, pagaron con transferencia.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "DELIVERY",
+            "deliveryPlatform": "whatsapp",
+            "isDeliveryFree": true,
+            "deliveryCost": 0,
+            "paymentMethod": "bank",
+            "paymentType": "complete",
+            "matchedProductIds": [
+              "p_catering_desayuno"
+            ],
+            "matchedClientId": "c_bodega_don_pepe"
+          }
+        ]
+      }
+    },
+    {
+      "id": "partial_payment_known_client",
+      "category": "income_credit_partial",
+      "description": "Venta con pago parcial a cuenta de cliente conocido",
+      "inputText": "Le vendí a Bodega Don Pepe un catering de desayuno a 180 soles, me dio 50 soles a cuenta en efectivo y el resto lo paga el viernes.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "LOCAL",
+            "paymentMethod": "cash",
+            "paymentType": "partial",
+            "partialAmount": 50,
+            "matchedProductIds": [
+              "p_catering_desayuno"
+            ],
+            "matchedClientId": "c_bodega_don_pepe"
+          }
+        ]
+      }
+    },
+    {
+      "id": "credit_known_client",
+      "category": "income_credit_partial",
+      "description": "Venta fiada completa a cliente conocido",
+      "inputText": "Le fié 2 kilos de huevos pardos y 1 kilo de queso fresco a Lucía Torres, paga la próxima semana.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "LOCAL",
+            "paymentMethod": null,
+            "paymentType": "credit",
+            "matchedProductIds": [
+              "p_huevo_pardos",
+              "p_queso_fresco"
+            ],
+            "matchedClientId": "c_lucia"
+          }
+        ]
+      }
+    },
+    {
+      "id": "credit_missing_client",
+      "category": "income_credit_partial",
+      "description": "Venta fiada sin cliente identificado debe pedir aclaración",
+      "inputText": "Le fié 3 tamales de pollo a un señor que siempre pasa, dice que paga mañana.",
+      "expected": {
+        "status": [
+          "needs_clarification",
+          "ok"
+        ],
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "expectedAmbiguities": [
+          "MISSING_CLIENT_FOR_CREDIT"
+        ],
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "LOCAL",
+            "paymentType": "credit",
+            "matchedProductIds": [
+              "p_tamal_pollo"
+            ],
+            "matchedClientId": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "expense_existing_overhead_yape",
+      "category": "expense",
+      "description": "Gasto overhead existente pagado con Yape mapeado a banco con nota",
+      "inputText": "Yapeé 145 soles del recibo de luz a Luz del Sur.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "expense",
+            "category": "overhead",
+            "amount": 145,
+            "paymentMethod": "bank",
+            "paymentType": "complete",
+            "matchedExpenseId": "e_luz",
+            "matchedSupplierId": "s_luz_del_sur",
+            "notesContains": "yape"
+          }
+        ]
+      }
+    },
+    {
+      "id": "expense_new_overhead_cash",
+      "category": "expense",
+      "description": "Gasto overhead nuevo en efectivo (pasajes de movilidad)",
+      "inputText": "Pagué 35 soles de pasajes de movilidad en efectivo.",
+      "expected": {
+        "status": [
+          "ok",
+          "needs_clarification"
+        ],
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "expense",
+            "category": "overhead",
+            "amount": 35,
+            "paymentMethod": "cash",
+            "paymentType": "complete",
+            "matchedExpenseId": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "expense_owner_draw_cash",
+      "category": "expense",
+      "description": "Retiro personal del dueño en efectivo",
+      "inputText": "Saqué 50 soles en efectivo para gastos personales.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "expense",
+            "category": "owner_draw",
+            "amount": 50,
+            "paymentMethod": "cash",
+            "paymentType": "complete"
+          }
+        ]
+      }
+    },
+    {
+      "id": "expense_labor_family_salary",
+      "category": "expense",
+      "description": "Pago de mano de obra a familiar en efectivo",
+      "inputText": "Le pagué 300 soles en efectivo a mi hermana Ana por atender el mostrador.",
+      "expected": {
+        "status": [
+          "ok",
+          "needs_clarification"
+        ],
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "expense",
+            "category": "labor",
+            "amount": 300,
+            "paymentMethod": "cash",
+            "paymentType": "complete",
+            "laborRecipient": "family_salary",
+            "matchedExpenseId": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "transfer_cash_to_bank",
+      "category": "transfer",
+      "description": "Depósito de efectivo de caja hacia cuenta bancaria",
+      "inputText": "Deposité 500 soles de la caja a mi cuenta del banco.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "transfer",
+            "fromAccount": "cash",
+            "toAccount": "bank",
+            "amount": 500
+          }
+        ]
+      }
+    },
+    {
+      "id": "transfer_bank_to_cash",
+      "category": "transfer",
+      "description": "Retiro de cuenta bancaria hacia caja en efectivo",
+      "inputText": "Retiré 200 soles del banco en efectivo para tener sencillo en caja.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "transfer",
+            "fromAccount": "bank",
+            "toAccount": "cash",
+            "amount": 200
+          }
+        ]
+      }
+    },
+    {
+      "id": "multi_sale_and_overhead",
+      "category": "multisolicitud",
+      "description": "Multisolicitud: venta en efectivo y pago de servicio overhead",
+      "inputText": "Vendí 2 jugos de naranja en efectivo y pagué 120 soles del internet del local a Claro por transferencia.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 2,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "LOCAL",
+            "paymentMethod": "cash",
+            "paymentType": "complete",
+            "matchedProductIds": [
+              "p_jugo_naranja"
+            ]
+          },
+          {
+            "type": "expense",
+            "category": "overhead",
+            "amount": 120,
+            "paymentMethod": "bank",
+            "paymentType": "complete",
+            "matchedExpenseId": "e_internet",
+            "matchedSupplierId": "s_claro"
+          }
+        ]
+      }
+    },
+    {
+      "id": "multi_sale_and_transfer",
+      "category": "multisolicitud",
+      "description": "Multisolicitud: venta con Yape y depósito de caja a banco",
+      "inputText": "Cobré 1 torta de chocolate con Yape y además deposité 300 soles de caja al banco.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 2,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "LOCAL",
+            "paymentMethod": "yape",
+            "paymentType": "complete",
+            "matchedProductIds": [
+              "p_torta_choco"
+            ]
+          },
+          {
+            "type": "transfer",
+            "fromAccount": "cash",
+            "toAccount": "bank",
+            "amount": 300
+          }
+        ]
+      }
+    },
+    {
+      "id": "multi_sale_labor_transfer",
+      "category": "multisolicitud",
+      "description": "Multisolicitud de 3 operaciones: venta, sueldo de empleado y retiro bancario",
+      "inputText": "Vendí una docena de pan francés en efectivo, le pagué 800 soles del sueldo de Juan por transferencia y retiré 150 soles del banco para caja.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 3,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "LOCAL",
+            "paymentMethod": "cash",
+            "paymentType": "complete",
+            "matchedProductIds": [
+              "p_pan_frances"
+            ],
+            "matchedPresentationIds": [
+              "pres_pan_docena"
+            ]
+          },
+          {
+            "type": "expense",
+            "category": "labor",
+            "amount": 800,
+            "paymentMethod": "bank",
+            "paymentType": "complete",
+            "matchedExpenseId": "e_sueldo_juan",
+            "laborRecipient": "other"
+          },
+          {
+            "type": "transfer",
+            "fromAccount": "bank",
+            "toAccount": "cash",
+            "amount": 150
+          }
+        ]
+      }
+    },
+    {
+      "id": "multi_sale_and_materials_purchase",
+      "category": "multisolicitud",
+      "description": "Multisolicitud mixta: venta soportada más compra de insumos fuera de v1",
+      "inputText": "Vendí 2 empanadas de carne con Plin y también compré 25 kilos de harina y bolsas descartables por 180 soles a Molinos Perú en efectivo.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 1,
+        "unsupportedCount": 1,
+        "unsupportedReasons": [
+          "materials_purchase_manual_only"
+        ],
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "LOCAL",
+            "paymentMethod": "plin",
+            "paymentType": "complete",
+            "matchedProductIds": [
+              "p_empanada_carne"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "multi_owner_salary_and_owner_draw",
+      "category": "multisolicitud",
+      "description": "Multisolicitud: sueldo del dueño y retiro personal separados",
+      "inputText": "Me pagué 1200 soles de mi sueldo del mes por transferencia y aparte saqué 100 soles en efectivo para mi almuerzo personal.",
+      "expected": {
+        "status": [
+          "ok",
+          "needs_clarification"
+        ],
+        "operationsCount": 2,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "expense",
+            "category": "labor",
+            "amount": 1200,
+            "paymentMethod": "bank",
+            "paymentType": "complete",
+            "laborRecipient": "owner_salary"
+          },
+          {
+            "type": "expense",
+            "category": "owner_draw",
+            "amount": 100,
+            "paymentMethod": "cash",
+            "paymentType": "complete"
+          }
+        ]
+      }
+    },
+    {
+      "id": "multi_two_distinct_sales",
+      "category": "multisolicitud",
+      "description": "Multisolicitud: dos ventas distintas con métodos de pago diferentes",
+      "inputText": "Primero vendí 3 tamales de pollo en efectivo y después vendí 1 café pasado chico y 1 Inca Kola 500ml con Yape.",
+      "expected": {
+        "status": "ok",
+        "operationsCount": 2,
+        "unsupportedCount": 0,
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "LOCAL",
+            "paymentMethod": "cash",
+            "paymentType": "complete",
+            "matchedProductIds": [
+              "p_tamal_pollo"
+            ]
+          },
+          {
+            "type": "income",
+            "salesChannel": "LOCAL",
+            "paymentMethod": "yape",
+            "paymentType": "complete",
+            "matchedProductIds": [
+              "p_cafe_pasado",
+              "p_inca_kola_500"
+            ],
+            "matchedVariantIds": [
+              "var_cafe_chico"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "edge_materials_purchase_only",
+      "category": "edge_negative",
+      "description": "Compra pura de insumos y empaques debe ir a unsupportedOperations",
+      "inputText": "Compré un saco de harina, levadura y 200 envases descartables a Distribuidora Sur por 240 soles en efectivo.",
+      "expected": {
+        "status": [
+          "ok",
+          "no_operations"
+        ],
+        "operationsCount": 0,
+        "unsupportedCount": 1,
+        "unsupportedReasons": [
+          "materials_purchase_manual_only"
+        ],
+        "operations": []
+      }
+    },
+    {
+      "id": "edge_unsupported_quote",
+      "category": "edge_negative",
+      "description": "Cotización fuera de v1 debe registrarse en unsupportedOperations",
+      "inputText": "Carlos Mendoza me pidió una cotización de un catering de desayuno para el próximo sábado.",
+      "expected": {
+        "status": [
+          "ok",
+          "no_operations"
+        ],
+        "operationsCount": 0,
+        "unsupportedCount": 1,
+        "unsupportedReasons": [
+          "unsupported_operation_type"
+        ],
+        "operations": []
+      }
+    },
+    {
+      "id": "edge_no_transaction_text",
+      "category": "edge_negative",
+      "description": "Texto cotidiano sin ninguna transacción",
+      "inputText": "Hoy amaneció nublado en Miraflores y abrimos un poco más temprano para ordenar el mostrador.",
+      "expected": {
+        "status": "no_operations",
+        "operationsCount": 0,
+        "unsupportedCount": 0,
+        "operations": []
+      }
+    },
+    {
+      "id": "edge_ambiguous_product_variant_payment",
+      "category": "edge_negative",
+      "description": "Venta ambigua sin variante de café, sin tipo de empanada y sin método de pago",
+      "inputText": "Vendí un café pasado y una empanada.",
+      "expected": {
+        "status": "needs_clarification",
+        "operationsCount": 1,
+        "unsupportedCount": 0,
+        "expectedAmbiguities": [
+          "AMBIGUOUS_VARIANT",
+          "AMBIGUOUS_PRODUCT_MATCH",
+          "MISSING_PAYMENT_METHOD"
+        ],
+        "operations": [
+          {
+            "type": "income",
+            "salesChannel": "LOCAL",
+            "paymentMethod": null,
+            "matchedProductIds": [
+              "p_cafe_pasado"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

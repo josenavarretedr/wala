@@ -3,12 +3,10 @@
 import { ref, computed } from 'vue';
 
 import { useTransaccion } from '@/composables/useTransaction';
-import { useInventory } from '@/composables/useInventory';
 import { useTraceability } from '@/composables/useTraceability';
-import { useExpenses } from '@/composables/useExpenses';
-import { round2, multiplyMoney, addMoney, parseMoneyFloat, roundStock } from '@/utils/mathUtils';
-import { normalizePresentationFactor } from '@/utils/presentationMath';
-import { serverTimestamp, Timestamp, getFirestore, doc, writeBatch, collection, query, where, getDocs } from 'firebase/firestore';
+import { round2, multiplyMoney, addMoney, parseMoneyFloat } from '@/utils/mathUtils';
+import { normalizePresentationFactor, toBaseQuantity } from '@/utils/presentationMath';
+import { serverTimestamp, Timestamp, getFirestore, doc, writeBatch } from 'firebase/firestore';
 import { calculatePaymentStatus, validateNewPayment } from '@/utils/paymentCalculator';
 import { ANONYMOUS_CLIENT_ID } from '@/types/client';
 import { trackTransactionCreated, isValidTransactionForStreak } from '@/analytics';
@@ -22,9 +20,30 @@ import { v4 as uuidv4 } from "uuid";
 
 import { useExpensesStore } from "@/stores/expensesStore"; // Importa el store de expenses
 import { useInventoryStore } from "@/stores/inventoryStore"; // Importa el store de inventario
-import { classifyStatementLine } from '@/utils/statementLineClassifier';
-import { fromJSON } from 'postcss';
+import { createTransactionExecutionState } from '@/domain/transactions/transactionIdempotency';
+import { executeTransactionPayload } from '@/services/transactions/transactionRunner';
+import { createFirestoreTransactionAdapters } from '@/services/transactions/firestoreTransactionAdapters';
 const expensesStore = useExpensesStore(); // Usa el store
+
+const cloneSnapshotValue = (value) => {
+  if (value === null || value === undefined || typeof value !== 'object') {
+    return value;
+  }
+  if (value instanceof Timestamp) {
+    return new Timestamp(value.seconds, value.nanoseconds);
+  }
+  if (value instanceof Date) {
+    return new Date(value.getTime());
+  }
+  if (Array.isArray(value)) {
+    return value.map(cloneSnapshotValue);
+  }
+  const cloned = {};
+  for (const [key, entry] of Object.entries(value)) {
+    cloned[key] = cloneSnapshotValue(entry);
+  }
+  return cloned;
+};
 
 
 
@@ -67,10 +86,15 @@ const transactionToAdd = ref({
   clientName: 'Cliente Anónimo', // Nombre denormalizado
   clientRucOrDni: null,   // DNI o RUC del cliente denormalizado
   supplierRucOrDni: null, // DNI o RUC del proveedor denormalizado
+  supplierId: null,       // UUID del proveedor o socio
+  supplierName: null,     // Nombre denormalizado del proveedor o socio
+  supplierPhone: null,    // Teléfono del proveedor o socio
+  acopioId: null,         // UUID de acopio asociado (si aplica)
   // Campos para transacciones de egreso:
   description: null,
   category: null,
   subcategory: null,
+  subsubcategory: null,
   expensePreset: null,
   statementLine: null,
   amount: 0,
@@ -85,6 +109,9 @@ const transactionToAdd = ref({
   overheadUsage: null,   // 'PRODUCE' | 'ADMIN' | 'MIXED'
   bucket: null,          // 'DIRECT_MATERIAL' | 'COGS_RESALE' | 'DIRECT_LABOR' | 'MANUFACTURING_OH' | 'OVERHEAD'
   splits: null,          // Array de { bucket, amount, percentage } para overhead MIXED
+  paymentDecision: null, // Decisión de pago en flujo de egreso
+  expirationDays: null,  // Días de validez para cotizaciones
+  orderId: null,         // UUID de orden vinculada (si aplica)
   // Campos para transfers:
   fromAccount: null,
   toAccount: null,
@@ -164,161 +191,12 @@ const itemToAddInExpenseMaterial = ref({
 const currentStepOfAddTransaction = ref(0);
 
 export function useTransactionStore() {
-  const { createTransaction, updateTransaction, getAllTransactions, deleteTransactionByID, getTransactionsTodayCmps, getTransactionsByDay, getLastClosureTransactions } = useTransaccion();
-  const { createStockLog, deleteStockLog, getProductById } = useInventory();
+  const { createTransaction, updateTransaction, getAllTransactions, deleteTransactionByID, getTransactionsTodayCmps, getTransactionsByDay, getLastClosureTransactions, getTransactionByID } = useTransaccion();
   const { logTransactionOperation, logInventoryOperation, startOperationChain } = useTraceability();
 
   // ⚡ FASE 3: Optimistic UI
   const { executeOptimistically } = useOptimisticSync();
   const { getProductCached, preloadProducts } = useProductCache();
-
-  /**
-   * Procesa los stockLogs de materiales en la composición de un producto
-   * @param {string} productId - UUID del producto que contiene la composición
-   * @param {number} quantitySold - Cantidad vendida del producto final
-   * @param {string} transactionId - UUID de la transacción
-   * @returns {Promise<Array>} Array de materialStockLogs creados
-   */
-  const processCompositionStockLogs = async (productId, quantitySold, transactionId, variantId = null) => {
-    try {
-      // Obtener el producto completo
-      const product = await getProductById(productId);
-
-      if (!product) {
-        console.warn('⚠️ [COMPOSITION] Producto no encontrado:', productId);
-        return [];
-      }
-
-      // Verificar si tiene composición
-      if (!product.composition || !Array.isArray(product.composition) || product.composition.length === 0) {
-        return [];
-      }
-
-      // Calcular la cantidad real a producir
-      let quantityToProduce = quantitySold;
-      if (product.trackStock) {
-        let productStock = product.stock ?? 0;
-        if (variantId && Array.isArray(product.variantCombos)) {
-          const variant = product.variantCombos.find(v => v.id === variantId);
-          if (variant) {
-            productStock = Number(variant.stock || 0);
-          }
-        }
-        
-        if (quantitySold > productStock) {
-          quantityToProduce = quantitySold - productStock;
-        } else {
-          quantityToProduce = 0;
-        }
-      }
-
-      // Si no es necesario producir nada (el stock cubre la venta), no se descuentan insumos
-      if (quantityToProduce <= 0) {
-        console.log('🧩 [COMPOSITION] No es necesario producir. Stock del producto terminado es suficiente:', {
-          productId,
-          productName: product.description,
-          quantitySold,
-          variantId
-        });
-        return [];
-      }
-
-      console.log('🧩 [COMPOSITION] Procesando stock de composición:', {
-        productId,
-        productName: product.description,
-        quantitySold,
-        quantityToProduce,
-        variantId,
-        materialsCount: product.composition.length
-      });
-
-      // ⚡ OPTIMIZACIÓN: Procesar materiales en paralelo
-      const materialPromises = product.composition.map(async (material) => {
-        try {
-          const materialProductId = material.productId;
-          const quantityPerUnit = parseFloat(material.quantity) || 0;
-          const yieldRatio = material.yieldFactor ? material.yieldFactor / 100 : 1;
-          const grossQuantityPerUnit = quantityPerUnit / yieldRatio;
-          // ✅ Aplicar redondeo para evitar decimales excesivos
-          const totalQuantityNeeded = roundStock(grossQuantityPerUnit * quantityToProduce);
-
-          // Validar que el material existe
-          const materialProduct = await getProductById(materialProductId);
-
-          if (!materialProduct) {
-            console.warn('⚠️ [COMPOSITION] Material no encontrado, saltando:', {
-              materialId: materialProductId,
-              description: material.description
-            });
-            return null; // Retornar null para filtrar después
-          }
-
-          // Solo procesar si el material tiene trackStock activado
-          if (!materialProduct.trackStock) {
-            console.log('ℹ️ [COMPOSITION] Material sin trackStock, saltando:', {
-              materialId: materialProductId,
-              description: materialProduct.description
-            });
-            return null; // Retornar null para filtrar después
-          }
-
-          // Crear el item para createStockLog
-          const materialItem = {
-            uuid: materialProductId,
-            quantity: roundStock(totalQuantityNeeded), // ✅ Redondeo con mathUtils
-            transactionId: transactionId,
-            oldOrNewProduct: 'old', // Los materiales siempre deben existir
-            description: materialProduct.description,
-            unit: materialProduct.unit || 'uni',
-            trackStock: true,
-            cost: materialProduct.cost,
-            price: materialProduct.price,
-            relatedProductId: productId, // Vincular con el producto padre
-            relatedTransactionType: 'income_composition' // Tipo especial para materiales de composición
-          };
-
-          console.log('  📦 Descontando material:', {
-            material: materialProduct.description,
-            quantityPerUnit,
-            quantityToProduce,
-            totalQuantity: materialItem.quantity,
-            currentStock: materialProduct.stock
-          });
-
-          // Crear stockLog para el material como production_out
-          const stockLogUuid = await createStockLog(materialItem, 'production_out');
-
-          console.log('  ✅ StockLog creado para material:', stockLogUuid);
-
-          // Retornar objeto con información del material procesado
-          return {
-            materialId: materialProductId,
-            stockLogUuid: stockLogUuid,
-            quantityUsed: materialItem.quantity,
-            description: materialProduct.description
-          };
-
-        } catch (materialError) {
-          console.error('❌ [COMPOSITION] Error procesando material:', {
-            materialId: material.productId,
-            error: materialError.message
-          });
-          return null; // Continuar con otros materiales
-        }
-      });
-
-      // Ejecutar en paralelo y filtrar resultados nulos
-      const results = await Promise.all(materialPromises);
-      const materialStockLogs = results.filter(result => result !== null);
-
-      console.log(`✅ [COMPOSITION] Procesados ${materialStockLogs.length} materiales`);
-      return materialStockLogs;
-
-    } catch (error) {
-      console.error('❌ [COMPOSITION] Error procesando composición:', error);
-      return [];
-    }
-  };
 
   /**
    * Guarda directamente una transacción de sistema (opening, closure, adjustment)
@@ -349,7 +227,7 @@ export function useTransactionStore() {
       rol: userStore.currentRolNombre || 'Gerente'
     };
 
-    // ⚡ Pre-calcular monto y estado de pago ANTES de generar el snapshot optimista
+    // ⚡ Pre-calcular monto y estado de pago ANTES de capturar el snapshot inmutable
     if (transactionToAdd.value.type === 'income') {
       const itemsTotal = (transactionToAdd.value.items || []).reduce((sum, item) => {
         return addMoney(sum, multiplyMoney(item.price || 0, item.quantity || 0));
@@ -381,22 +259,53 @@ export function useTransactionStore() {
       transactionToAdd.value.paymentStatus = calculatedFields.paymentStatus;
       transactionToAdd.value.totalPaid = calculatedFields.totalPaid;
       transactionToAdd.value.balance = calculatedFields.balance;
-    } else if (transactionToAdd.value.type === 'expense' && transactionToAdd.value.category === 'materials') {
-      const materialTotal = (transactionToAdd.value.materialItems || []).reduce((sum, material) => {
-        const cost = parseFloat(material.cost) || 0;
-        const quantity = parseFloat(material.quantity) || 0;
-        return sum + cost * quantity;
-      }, 0);
-      transactionToAdd.value.amount = materialTotal;
+
+      if (!transactionToAdd.value.clientId) {
+        transactionToAdd.value.clientId = ANONYMOUS_CLIENT_ID;
+        transactionToAdd.value.clientName = 'Cliente Anónimo';
+      }
+    } else if (transactionToAdd.value.type === 'expense') {
+      if (transactionToAdd.value.category === 'materials') {
+        const materialTotal = (transactionToAdd.value.materialItems || []).reduce((sum, material) => {
+          const cost = parseFloat(material.cost) || 0;
+          const quantity = parseFloat(material.quantity) || 0;
+          return addMoney(sum, multiplyMoney(cost, quantity));
+        }, 0);
+        transactionToAdd.value.amount = round2(materialTotal);
+      } else {
+        transactionToAdd.value.amount = round2(transactionToAdd.value.amount || 0);
+      }
+
+      if (
+        (!transactionToAdd.value.payments || transactionToAdd.value.payments.length === 0) &&
+        !transactionToAdd.value.acopioId
+      ) {
+        transactionToAdd.value.payments = [{
+          uuid: crypto.randomUUID(),
+          amount: transactionToAdd.value.amount || 0,
+          isInitial: true,
+          date: Timestamp.now(),
+          account: transactionToAdd.value.account || 'cash',
+          notes: 'Pago completo al registrar',
+          registeredBy: transactionToAdd.value.userId || 'unknown'
+        }];
+      }
     }
 
-    // ⚡ FASE 3: OPTIMISTIC UI - Asignar UUID antes de optimistic update
+    // ⚡ FASE 3: OPTIMISTIC UI - Asignar UUID antes de capturar snapshot inmutable
     const transactionId = uuidv4();
     transactionToAdd.value.uuid = transactionId;
 
+    // 🔒 CRÍTICO: Capturar snapshot síncrono inmutable ANTES de encolar en executeOptimistically.
+    // A partir de este punto, remoteUpdate() y metadata no leen ni mutan transactionToAdd.value.
+    const initialSnapshot = cloneSnapshotValue(transactionToAdd.value);
+    const executionState = createTransactionExecutionState(initialSnapshot, {
+      idGenerator: uuidv4
+    });
+
     // Crear snapshot de la transacción para local update
     const optimisticTransaction = {
-      ...JSON.parse(JSON.stringify(transactionToAdd.value)),
+      ...cloneSnapshotValue(initialSnapshot),
       uuid: transactionId,
       createdAt: new Date(),
       isOptimistic: true, // ⚡ Flag para indicar que es optimista
@@ -409,829 +318,67 @@ export function useTransactionStore() {
       transactionsInStore.value.unshift(optimisticTransaction);
     };
 
-    // ⚡ FASE 3: Remote Update - Toda la lógica de Firestore
-    const remoteUpdate = async () => {
+    // ⚡ FASE 3: Remote Update - Delegado al motor headless inmutable e idempotente
+    const remoteUpdate = async (retryContext = {}) => {
       let traceId = null;
+      let runnerErrorLogged = false;
+      const checkpoint = retryContext?.checkpoint || executionState;
 
       try {
-        // 🔒 CRÍTICO: Crear copia inmutable de transactionToAdd para evitar que
-        // se pierdan datos si el componente resetea el store durante el procesamiento async
-        const transactionSnapshot = JSON.parse(JSON.stringify(transactionToAdd.value));
+        const businessId = ensureBusinessId();
+        const user = {
+          uid: initialSnapshot.userId,
+          displayName: initialSnapshot.registeredBy?.displayName || 'Desconocido',
+          rol: initialSnapshot.registeredBy?.rol || 'Gerente'
+        };
 
-        console.log('🔒 [SNAPSHOT] Creada copia inmutable de transactionToAdd:', {
-          type: transactionSnapshot.type,
-          itemsCount: transactionSnapshot.items?.length || 0,
-          materialItemsCount: transactionSnapshot.materialItems?.length || 0,
-          amount: transactionSnapshot.amount,
-          hasItems: !!transactionSnapshot.items && transactionSnapshot.items.length > 0,
-          hasMaterialItems:
-            !!transactionSnapshot.materialItems &&
-            transactionSnapshot.materialItems.length > 0
+        const adapters = createFirestoreTransactionAdapters({
+          businessId,
+          user,
+          hooks: {
+            processMaterialPurchases: (pending, txId) =>
+              useInventoryStore().addMaterialItemsToInventoryForPurchase(pending, txId),
+            startOperationChain,
+            logTransactionOperation: async (action, txId, data, meta) => {
+              if (action === 'error') {
+                runnerErrorLogged = true;
+              }
+              const id = await logTransactionOperation(action, txId, data, meta);
+              if (action === 'create' && id) {
+                traceId = id;
+              }
+              return id;
+            },
+            updateSupplierMetadata: async (supplierId) => {
+              const { useSupplierStore } = await import('@/stores/supplierStore');
+              await useSupplierStore().updateSupplierMetadata(supplierId);
+            },
+            trackTransactionCreated: (ev) => {
+              if (!isValidTransactionForStreak(ev?.transactionType)) return;
+              const today = new Date();
+              const fallbackDayId = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+              trackTransactionCreated({
+                ...ev,
+                businessId: ev.businessId || businessId,
+                dayId: ev.dayId || fallbackDayId
+              });
+            },
+            onExpenseStoreReset: () => expensesStore.resetExpenseToAdd()
+          }
         });
 
-        // === TRAZABILIDAD: Iniciar operación compleja ===
-        const operationChain = startOperationChain('add_transaction');
-
-        // Preparar datos para trazabilidad
-        const relatedEntities = [];
-
-        if (transactionSnapshot.type === 'income') {
-          // Procesar transacción de ingreso:
-          // 🔒 Calcular amount desde el snapshot
-          const itemsTotal = transactionSnapshot.items.reduce((sum, item) => {
-            return addMoney(sum, multiplyMoney(item.price, item.quantity));
-          }, 0);
-          const packagingTotal = transactionSnapshot.packagingCost || 0;
-          const isFree = transactionSnapshot.isDeliveryFree === true;
-          const deliveryTotal = (transactionSnapshot.salesChannel === 'DELIVERY' && transactionSnapshot.deliveryPlatform === 'whatsapp' && !isFree) ? (transactionSnapshot.deliveryCost || 0) : 0;
-          transactionSnapshot.amount = addMoney(addMoney(itemsTotal, packagingTotal), deliveryTotal);
-
-          // === TRAZABILIDAD: Log de items relacionados ===
-          for (const item of transactionSnapshot.items) {
-            relatedEntities.push({
-              type: 'inventory',
-              id: item.uuid || item.selectedProductUuid,
-              relationship: 'stock_affected',
-              impact: 'high'
-            });
-          }
-
-          // ⚡ OPTIMIZACIÓN: Procesar items en paralelo
-          console.log(`🚀 Procesando ${transactionSnapshot.items.length} items en paralelo...`);
-
-          const itemsPromises = transactionSnapshot.items.map(async (item) => {
-            // === TRAZABILIDAD: Log antes de crear stock log (fire-and-forget) ===
-            operationChain.addStep('update', 'inventory', item.uuid || item.selectedProductUuid, {
-              previousState: { stock: item.currentStock || 0 },
-              newState: { stock: (item.currentStock || 0) + item.quantity },
-              reason: 'stock_increase_from_income_transaction',
-              severity: 'high',
-              tags: ['stock_update', 'income_transaction']
-            }).catch(err => console.warn('⚠️ Traceability log failed:', err));
-
-            // Agregar transactionId al item para registrarlo en el stockLog
-            const factor = normalizePresentationFactor(item.conversionFactor || 1);
-            const isPres = factor !== 1;
-            const baseQty = Number(item.baseQuantity || (isPres ? item.quantity * factor : item.quantity));
-            const baseUnitCost = Number(item.baseUnitCost ?? (isPres ? item.cost / factor : item.cost) ?? 0);
-            const baseUnitPrice = (item.price || 0) / factor;
-            const resolvedType = item.type || 'MERCH';
-            const resolvedTrackStock =
-              resolvedType === 'SERVICE'
-                ? false
-                : resolvedType === 'MERCH'
-                  ? true
-                  : (item.trackStock !== undefined ? Boolean(item.trackStock) : false);
-
-            const itemWithTransaction = {
-              ...item,
-              transactionId: transactionId,
-              // En el stockLog, la cantidad siempre va en UNIDAD BASE
-              quantity: baseQty,
-              quantityForStock: item.quantityForStock !== undefined ? item.quantityForStock : baseQty,
-              cost: baseUnitCost,
-              price: baseUnitPrice,
-              presentationId: item.presentationId || null,
-              presentationName: item.presentationName || null,
-              conversionFactor: factor,
-              presentationQty: item.quantity,
-              oldOrNewProduct: item.oldOrNewProduct,
-              description: item.description,
-              unit: resolvedType === 'SERVICE' ? 'service' : item.unit,
-              trackStock: resolvedTrackStock,
-              productType: resolvedType
-            };
-
-            console.log('📦 Procesando item para stockLog:', {
-              uuid: itemWithTransaction.uuid,
-              description: itemWithTransaction.description,
-              oldOrNewProduct: itemWithTransaction.oldOrNewProduct,
-              quantity: itemWithTransaction.quantity,
-              price: itemWithTransaction.price,
-              trackStock: itemWithTransaction.trackStock
-            });
-
-            // Log de advertencia si se vendió con stock insuficiente
-            if (item.proceedAnyway && item.requestedQuantity > item.actualQuantity) {
-              console.warn('⚠️ Venta con stock insuficiente:', {
-                producto: item.description,
-                cantidadSolicitada: item.requestedQuantity,
-                cantidadRealDescontada: item.actualQuantity,
-                stockDisponible: item.stock,
-                mensaje: 'StockLog registrará la cantidad solicitada, pero el stock solo se reducirá según disponibilidad'
-              });
-            }
-
-            const itemUuid = item.uuid;
-
-            // ⚡ Ejecutar stockLog y composición EN PARALELO
-            console.log('🔍 Procesando stockLog y composición en paralelo para:', itemUuid);
-            const [stockLogUuid, materialStockLogs] = await Promise.all([
-              createStockLog(itemWithTransaction),
-              processCompositionStockLogs(itemUuid, baseQty, transactionId, item.variantId)
-            ]);
-
-            if (materialStockLogs.length > 0) {
-              console.log(`✅ Afectados ${materialStockLogs.length} materiales en composición`);
-            }
-
-            // Retornar el registro con stockLogs de producto y materiales
-            return {
-              itemUuid,
-              stockLogUuid,
-              materialStockLogs // Array de stockLogs de materiales (puede estar vacío)
-            };
-          });
-
-          // Ejecutar todos los items en paralelo
-          transactionSnapshot.itemsAndStockLogs = await Promise.all(itemsPromises);
-          console.log(`✅ ${transactionSnapshot.items.length} items procesados exitosamente`);
-
-          // === PROCESAMIENTO DE ENVASES PARA DELIVERY/TAKEAWAY ===
-          if (
-            (transactionSnapshot.salesChannel === 'DELIVERY' || transactionSnapshot.salesChannel === 'TAKEAWAY') &&
-            transactionSnapshot.packagingItems &&
-            transactionSnapshot.packagingItems.length > 0
-          ) {
-            console.log('📦 [PACKAGING] Procesando stock de envases...');
-
-            const packagingPromises = transactionSnapshot.packagingItems.map(async (pkg) => {
-              try {
-                const packagingProduct = await getProductById(pkg.productId);
-
-                if (!packagingProduct) {
-                  console.log(`ℹ️ [PACKAGING] Envase no encontrado en el inventario, saltando: ${pkg.description}`);
-                  return null;
-                }
-
-                console.log(`📦 [PACKAGING] Deduciendo stock para envase: ${pkg.description} (trackStock original: ${packagingProduct.trackStock})`);
-
-                const packagingItem = {
-                  uuid: pkg.productId,
-                  quantity: roundStock(pkg.quantity),
-                  transactionId: transactionId,
-                  oldOrNewProduct: 'old',
-                  description: pkg.description,
-                  unit: pkg.unit || 'uni',
-                  trackStock: true,
-                };
-
-                const stockLogUuid = await createStockLog(packagingItem, 'sell');
-
-                console.log(`  ✅ StockLog envase creado: ${pkg.description} x${pkg.quantity}`);
-
-                return {
-                  materialId: pkg.productId,
-                  stockLogUuid,
-                  quantityUsed: pkg.quantity,
-                  description: pkg.description
-                };
-              } catch (error) {
-                console.error(`❌ [PACKAGING] Error procesando envase ${pkg.description}:`, error);
-                return null;
-              }
-            });
-
-            const packagingResults = await Promise.all(packagingPromises);
-            transactionSnapshot.packagingStockLogs = packagingResults.filter(r => r !== null);
-
-            console.log(`✅ [PACKAGING] ${transactionSnapshot.packagingStockLogs.length} envases procesados`);
-          }
-
-          // === CALCULAR COMISIÓN DE PLATAFORMA (METADATA) ===
-          if (
-            transactionSnapshot.salesChannel === 'DELIVERY' &&
-            transactionSnapshot.platformCommissionPct > 0
-          ) {
-            // Calcular la comisión basada solo en la venta de productos (itemsTotal)
-            transactionSnapshot.platformCommissionAmount = round2(
-              itemsTotal * transactionSnapshot.platformCommissionPct / 100
-            );
-
-            console.log('💰 [COMMISSION] Comisión calculada:', {
-              platform: transactionSnapshot.deliveryPlatformName || transactionSnapshot.deliveryPlatform,
-              percentage: transactionSnapshot.platformCommissionPct,
-              amount: transactionSnapshot.platformCommissionAmount,
-              totalSale: transactionSnapshot.amount
-            });
-          }
-
-        } else if (transactionSnapshot.type === 'expense') {
-          // Importar funciones de useExpenses para gestionar expenses
-          const { createExpenseWithLog, addLogToExpense, updateExpenseMetadata, getExpenseById } = useExpenses();
-
-          // Instanciar inventoryStore para gestionar productos y stockLogs
-          const inventoryStore = useInventoryStore();
-
-          // Declarar expenseId al inicio para que esté disponible en todo el bloque
-          let expenseId = null;
-
-          // Para materials, calcular el total desde materialItems
-          if (transactionSnapshot.category === 'materials') {
-            // 🛒 GESTIÓN DE INVENTARIO: Procesar materials en la colección 'products'
-            console.log('🛒 Iniciando procesamiento de materials en inventario...');
-
-            // Llamar a inventoryStore para crear/actualizar productos y stockLogs
-            // Pasar el transactionId para vincular los stockLogs con la transacción
-            const materialStockLogMap = await inventoryStore.addMaterialItemsToInventoryForPurchase(
-              transactionSnapshot.materialItems,
-              transactionId // Pasar el UUID de la transacción
-            );
-
-            // Actualizar materialItems con los stockLogIds y productIds generados
-            if (materialStockLogMap && materialStockLogMap.length > 0) {
-              transactionSnapshot.materialItems = transactionSnapshot.materialItems.map(material => {
-                const mapping = materialStockLogMap.find(m => m.materialUuid === material.uuid);
-                if (mapping) {
-                  return {
-                    ...material,
-                    productId: mapping.productId, // ✅ Agregar productId
-                    stockLogId: mapping.stockLogId
-                  };
-                }
-                return material;
-              });
-
-              // ✅ GUARDAR materialItemsAndStockLogs para reversión futura
-              transactionSnapshot.materialItemsAndStockLogs = materialStockLogMap.map(m => ({
-                itemUuid: m.productId, // ID del producto en la colección products
-                stockLogUuid: m.stockLogId // ID del stockLog
-              }));
-
-              console.log('✅ Materials procesados en inventario con stockLogIds:', materialStockLogMap);
-              console.log('✅ materialItemsAndStockLogs guardado:', transactionSnapshot.materialItemsAndStockLogs);
-            }
-
-
-            const materialTotal = (transactionSnapshot.materialItems || []).reduce((sum, material) => {
-              const cost = parseFloat(material.cost) || 0;
-              const quantity = parseFloat(material.quantity) || 0;
-              return sum + cost * quantity;
-            }, 0);
-            transactionSnapshot.amount = materialTotal;
-
-            console.log('🛒 Expense de materials detectado:', {
-              totalMaterials: transactionSnapshot.materialItems?.length || 0,
-              amount: materialTotal
-            });
-
-            // ✅ NUEVA ESTRUCTURA: Crear expense separado por cada compra
-            const expenseData = {
-              uuid: uuidv4(), // UUID único para cada compra
-              description: transactionSnapshot.description || 'Compra de materiales',
-              category: 'materials',
-              bucket: transactionSnapshot.bucket || null, // DIRECT_MATERIAL o COGS_RESALE
-            };
-
-            // Preparar log data con materialItems incluidos
-            const logData = {
-              amount: transactionSnapshot.amount,
-              date: new Date(),
-              transactionRef: transactionId,
-              account: transactionSnapshot.account,
-              notes: transactionSnapshot.notes || null,
-              // Incluir materialItems con totalCost calculado
-              materialItems: transactionSnapshot.materialItems.map(item => ({
-                ...item,
-                totalCost: (item.cost || 0) * (item.quantity || 0)
-              }))
-            };
-
-            console.log('✨ Creando expense individual para compra de materials');
-
-            expenseId = await createExpenseWithLog(expenseData, logData);
-
-            // Actualizar el expenseId en la transacción
-            transactionSnapshot.expenseId = expenseId;
-            transactionSnapshot.oldOrNewExpense = 'new';
-
-            console.log('✅ Expense de materials creado con ID:', expenseId);
-          } else {
-            // Para otros tipos de gastos (labor, overhead)
-            transactionSnapshot.amount = transactionSnapshot.amount || 0;
-
-            // Preparar log data (usar new Date() en lugar de serverTimestamp para arrays)
-            const logData = {
-              amount: transactionSnapshot.amount,
-              date: new Date(),
-              transactionRef: transactionId,
-              account: transactionSnapshot.account,
-              notes: transactionSnapshot.notes || null
-            };
-
-            // Verificar si es expense nuevo o existente
-            if (transactionSnapshot.oldOrNewExpense === 'old' && transactionSnapshot.expenseId) {
-              // Expense existente: agregar log
-              expenseId = transactionSnapshot.expenseId;
-
-              console.log('📊 Agregando log a expense existente:', {
-                expenseId,
-                amount: logData.amount,
-                description: transactionSnapshot.description
-              });
-
-              await addLogToExpense(expenseId, logData);
-              await updateExpenseMetadata(expenseId);
-
-              // 🌟 TRAZABILIDAD: Obtener subcategoría y clasificación contable del expense existente
-              try {
-                const expenseDocData = await getExpenseById(expenseId);
-                if (expenseDocData) {
-                  transactionSnapshot.subcategory = expenseDocData.subcategory || null;
-                  transactionSnapshot.subsubcategory = expenseDocData.subsubcategory || null;
-                  if (!transactionSnapshot.paylabor && expenseDocData.paylabor) {
-                    transactionSnapshot.paylabor = expenseDocData.paylabor;
-                  }
-                  if (!transactionSnapshot.overheadUsage && expenseDocData.overheadUsage) {
-                    transactionSnapshot.overheadUsage = expenseDocData.overheadUsage;
-                  }
-                  if (!transactionSnapshot.statementLine && expenseDocData.statementLine) {
-                    transactionSnapshot.statementLine = expenseDocData.statementLine;
-                  }
-                  if (!transactionSnapshot.bucket && expenseDocData.bucket) {
-                    transactionSnapshot.bucket = expenseDocData.bucket;
-                  }
-                  if (!transactionSnapshot.splits && expenseDocData.splits) {
-                    transactionSnapshot.splits = expenseDocData.splits;
-                  }
-                }
-              } catch (e) {
-                console.warn('⚠️ Error al copiar clasificación contable del expense existente:', e);
-              }
-
-              console.log('✅ Log agregado y metadata actualizada para expense:', expenseId);
-            } else {
-              // Si es un nuevo expense de tipo overhead, pre-clasificar localmente
-              if (transactionSnapshot.category === 'overhead') {
-                try {
-                  const { classifyOverhead } = await import('@/utils/overheadClassifier');
-                  const classification = classifyOverhead(transactionSnapshot.description);
-                  if (classification) {
-                    transactionSnapshot.subcategory = classification.subcategory;
-                    transactionSnapshot.subsubcategory = classification.subsubcategory || null;
-                  }
-                } catch (e) {
-                  console.warn('⚠️ Error al pre-clasificar nuevo expense overhead:', e);
-                }
-              }
-
-              // Expense nuevo: crear con primer log
-              const expenseData = {
-                description: transactionSnapshot.description,
-                category: transactionSnapshot.category,
-                subcategory: transactionSnapshot.subcategory || null,
-                subsubcategory: transactionSnapshot.subsubcategory || null,
-                // Campos de clasificación contable
-                bucket: transactionSnapshot.bucket || null,
-                paylabor: transactionSnapshot.paylabor || null,
-                overheadUsage: transactionSnapshot.overheadUsage || null,
-                splits: transactionSnapshot.splits || null,
-              };
-
-              console.log('✨ Creando nuevo expense con primer log:', expenseData);
-
-              expenseId = await createExpenseWithLog(expenseData, logData);
-
-              // Actualizar el expenseId en la transacción
-              transactionSnapshot.expenseId = expenseId;
-
-              console.log('✅ Nuevo expense creado con ID:', expenseId);
-            }
-          }
-
-          // === TRAZABILIDAD: Log de gasto relacionado ===
-          relatedEntities.push({
-            type: 'expense',
-            id: expenseId,
-            relationship: 'generates_expense_log',
-            impact: 'medium',
-            metadata: {
-              isNew: transactionSnapshot.oldOrNewExpense === 'new',
-              category: transactionSnapshot.category,
-              amount: transactionSnapshot.amount,
-              isMaterialPurchase: transactionSnapshot.category === 'materials',
-              materialItemsCount: transactionSnapshot.materialItems?.length || 0
-            }
-          });
-
-          // Mantener compatibilidad con expensesStore (legacy)
-          expensesStore.resetExpenseToAdd();
-        }
-
-        // === PROCESAMIENTO DE PAGOS PARA INGRESOS ===
-        if (transactionSnapshot.type === 'income') {
-          // 🔒 Calcular el total desde el snapshot (no usar transactionToAdd.value)
-          // 🔒 Calcular el total incluyendo envases y delivery propio desde el snapshot
-          const itemsTotalForPayment = transactionSnapshot.items.reduce((sum, item) => {
-            return addMoney(sum, multiplyMoney(item.price, item.quantity));
-          }, 0);
-          const packagingTotalForPayment = transactionSnapshot.packagingCost || 0;
-          const isFreeForPayment = transactionSnapshot.isDeliveryFree === true;
-          const deliveryTotalForPayment = (transactionSnapshot.salesChannel === 'DELIVERY' && transactionSnapshot.deliveryPlatform === 'whatsapp' && !isFreeForPayment) ? (transactionSnapshot.deliveryCost || 0) : 0;
-          const totalAmount = addMoney(addMoney(itemsTotalForPayment, packagingTotalForPayment), deliveryTotalForPayment);
-
-          // Si payments está vacío, crear payment inicial con el monto total
-          if (!transactionSnapshot.payments || transactionSnapshot.payments.length === 0) {
-            // Pago completo: crear payment con el monto total
-            transactionSnapshot.payments = [{
-              uuid: crypto.randomUUID(),
-              amount: totalAmount,
-              isInitial: true,
-              date: Timestamp.now(),
-              account: transactionSnapshot.account || 'cash',
-              notes: 'Pago completo al registrar',
-              registeredBy: transactionSnapshot.userId || 'unknown'
-            }];
-          }
-
-          // Calcular y agregar campos calculados de pago
-          // Asegurarse de pasar total explícitamente
-          const calculatedFields = calculatePaymentStatus({
-            ...transactionSnapshot,
-            total: totalAmount,
-            amount: totalAmount
-          });
-
-          transactionSnapshot.paymentStatus = calculatedFields.paymentStatus;
-          transactionSnapshot.totalPaid = calculatedFields.totalPaid;
-          transactionSnapshot.balance = calculatedFields.balance;
-
-          // Asegurar que clientId tenga un valor
-          if (!transactionSnapshot.clientId) {
-            transactionSnapshot.clientId = ANONYMOUS_CLIENT_ID;
-            transactionSnapshot.clientName = 'Cliente Anónimo';
-          }
-
-          console.log('💰 Información de pago procesada:', {
-            totalAmount,
-            amount: transactionSnapshot.amount,
-            payments: transactionSnapshot.payments.length,
-            totalPaid: transactionSnapshot.totalPaid,
-            balance: transactionSnapshot.balance,
-            paymentStatus: transactionSnapshot.paymentStatus,
-            clientId: transactionSnapshot.clientId
-          });
-        }
-
-        // === PROCESAMIENTO DE PAGOS PARA EGRESOS ===
-        if (transactionSnapshot.type === 'expense') {
-          const totalAmount = transactionSnapshot.amount || 0;
-
-          // Si payments está vacío y no es un acopio, crear payment inicial con el monto total
-          if ((!transactionSnapshot.payments || transactionSnapshot.payments.length === 0) && !transactionSnapshot.acopioId) {
-            // Pago completo: crear payment con el monto total
-            transactionSnapshot.payments = [{
-              uuid: crypto.randomUUID(),
-              amount: totalAmount,
-              isInitial: true,
-              date: Timestamp.now(),
-              account: transactionSnapshot.account || 'cash',
-              notes: 'Pago completo al registrar',
-              registeredBy: transactionSnapshot.userId || 'unknown'
-            }];
-          }
-
-          // Calcular y agregar campos calculados de pago
-          const calculatedFields = calculatePaymentStatus({
-            ...transactionSnapshot,
-            total: totalAmount,
-            amount: totalAmount
-          });
-
-          transactionSnapshot.paymentStatus = calculatedFields.paymentStatus;
-          transactionSnapshot.totalPaid = calculatedFields.totalPaid;
-          transactionSnapshot.balance = calculatedFields.balance;
-
-          console.log('💰 Información de pago de egreso procesada:', {
-            totalAmount,
-            payments: transactionSnapshot.payments.length,
-            totalPaid: transactionSnapshot.totalPaid,
-            balance: transactionSnapshot.balance,
-            paymentStatus: transactionSnapshot.paymentStatus,
-            supplierId: transactionSnapshot.supplierId,
-            supplierName: transactionSnapshot.supplierName
-          });
-        }
-
-        // === TRAZABILIDAD: Log de creación de transacción (fire-and-forget) ===
-        logTransactionOperation(
-          'create',
-          transactionId,
-          transactionSnapshot,  // 🔒 Usar snapshot en lugar de transactionToAdd.value
+        const runnerResult = await executeTransactionPayload(
+          initialSnapshot,
+          { businessId, user, adapters },
           {
-            reason: 'user_transaction_creation',
-            severity: transactionSnapshot.amount > 10000 ? 'high' : 'medium',
-            tags: [
-              'transaction_creation',
-              `transaction_${transactionSnapshot.type}`,
-              `payment_${transactionSnapshot.account}`,
-              transactionSnapshot.amount > 10000 ? 'high_value' : 'standard_value'
-            ],
-            relatedEntities,
-            component: 'TransactionStore.addTransaction'
+            checkpoint,
+            validate: false,
+            skipHydration: true,
+            idGenerator: uuidv4
           }
-        ).then(id => { traceId = id; }).catch(err => console.warn('⚠️ Traceability log failed:', err));
-
-        // 🔒 SINCRONIZACIÓN FINAL: Si hay campos que fueron modificados en transactionToAdd.value
-        //    durante el procesamiento de expenses, copiarlos al snapshot
-        if (transactionSnapshot.type === 'expense') {
-          // Mantener compatibilidad UI sin sobreescribir el snapshot desde estado reactivo
-          transactionToAdd.value.expenseId = transactionSnapshot.expenseId || null;
-          transactionToAdd.value.oldOrNewExpense = transactionSnapshot.oldOrNewExpense || null;
-          console.log('🔄 Snapshot de expense preservado (sin sobrescritura reactiva)');
-        }
-
-        // ✅ DEBUG PASO 1: Verificar datos ANTES de limpiar (usando snapshot)
-        console.log('🔍 [DEBUG PASO 1] transactionSnapshot ANTES de limpiar:', {
-          uuid: transactionSnapshot.uuid,
-          type: transactionSnapshot.type,
-          account: transactionSnapshot.account,
-          amount: transactionSnapshot.amount,
-          description: transactionSnapshot.description,
-          category: transactionSnapshot.category,
-          items: transactionSnapshot.items?.length || 0,
-          payments: transactionSnapshot.payments?.length || 0,
-          itemsAndStockLogs: transactionSnapshot.itemsAndStockLogs?.length || 0,
-          materialItems: transactionSnapshot.materialItems?.length || 0,
-          materialItemsAndStockLogs: transactionSnapshot.materialItemsAndStockLogs?.length || 0,
-          clientId: transactionSnapshot.clientId,
-          clientName: transactionSnapshot.clientName,
-          paymentStatus: transactionSnapshot.paymentStatus,
-          balance: transactionSnapshot.balance,
-          totalPaid: transactionSnapshot.totalPaid,
-          fromAccount: transactionSnapshot.fromAccount,
-          toAccount: transactionSnapshot.toAccount,
-          bucket: transactionSnapshot.bucket,
-          paylabor: transactionSnapshot.paylabor,
-          overheadUsage: transactionSnapshot.overheadUsage,
-          TODOS_LOS_CAMPOS: Object.keys(transactionSnapshot)
-        });
-
-        // ✅ PASO 2: Método NUEVO SEGURO - Limpiar solo undefined, mantener estructura
-        // 🔒 USAR SNAPSHOT EN LUGAR DE transactionToAdd.value
-        const cleanTransaction = Object.fromEntries(
-          Object.entries(transactionSnapshot).map(([key, value]) => [
-            key,
-            value === undefined ? null : value
-          ])
         );
 
-        // ⚡ Asegurar que arrays se conserven correctamente (preservar estructura)
-        if (transactionSnapshot.items) {
-          cleanTransaction.items = transactionSnapshot.items.map(item => {
-            const cost = item.cost !== undefined && item.cost !== null ? Number(item.cost) : 0;
-            const costStructure = item.costStructure ? {
-              materials: Number(item.costStructure.materials ?? cost ?? 0),
-              mod: Number(item.costStructure.mod ?? 0),
-              cif: Number(item.costStructure.cif ?? 0),
-            } : {
-              materials: cost,
-              mod: 0,
-              cif: 0,
-            };
-            return {
-              ...item,
-              cost,
-              costStructure,
-            };
-          });
-        }
-        if (transactionSnapshot.payments) {
-          cleanTransaction.payments = [...transactionSnapshot.payments];
-        }
-        if (transactionSnapshot.itemsAndStockLogs) {
-          cleanTransaction.itemsAndStockLogs = [...transactionSnapshot.itemsAndStockLogs];
-        }
-        if (transactionSnapshot.materialItems) {
-          cleanTransaction.materialItems = [...transactionSnapshot.materialItems];
-        }
-        if (transactionSnapshot.materialItemsAndStockLogs) {
-          cleanTransaction.materialItemsAndStockLogs = [...transactionSnapshot.materialItemsAndStockLogs];
-        }
-        if (transactionSnapshot.splits) {
-          cleanTransaction.splits = [...transactionSnapshot.splits];
-        }
-        if (transactionSnapshot.packagingItems) {
-          cleanTransaction.packagingItems = [...transactionSnapshot.packagingItems];
-        }
-        if (transactionSnapshot.packagingStockLogs) {
-          cleanTransaction.packagingStockLogs = [...transactionSnapshot.packagingStockLogs];
-        }
-
-        // ✅ DEBUG PASO 1: Verificar datos DESPUÉS de limpiar
-        console.log('🔍 [DEBUG PASO 1] cleanTransaction DESPUÉS de limpiar:', {
-          uuid: cleanTransaction.uuid,
-          type: cleanTransaction.type,
-          account: cleanTransaction.account,
-          amount: cleanTransaction.amount,
-          description: cleanTransaction.description,
-          category: cleanTransaction.category,
-          items: cleanTransaction.items?.length || 0,
-          payments: cleanTransaction.payments?.length || 0,
-          itemsAndStockLogs: cleanTransaction.itemsAndStockLogs?.length || 0,
-          materialItems: cleanTransaction.materialItems?.length || 0,
-          materialItemsAndStockLogs: cleanTransaction.materialItemsAndStockLogs?.length || 0,
-          clientId: cleanTransaction.clientId,
-          clientName: cleanTransaction.clientName,
-          paymentStatus: cleanTransaction.paymentStatus,
-          balance: cleanTransaction.balance,
-          totalPaid: cleanTransaction.totalPaid,
-          fromAccount: cleanTransaction.fromAccount,
-          toAccount: cleanTransaction.toAccount,
-          bucket: cleanTransaction.bucket,
-          paylabor: cleanTransaction.paylabor,
-          overheadUsage: cleanTransaction.overheadUsage,
-          TODOS_LOS_CAMPOS: Object.keys(cleanTransaction)
-        });
-
-        // ⚡ FASE 3: Asegurar que el UUID esté presente (crítico para optimistic UI)
-        cleanTransaction.uuid = transactionId;
-
-        // ☁️ FASE 2: Agregar estado de procesamiento para Cloud Function
-        cleanTransaction.processingStatus = 'pending';
-
-        // 📈 Clasificar automáticamente la línea del Estado de Resultados (P&L)
-        cleanTransaction.statementLine = classifyStatementLine(cleanTransaction);
-
-        // Crear la transacción en Firestore (OPERACIÓN CRÍTICA)
-        await createTransaction(cleanTransaction);
-        console.log('✅ Transaction added successfully to Firestore');
-
-        // 🔄 Sincronizar metadata del proveedor/socio si el egreso está asociado a uno
-        if (cleanTransaction.type === 'expense' && cleanTransaction.supplierId) {
-          import('@/stores/supplierStore')
-            .then(({ useSupplierStore }) =>
-              useSupplierStore().updateSupplierMetadata(cleanTransaction.supplierId)
-            )
-            .catch(err =>
-              console.warn('⚠️ Error actualizando metadata del proveedor:', err)
-            );
-        }
-        console.log('📊 Transaction data saved:', {
-          uuid: cleanTransaction.uuid,
-          type: cleanTransaction.type,
-          amount: cleanTransaction.amount,
-          balance: cleanTransaction.balance,
-          clientId: cleanTransaction.clientId,
-          clientName: cleanTransaction.clientName,
-          paymentStatus: cleanTransaction.paymentStatus
-        });
-
-        // === CREACIÓN DEL GASTO ENLAZADO DE COMISIÓN POR DELIVERY ===
-        if (
-          cleanTransaction.type === 'income' &&
-          cleanTransaction.salesChannel === 'DELIVERY' &&
-          cleanTransaction.platformCommissionAmount > 0
-        ) {
-          console.log('💰 [COMMISSION] Iniciando creación/reutilización de gasto enlazado para comisión por delivery');
-          const commissionExpenseUuid = uuidv4();
-          const businessId = ensureBusinessId();
-          const db = getFirestore();
-
-          // 1. Obtener funciones de useExpenses
-          const { createExpenseWithLog, addLogToExpense, updateExpenseMetadata } = useExpenses();
-          
-          const commissionDescription = `Comisión ${cleanTransaction.deliveryPlatformName || 'Plataforma'}`;
-          
-          // Buscar si ya existe un expense con esta descripción
-          const q = query(
-            collection(db, `businesses/${businessId}/expenses`),
-            where("description", "==", commissionDescription)
-          );
-          const querySnapshot = await getDocs(q);
-          
-          let expenseId;
-          const logData = {
-            amount: cleanTransaction.platformCommissionAmount,
-            date: cleanTransaction.createdAt || new Date(),
-            transactionRef: commissionExpenseUuid,
-            account: cleanTransaction.account || 'bank',
-            notes: `Comisión asociada a la venta ${cleanTransaction.uuid}`
-          };
-
-          if (!querySnapshot.empty) {
-            // Ya existe: reutilizar
-            expenseId = querySnapshot.docs[0].id;
-            console.log('📊 Reutilizando expense de comisión existente:', expenseId);
-            await addLogToExpense(expenseId, logData);
-            await updateExpenseMetadata(expenseId);
-          } else {
-            // No existe: crear uno nuevo
-            const expenseData = {
-              description: commissionDescription,
-              category: 'overhead',
-              subcategory: 'platform_commission',
-              bucket: 'OVERHEAD',
-              overheadUsage: 'ADMIN'
-            };
-            expenseId = await createExpenseWithLog(expenseData, logData);
-            console.log('✅ Expense de comisión creado en colección expenses:', expenseId);
-          }
-
-          // 2. Construir la transacción de egreso
-          const commissionTransaction = {
-            uuid: commissionExpenseUuid,
-            type: 'expense',
-            category: 'overhead',
-            subcategory: 'platform_commission',
-            bucket: 'OVERHEAD',
-            amount: cleanTransaction.platformCommissionAmount,
-            account: cleanTransaction.account || 'bank',
-            description: commissionDescription,
-            notes: `Comisión asociada a la venta ${cleanTransaction.uuid}`,
-            relatedTransactionId: cleanTransaction.uuid,
-            isDeliveryCommission: true,
-            createdAt: cleanTransaction.createdAt || new Date(),
-            userId: cleanTransaction.userId || null,
-            businessId: businessId,
-            expenseId: expenseId,
-            statementLine: 'opex_sales',
-            processingStatus: 'pending'
-          };
-
-          // 3. Escribir la transacción en Firestore
-          await createTransaction(commissionTransaction);
-          console.log('✅ Transacción de comisión enlazada creada con éxito:', commissionExpenseUuid);
-        }
-
-        // === CREACIÓN DEL GASTO ENLAZADO DE DELIVERY PROPIO (LOGÍSTICA - WHATSAPP DIRECTO) ===
-        if (
-          cleanTransaction.type === 'income' &&
-          cleanTransaction.salesChannel === 'DELIVERY' &&
-          cleanTransaction.deliveryPlatform === 'whatsapp' &&
-          cleanTransaction.deliveryCost > 0
-        ) {
-          console.log('🛵 [LOGISTICS] Iniciando creación/reutilización de gasto enlazado para delivery propio (WhatsApp Directo)');
-          const deliveryExpenseUuid = uuidv4();
-          const businessId = ensureBusinessId();
-          const db = getFirestore();
-
-          // 1. Obtener funciones de useExpenses
-          const { createExpenseWithLog, addLogToExpense, updateExpenseMetadata } = useExpenses();
-          
-          const deliveryDescription = `Pago de Delivery (Logística)`;
-          
-          // Buscar si ya existe un expense con esta descripción
-          const q = query(
-            collection(db, `businesses/${businessId}/expenses`),
-            where("description", "==", deliveryDescription)
-          );
-          const querySnapshot = await getDocs(q);
-          
-          let expenseId;
-          const logData = {
-            amount: cleanTransaction.deliveryCost,
-            date: cleanTransaction.createdAt || new Date(),
-            transactionRef: deliveryExpenseUuid,
-            account: cleanTransaction.account || 'cash',
-            notes: `Pago de delivery asociado a la venta ${cleanTransaction.uuid}`
-          };
-
-          if (!querySnapshot.empty) {
-            // Ya existe: reutilizar
-            expenseId = querySnapshot.docs[0].id;
-            console.log('🛵 Reutilizando expense de delivery propio existente:', expenseId);
-            await addLogToExpense(expenseId, logData);
-            await updateExpenseMetadata(expenseId);
-          } else {
-            // No existe: crear uno nuevo
-            const expenseData = {
-              description: deliveryDescription,
-              category: 'overhead',
-              subcategory: 'delivery_cost',
-              bucket: 'OVERHEAD',
-              overheadUsage: 'LOGISTICS'
-            };
-            expenseId = await createExpenseWithLog(expenseData, logData);
-            console.log('✅ Expense de delivery propio creado en colección expenses:', expenseId);
-          }
-
-          // 2. Construir la transacción de egreso
-          const deliveryExpenseTransaction = {
-            uuid: deliveryExpenseUuid,
-            type: 'expense',
-            category: 'overhead',
-            subcategory: 'delivery_cost',
-            bucket: 'OVERHEAD',
-            overheadUsage: 'LOGISTICS',
-            amount: cleanTransaction.deliveryCost,
-            account: cleanTransaction.account || 'cash',
-            description: deliveryDescription,
-            notes: `Pago de delivery asociado a la venta ${cleanTransaction.uuid}`,
-            relatedTransactionId: cleanTransaction.uuid,
-            isDeliveryCostExpense: true,
-            createdAt: cleanTransaction.createdAt || new Date(),
-            userId: cleanTransaction.userId || null,
-            businessId: businessId,
-            expenseId: expenseId,
-            statementLine: 'opex_sales',
-            processingStatus: 'pending'
-          };
-
-          // 3. Escribir la transacción en Firestore
-          await createTransaction(deliveryExpenseTransaction);
-          console.log('✅ Transacción de egreso de delivery propio enlazada creada con éxito:', deliveryExpenseUuid);
-        }
+        const cleanTransaction = runnerResult.transaction;
 
         // ⚡ Actualizar transacción optimista a confirmada
         const index = transactionsInStore.value.findIndex(t => t.uuid === transactionId);
@@ -1249,43 +396,11 @@ export function useTransactionStore() {
 
         // ☁️ FASE 2: OPERACIONES SECUNDARIAS AHORA EN CLOUD FUNCTION
         console.log('☁️ Operaciones secundarias delegadas a Cloud Function (processTransactionBackground)');
-
-        // === ANALYTICS: Trackear transacción creada EN FRONTEND (para feedback inmediato) ===
-        if (isValidTransactionForStreak(cleanTransaction.type)) {
-          const businessId = ensureBusinessId();
-          const today = new Date();
-          const year = today.getFullYear();
-          const month = String(today.getMonth() + 1).padStart(2, '0');
-          const day = String(today.getDate()).padStart(2, '0');
-          const dayId = `${year}-${month}-${day}`;
-
-          // Fire-and-forget: no bloquear UI
-          trackTransactionCreated({
-            businessId,
-            dayId,
-            transactionType: cleanTransaction.type,
-            amount: cleanTransaction.amount || cleanTransaction.total || 0,
-            account: cleanTransaction.account,
-            isFirstTransactionOfDay: false // Se recalcula en Cloud Function
-          });
-        }
-
-        // === TRAZABILIDAD: Finalizar operación compleja (fire-and-forget) ===
-        operationChain.finish({
-          reason: 'transaction_creation_completed',
-          metadata: {
-            transactionId: transactionId,
-            transactionType: transactionToAdd.value.type,
-            totalValue: transactionToAdd.value.total,
-            itemsCount: transactionToAdd.value.items?.length || 0
-          }
-        }).catch(err => console.warn('⚠️ Traceability finish failed:', err));
-
       } catch (error) {
         console.error('❌ Error adding transaction:', error);
 
-        // === TRAZABILIDAD: Log de error ===
-        if (traceId) {
+        // === TRAZABILIDAD: Log de error (evita duplicado si runner ya lo registró) ===
+        if (traceId && !runnerErrorLogged) {
           await logTransactionOperation(
             'error',
             transactionId || 'unknown',
@@ -1324,9 +439,10 @@ export function useTransactionStore() {
         operationType: 'add_transaction',
         entityId: transactionId,
         entityType: 'transaction',
-        description: transactionToAdd.value.type === 'income'
+        description: initialSnapshot.type === 'income'
           ? 'Registrar venta'
           : 'Registrar gasto',
+        checkpoint: executionState,
         awaitRemote: Boolean(options?.awaitRemote)
       }
     );
@@ -1651,12 +767,19 @@ export function useTransactionStore() {
       balance: 0,
       clientId: null,
       clientName: 'Cliente Anónimo',
+      clientRucOrDni: null,
+      supplierRucOrDni: null,
+      supplierId: null,
+      supplierName: null,
+      supplierPhone: null,
+      acopioId: null,
       description: null,
       category: null,
       subcategory: null,
+      subsubcategory: null,
       expensePreset: null,
       statementLine: null,
-      amount: null,
+      amount: 0,
       notes: null, // Resetear notas
       expenseId: null,
       oldOrNewExpense: null,
@@ -1668,6 +791,9 @@ export function useTransactionStore() {
       overheadUsage: null,
       bucket: null,
       splits: null,
+      paymentDecision: null,
+      expirationDays: null,
+      orderId: null,
       fromAccount: null,
       toAccount: null,
       // Campos para canal de venta y delivery:
@@ -1769,17 +895,41 @@ export function useTransactionStore() {
   }
 
   const getTransactionToAddTotal = () => {
-    // Si no hay items o el array está vacío, devolver el amount o 0
-    if (!transactionToAdd.value.items || transactionToAdd.value.items.length === 0) {
-      return round2(transactionToAdd.value.amount || 0);
+    const tx = transactionToAdd.value;
+
+    // Egreso de materiales: sumar materialItems con precisión monetaria
+    if (tx.type === 'expense' && tx.category === 'materials') {
+      if (tx.materialItems && tx.materialItems.length > 0) {
+        return round2(
+          tx.materialItems.reduce((sum, material) => {
+            const cost = parseFloat(material.cost) || 0;
+            const quantity = parseFloat(material.quantity) || 0;
+            return addMoney(sum, multiplyMoney(cost, quantity));
+          }, 0)
+        );
+      }
+      return round2(tx.amount || 0);
     }
 
-    // Calcular total basado en items
-    const total = transactionToAdd.value.items.reduce((sum, item) => {
-      return addMoney(sum, multiplyMoney(item.price, item.quantity));
-    }, 0);
+    // Si no hay items o el array está vacío, devolver el amount o 0
+    if (!tx.items || tx.items.length === 0) {
+      return round2(tx.amount || 0);
+    }
 
-    return round2(total);
+    // Calcular total basado en items + envases + delivery propio (WhatsApp Directo)
+    const itemsTotal = tx.items.reduce((sum, item) => {
+      return addMoney(sum, multiplyMoney(item.price || 0, item.quantity || 0));
+    }, 0);
+    const packagingTotal = Number(tx.packagingCost || 0);
+    const isFree = tx.isDeliveryFree === true;
+    const deliveryTotal =
+      tx.salesChannel === 'DELIVERY' &&
+      tx.deliveryPlatform === 'whatsapp' &&
+      !isFree
+        ? Number(tx.deliveryCost || 0)
+        : 0;
+
+    return round2(addMoney(addMoney(itemsTotal, packagingTotal), deliveryTotal));
   }
 
   const modifyTransactionToAddAccount = (account) => {
@@ -1997,9 +1147,13 @@ export function useTransactionStore() {
     }
 
     // Cálculos de presentación y cantidad base
+    // Regla de redondeo: item.baseQuantity usa toBaseQuantity() (3 decimales, p. ej. 0.125 kg o 3.785 lt)
+    // para unificar precisión con StepAddIncomeDetails.vue.
+    // En Kardex (useInventory.createStockLog), stockLog.quantity y stockLog.quantityDeducted
+    // aplican roundStock() (2 decimales) para mantener paridad exacta con Firestore y deleteSale.js.
     const factor = Number(item.conversionFactor || 1);
     const presQty = Number(item.quantity || 0);
-    const baseQuantity = Math.round((presQty * factor + Number.EPSILON) * 100) / 100;
+    const baseQuantity = toBaseQuantity(presQty, factor);
     item.baseQuantity = baseQuantity;
 
     // Si el producto tiene seguimiento de stock
@@ -3207,6 +2361,9 @@ export function useTransactionStore() {
     }
 
     if (isPartialPayment && (partialAmount !== null && partialAmount !== undefined)) {
+      // Sincronizar también la cuenta principal en pagos parciales / crédito total
+      transactionToAdd.value.account = paymentMethod;
+
       // Pago parcial: crear payment con el monto parcial
       transactionToAdd.value.payments = [{
         uuid: crypto.randomUUID(),
@@ -3319,10 +2476,21 @@ export function useTransactionStore() {
         throw new Error('Debes aperturar la caja antes de registrar un pago o liquidación.');
       }
 
-      // 1. Obtener la transacción original
-      const originalTransaction = transactionsInStore.value.find(
-        t => t.uuid === paymentData.relatedTransactionId
+      // 1. Obtener la transacción original (store local o fallback a Firestore)
+      let originalTransaction = transactionsInStore.value.find(
+        t => t.uuid === paymentData.relatedTransactionId || t.id === paymentData.relatedTransactionId
       );
+
+      if (!originalTransaction) {
+        console.log('🔍 [PAYMENT] Transacción original no encontrada en store local, buscando en Firestore:', paymentData.relatedTransactionId);
+        const fetchedTransaction = await getTransactionByID(paymentData.relatedTransactionId);
+        if (fetchedTransaction) {
+          originalTransaction = {
+            ...fetchedTransaction,
+            uuid: fetchedTransaction.uuid || fetchedTransaction.id
+          };
+        }
+      }
 
       if (!originalTransaction) {
         throw new Error('Transacción original no encontrada');

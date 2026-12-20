@@ -361,6 +361,11 @@ import { useClientStore } from "@/stores/clientStore";
 import { useTransactionStore } from "@/stores/transaction/transactionStore";
 import { useBusinessStore } from "@/stores/businessStore";
 import { ANONYMOUS_CLIENT_ID } from "@/types/client";
+import {
+  isClientRequiredForIncome,
+  resolveIncomeClient,
+  searchEntitiesByTokens,
+} from "@/domain/transactions/transferAndEntityDomain";
 import { useToast } from "@/composables/useToast";
 import { useRoute } from "vue-router";
 import { useSubscription } from "@/composables/useSubscription";
@@ -392,16 +397,12 @@ const newClient = ref({
 const nameInputRef = ref(null);
 const phoneInputRef = ref(null);
 
-// Computed
-const isPartialPayment = computed(() => {
-  const status = transactionStore.transactionToAdd.value.paymentStatus;
-  const isPartial = status !== "completed";
-  return isPartial;
-});
+// Computed delegados al dominio puro
+const clientRequirement = computed(() =>
+  isClientRequiredForIncome(transactionStore.transactionToAdd.value)
+);
 
-const isClientRequired = computed(() => {
-  return isPartialPayment.value || transactionStore.transactionToAdd.value.salesChannel === 'DELIVERY';
-});
+const isClientRequired = computed(() => clientRequirement.value.required);
 
 const isAnonymousSelected = computed(() => {
   return (
@@ -410,10 +411,11 @@ const isAnonymousSelected = computed(() => {
 });
 
 const filteredClients = computed(() => {
-  if (!searchQuery.value) {
-    return clientStore.activeClients;
-  }
-  return clientStore.searchClients(searchQuery.value);
+  return searchEntitiesByTokens(clientStore.activeClients, searchQuery.value, [
+    "name",
+    "phone",
+    "rucOrDni",
+  ]);
 });
 
 // Functions
@@ -435,13 +437,14 @@ function selectAnonymousClient() {
 
 function selectClient(client) {
   selectedClient.value = client;
-  transactionStore.setClientInfo(client.uuid, client.name, client.rucOrDni || null);
+  const resolved = resolveIncomeClient(transactionStore.transactionToAdd.value, client);
+  transactionStore.setClientInfo(resolved.clientId, resolved.clientName, resolved.clientRucOrDni);
   searchQuery.value = "";
-  
+
   // Si el cliente tiene dirección guardada, pre-cargarla
-  if (client.address) {
-    deliveryAddress.value = client.address;
-    transactionStore.transactionToAdd.value.deliveryAddress = client.address;
+  if (resolved.deliveryAddress !== (transactionStore.transactionToAdd.value.deliveryAddress || "")) {
+    deliveryAddress.value = resolved.deliveryAddress;
+    transactionStore.transactionToAdd.value.deliveryAddress = resolved.deliveryAddress;
   }
 }
 

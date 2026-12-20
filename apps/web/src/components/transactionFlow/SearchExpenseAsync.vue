@@ -28,6 +28,10 @@ const props = defineProps({
 import { ref, onMounted, watch } from "vue";
 import { useExpenses } from "@/composables/useExpenses";
 import { useTransactionStore } from "@/stores/transaction/transactionStore";
+import {
+  buildExpenseSearchIndex,
+  searchExpensesByTokens,
+} from "@/domain/transactions/transferAndEntityDomain";
 
 const { getAllExpensesWithMetadata } = useExpenses();
 const transactionStore = useTransactionStore();
@@ -35,45 +39,16 @@ const transactionStore = useTransactionStore();
 // ===== PREINDEXAR EXPENSES =====
 const index = ref([]);
 
-function normalize(s = "") {
-  return s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "");
-}
-
 function buildIndex(expenses) {
-  // Filtrar por categoría si se proporcionó una
-  let filteredExpenses = expenses;
+  index.value = buildExpenseSearchIndex(expenses, {
+    category: props.category,
+    excludeSubcategories: props.excludeSubcategories,
+  });
   if (props.category) {
-    filteredExpenses = expenses.filter((e) => e.category === props.category);
     console.log(
-      `✅ Filtrando expenses por categoría "${props.category}": ${filteredExpenses.length} de ${expenses.length}`,
+      `✅ Filtrando expenses por categoría "${props.category}": ${index.value.length} de ${expenses.length}`,
     );
   }
-
-  if (props.excludeSubcategories?.length > 0) {
-    filteredExpenses = filteredExpenses.filter(
-      (e) => !props.excludeSubcategories.includes(e.subcategory),
-    );
-  }
-
-  index.value = filteredExpenses.map((e) => ({
-    expenseId: e.uuid,
-    expenseDescription: e.description,
-    expenseDescription_lc: normalize(e.description || ""),
-    expenseCategory: e.category,
-    expenseSubcategory: e.subcategory,
-    expenseSubsubcategory: e.subsubcategory || null,
-    paylabor: e.paylabor || null,
-    overheadUsage: e.overheadUsage || null,
-    statementLine: e.statementLine || null,
-    bucket: e.bucket || null,
-    splits: e.splits || null,
-    lastUsedAt: e.metadata?.lastUsedAt,
-    totalSpent: e.metadata?.totalSpent || 0,
-    occurrences: e.metadata?.occurrences || 0,
-  }));
 }
 
 // Cargar expenses y construir índice inicial
@@ -116,25 +91,10 @@ watch(
 // ===== DEBOUNCE DEL FILTRADO =====
 let _debounceTimer;
 function getExpensesDebounced(query) {
-  const q = normalize(query || "");
-
   return new Promise((resolve) => {
     clearTimeout(_debounceTimer);
     _debounceTimer = setTimeout(() => {
-      const dataFiltered = q
-        ? index.value.filter((i) => i.expenseDescription_lc.includes(q))
-        : index.value;
-
-      resolve(
-        dataFiltered.length
-          ? dataFiltered.slice(0, 5)
-          : [
-              {
-                expenseDescription: `Registrar nuevo gasto: ${query}`,
-                isNewExpense: true,
-              },
-            ],
-      );
+      resolve(searchExpensesByTokens(index.value, query || ""));
     }, 120);
   });
 }

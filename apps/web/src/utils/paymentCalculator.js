@@ -1,4 +1,4 @@
-import { PaymentStatuses } from '@/types/transaction';
+import { PaymentStatuses } from '../types/transaction.js';
 
 /**
  * Calcula el estado de pago automáticamente basado en los pagos realizados

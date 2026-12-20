@@ -43,11 +43,20 @@ export function useOptimisticSync() {
         rejectRemote = reject
       })
 
+      const maxAttempts =
+        Number.isInteger(metadata?.maxAttempts) && metadata.maxAttempts > 0
+          ? metadata.maxAttempts
+          : 3
+
       const operation = {
         id: operationId,
         remoteUpdate,
         rollback,
-        metadata,
+        metadata: {
+          ...metadata,
+          maxAttempts
+        },
+        checkpoint: metadata?.checkpoint || {},
         status: 'pending',
         attempts: 0,
         createdAt: new Date(),
@@ -107,13 +116,23 @@ export function useOptimisticSync() {
     while (syncQueue.value.length > 0) {
       const operation = syncQueue.value[0]
 
+      const maxAttempts =
+        Number.isInteger(operation.metadata?.maxAttempts) && operation.metadata.maxAttempts > 0
+          ? operation.metadata.maxAttempts
+          : 3
+      const nextAttempt = operation.attempts + 1
+
       try {
-        console.log(`🔄 [OPTIMISTIC] Sincronizando: ${operation.metadata.type} (intento ${operation.attempts + 1}/3)`)
+        console.log(`🔄 [OPTIMISTIC] Sincronizando: ${operation.metadata.type} (intento ${nextAttempt}/${maxAttempts})`)
 
         operation.lastAttemptAt = new Date()
 
-        // Ejecutar operación remota
-        await operation.remoteUpdate()
+        // Ejecutar operación remota con contexto de reintento y checkpoint persistente
+        await operation.remoteUpdate({
+          attempt: nextAttempt,
+          operationId: operation.id,
+          checkpoint: operation.checkpoint
+        })
 
         // Marcar como completada y remover de la cola
         operation.status = 'completed'
@@ -128,9 +147,9 @@ export function useOptimisticSync() {
         operation.attempts++
         operation.error = error.message
 
-        // Si alcanzó el máximo de intentos (3), hacer rollback
-        if (operation.attempts >= 3) {
-          console.error(`❌ [OPTIMISTIC] Máximo de intentos alcanzado para ${operation.metadata.type}, ejecutando rollback...`)
+        // Si alcanzó el máximo de intentos, hacer rollback
+        if (operation.attempts >= maxAttempts) {
+          console.error(`❌ [OPTIMISTIC] Máximo de intentos alcanzado (${maxAttempts}) para ${operation.metadata.type}, ejecutando rollback...`)
 
           try {
             await operation.rollback()
@@ -140,11 +159,13 @@ export function useOptimisticSync() {
             operation.rollbackError = rollbackError.message
           }
 
-          // ⚡ Mostrar toast de error
-          showError(
-            `Error al sincronizar: ${operation.metadata.description || 'Operación desconocida'}`,
-            { duration: 5000 }
-          )
+          // ⚡ Mostrar toast de error (salvo que se indique silentToast)
+          if (!operation.metadata?.silentToast) {
+            showError(
+              `Error al sincronizar: ${operation.metadata.description || 'Operación desconocida'}`,
+              { duration: 5000 }
+            )
+          }
 
           // Marcar como fallida y mover a lista de fallidos
           operation.status = 'failed'
@@ -182,12 +203,15 @@ export function useOptimisticSync() {
     const toRetry = [...failedOperations.value]
     failedOperations.value = []
 
-    // Restablecer estado y agregar a la cola
+    // Restablecer estado preservando op.checkpoint entre reintentos manuales
     toRetry.forEach(op => {
       op.attempts = 0
       op.status = 'pending'
       op.error = null
       op.rollbackError = null
+      if (!op.checkpoint) {
+        op.checkpoint = {}
+      }
       syncQueue.value.push(op)
     })
 

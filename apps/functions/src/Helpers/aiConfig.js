@@ -1,5 +1,10 @@
 /* eslint-disable */
 
+const {
+  VOICE_MODEL_DEFAULTS,
+  VOICE_PRICING_USD_PER_1M
+} = require('../AI/voice/voiceSystemPrompt');
+
 /**
  * Límites de plan para uso de IA
  */
@@ -17,7 +22,7 @@ const PLAN_LIMITS = {
 };
 
 /**
- * Configuración de Grok/OpenAI
+ * Configuración de Grok/OpenAI/Gemini
  */
 const AI_CONFIG = {
   grok: {
@@ -28,8 +33,41 @@ const AI_CONFIG = {
   openai: {
     model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
     apiKey: process.env.OPENAI_API_KEY
+  },
+  gemini: {
+    defaultModel: VOICE_MODEL_DEFAULTS.model,
+    model: process.env.GEMINI_VOICE_MODEL || VOICE_MODEL_DEFAULTS.model,
+    thinkingLevel: process.env.GEMINI_VOICE_THINKING_LEVEL || VOICE_MODEL_DEFAULTS.thinkingLevel,
+    fallbackModel: process.env.GEMINI_VOICE_FALLBACK_MODEL || VOICE_MODEL_DEFAULTS.fallbackModel,
+    fallbackThinkingLevel: process.env.GEMINI_VOICE_FALLBACK_THINKING_LEVEL || VOICE_MODEL_DEFAULTS.fallbackThinkingLevel,
+    apiKey: process.env.GEMINI_API_KEY,
+    store: false,
+    temperature: VOICE_MODEL_DEFAULTS.temperature,
+    pricingPer1MTokens: VOICE_PRICING_USD_PER_1M
   }
 };
+
+/**
+ * Límites y MIME types aceptados para entrada de voz
+ */
+const VOICE_LIMITS = Object.freeze({
+  maxAudioBytes: 2 * 1024 * 1024,
+  maxAudioDurationSec: 60,
+  maxTextLength: 2000,
+  defaultDailyLimit: 40,
+  acceptedMimeTypes: Object.freeze([
+    'audio/webm',
+    'audio/mp4',
+    'audio/m4a',
+    'audio/mpeg',
+    'audio/mp3',
+    'audio/ogg',
+    'audio/wav'
+  ]),
+  mimeNormalizationMap: Object.freeze({
+    'audio/mp4': 'audio/m4a'
+  })
+});
 
 /**
  * Thresholds de confianza para clasificación
@@ -48,6 +86,7 @@ const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 module.exports = {
   PLAN_LIMITS,
   AI_CONFIG,
+  VOICE_LIMITS,
   CONFIDENCE_THRESHOLDS,
   CACHE_TTL_MS
 };

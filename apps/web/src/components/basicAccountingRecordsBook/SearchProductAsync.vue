@@ -31,112 +31,21 @@ const autocompleteContainer = ref(null);
 
 import { useInventoryStore } from "@/stores/inventoryStore";
 import { useTransactionStore } from "@/stores/transaction/transactionStore";
+import {
+  buildProductSearchIndex,
+  searchProductsByTokens,
+} from "@/domain/transactions/transferAndEntityDomain";
 const inventoryStore = useInventoryStore();
 const transactionStore = useTransactionStore();
 
 // ===== TAREA 1: PREINDEXAR INVENTARIO =====
 const index = ref([]);
 
-function normalize(s = "") {
-  return s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function buildSearchTokens(query = "") {
-  return normalize(query)
-    .split(" ")
-    .map((token) => token.trim())
-    .filter(Boolean);
-}
-
 function buildIndex(items) {
-  let filteredItems = items;
-
-  // Filtrar según el modo
-  if (props.mode === "transaction") {
-    // Modo transacción: excluir RAW_MATERIAL
-    filteredItems = items.filter((p) => p.type !== "RAW_MATERIAL");
-  } else if (props.mode === "materials") {
-    // Modo materiales: solo productos con trackStock = true
-    filteredItems = items.filter((p) => p.trackStock === true);
-  } else if (props.mode === "production") {
-    // Modo producción: productos con composición (receta) y control de stock activo
-    filteredItems = items.filter((p) => p.composition && p.composition.length > 0 && p.trackStock === true);
-  } else if (props.mode === "acopio") {
-    // Modo acopio: insumos (RAW_MATERIAL) y mercadería (MERCH) con trackStock = true
-    filteredItems = items.filter((p) => (p.type === "RAW_MATERIAL" || p.type === "MERCH") && p.trackStock === true);
-  }
-
-  // Excluir el producto específico si se proporciona
-  if (props.excludeProductId) {
-    filteredItems = filteredItems.filter(
-      (p) => p.uuid !== props.excludeProductId,
-    );
-  }
-
-  const flatIndex = [];
-
-  filteredItems.forEach((p) => {
-    const productDescription_lc = normalize(p.description || "");
-    const baseItem = {
-      productId: p.uuid,
-      productDescription: p.description,
-      productDescription_lc,
-      productPrice: p.price,
-      productCost: p.cost,
-      productUnit: p.unit || "uni",
-      productStock: p.stock ?? 0,
-      trackStock: p.trackStock ?? false,
-      type: p.type || "MERCH",
-      hasVariants: Boolean(p.hasVariants),
-      composition: p.composition ?? null,
-    };
-
-    const variants = Array.isArray(p.variantCombos)
-      ? p.variantCombos.filter((variant) => variant?.isActive !== false)
-      : [];
-
-    if (
-      (props.mode === "transaction" || props.mode === "production") &&
-      baseItem.hasVariants &&
-      variants.length
-    ) {
-      variants.forEach((variant) => {
-        const variantLabel = String(variant?.label || "").trim();
-        const variantLabel_lc = normalize(variantLabel);
-
-        flatIndex.push({
-          ...baseItem,
-          searchText_lc: normalize(
-            `${baseItem.productDescription} ${variantLabel}`,
-          ),
-          variantId: variant?.id || null,
-          variantLabel,
-          variantLabel_lc,
-          variantSku: variant?.sku || null,
-          variantStock: Number(variant?.stock || 0),
-        });
-      });
-
-      return;
-    }
-
-    flatIndex.push({
-      ...baseItem,
-      searchText_lc: productDescription_lc,
-      variantId: null,
-      variantLabel: null,
-      variantLabel_lc: "",
-      variantSku: null,
-      variantStock: null,
-    });
+  index.value = buildProductSearchIndex(items, {
+    mode: props.mode,
+    excludeProductId: props.excludeProductId,
   });
-
-  index.value = flatIndex;
 }
 
 // Cargar inventario y construir índice inicial
@@ -170,68 +79,14 @@ function getDataForAlgolia() {
 // ===== TAREA 3: DEBOUNCE DEL FILTRADO =====
 let _debounceTimer;
 function getItemsDebounced(query) {
-  const q = normalize(query || "");
-  const tokens = buildSearchTokens(query || "");
-
   return new Promise((resolve) => {
     clearTimeout(_debounceTimer);
     _debounceTimer = setTimeout(() => {
-      const dataFiltered = q
-        ? index.value
-            .filter((entry) => {
-              if (!tokens.length) return true;
-              return tokens.every((token) =>
-                (entry.searchText_lc || "").includes(token),
-              );
-            })
-            .sort((a, b) => {
-              const aDescriptionMatch = tokens.every((token) =>
-                (a.productDescription_lc || "").includes(token),
-              )
-                ? 1
-                : 0;
-              const bDescriptionMatch = tokens.every((token) =>
-                (b.productDescription_lc || "").includes(token),
-              )
-                ? 1
-                : 0;
-
-              if (aDescriptionMatch !== bDescriptionMatch) {
-                return bDescriptionMatch - aDescriptionMatch;
-              }
-
-              const aStarts = (a.productDescription_lc || "").startsWith(q)
-                ? 1
-                : 0;
-              const bStarts = (b.productDescription_lc || "").startsWith(q)
-                ? 1
-                : 0;
-
-              if (aStarts !== bStarts) {
-                return bStarts - aStarts;
-              }
-
-              return (a.productDescription || "").localeCompare(
-                b.productDescription || "",
-              );
-            })
-        : index.value;
-
-      // En modo materials o production, no mostrar opción de "nuevo producto"
-      if (props.mode === "materials" || props.mode === "production") {
-        resolve(dataFiltered.length ? dataFiltered.slice(0, 8) : []);
-      } else {
-        resolve(
-          dataFiltered.length
-            ? dataFiltered.slice(0, 5)
-            : [
-                {
-                  productDescription: `Registrar nuevo producto: ${query}`,
-                  isNewProduct: true,
-                },
-              ],
-        );
-      }
+      resolve(
+        searchProductsByTokens(index.value, query || "", {
+          mode: props.mode,
+        })
+      );
     }, 120);
   });
 }

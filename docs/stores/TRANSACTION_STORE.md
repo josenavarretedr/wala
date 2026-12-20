@@ -1,16 +1,16 @@
 # `transactionStore.js` — Documentación del Store de Transacciones
 
-**Última actualización:** 2026-12-16
-**Archivo:** `apps/web/src/stores/transaction/transactionStore.js` (3,874 líneas)
+**Última actualización:** 2026-12-19
+**Archivo:** `apps/web/src/stores/transaction/transactionStore.js` (3,046 líneas)
 **Tipo:** Composable Store (no Pinia, exportado como `useTransactionStore()`)
 **Módulo:** Core — Transacciones, Ingresos, Gastos, Transferencias, Pagos, Cotizaciones y Pedidos
-**Estado:** ✅ Activo
+**Estado:** ✅ Activo (integrado con motor headless Sub-fase 0C)
 
 ---
 
 ## ⚠️ Nota Importante
 
-Este store es un **composable-style store** (no usa `defineStore` de Pinia). Define variables **module-level** (`ref` globales compartidos) accesibles vía `useTransactionStore()`, e instancia `const expensesStore = useExpensesStore()` al momento de importar el módulo (L27).
+Este store es un **composable-style store** (no usa `defineStore` de Pinia). Define variables **module-level** (`ref` globales compartidos) accesibles vía `useTransactionStore()`, e instancia `const expensesStore = useExpensesStore()` al momento de importar el módulo (L26).
 
 Es el **store más usado en toda la aplicación** (referenciado en 63 archivos bajo `apps/web/src/`).
 
@@ -21,27 +21,28 @@ Es el **store más usado en toda la aplicación** (referenciado en 63 archivos b
 ### Imports estáticos
 
 - `useTransaccion` (`@/composables/useTransaction`) — CRUD de transacciones en Firestore (`createTransaction`, `updateTransaction`, `getAllTransactions`, `deleteTransactionByID`, `getTransactionsTodayCmps`, `getTransactionsByDay`, `getLastClosureTransactions`).
-- `useInventory` (`@/composables/useInventory`) — `createStockLog`, `deleteStockLog`, `getProductById`.
 - `useTraceability` (`@/composables/useTraceability`) — `logTransactionOperation`, `logInventoryOperation`, `startOperationChain`.
-- `useExpenses` (`@/composables/useExpenses`) — `createExpenseWithLog`, `addLogToExpense`, `updateExpenseMetadata`, `getExpenseById`.
-- `useDailySummary` (`@/composables/useDailySummary`) — importado (L16).
-- `useOptimisticSync` (`@/composables/useOptimisticSync`) — `executeOptimistically` (UI optimista con cola global y reintentos).
+- `useDailySummary` (`@/composables/useDailySummary`) — gestión de resumen diario.
+- `useOptimisticSync` (`@/composables/useOptimisticSync`) — `executeOptimistically` (UI optimista con cola global, reintentos con `checkpoint` persistente y rollback local).
 - `useProductCache` (`@/composables/useProductCache`) — `getProductCached`, `preloadProducts`.
 - `useExpensesStore` (`@/stores/expensesStore`) — instanciado a nivel de módulo (`expensesStore.resetExpenseToAdd()`).
 - `useInventoryStore` (`@/stores/inventoryStore`) — `addMaterialItemsToInventoryForPurchase`.
-- `mathUtils` (`@/utils/mathUtils`) — `round2`, `multiplyMoney`, `addMoney`, `parseMoneyFloat`, `roundStock`.
-- `presentationMath` (`@/utils/presentationMath`) — `normalizePresentationFactor`.
+- `mathUtils` (`@/utils/mathUtils`) — `round2`, `multiplyMoney`, `addMoney`, `parseMoneyFloat`.
+- `presentationMath` (`@/utils/presentationMath`) — `normalizePresentationFactor`, `toBaseQuantity`.
 - `paymentCalculator` (`@/utils/paymentCalculator`) — `calculatePaymentStatus`, `validateNewPayment`.
-- `statementLineClassifier` (`@/utils/statementLineClassifier`) — `classifyStatementLine`.
 - `analytics` (`@/analytics`) — `trackTransactionCreated`, `isValidTransactionForStreak`.
 - `useBusinessUtils` (`@/composables/useBusinessUtils`) — `ensureBusinessId`.
+- `firebase/firestore` — `serverTimestamp`, `Timestamp`, `getFirestore`, `doc`, `writeBatch`.
+- `createTransactionExecutionState` (`@/domain/transactions/transactionIdempotency`) — estado de checkpoints deterministas pre-generados antes del primer intento.
+- `executeTransactionPayload` (`@/services/transactions/transactionRunner`) — motor headless inmutable e idempotente que ejecuta el núcleo de `addTransaction()`.
+- `createFirestoreTransactionAdapters` (`@/services/transactions/firestoreTransactionAdapters`) — adaptadores Firestore parametrizados por `businessId` inyectados en el runner.
 - `ANONYMOUS_CLIENT_ID` (`@/types/client`).
-- Nota: L26 contiene un import sin uso `import { fromJSON } from 'postcss'`.
+- *(Limpieza 0A/0C: eliminados `fromJSON` de `postcss`, `useInventory` y `useExpenses` estáticos, `roundStock`, `classifyStatementLine`, `ensureCheckpointEntry`, `runIdempotentStep`, y `collection`/`query`/`where`/`getDocs` estáticos).*
 
 ### Imports dinámicos (en runtime)
 
 - `@/stores/authStore`, `@/stores/useUserStore`, `@/stores/businessStore`, `@/stores/clientStore`, `@/stores/supplierStore`, `@/stores/AccountsBalanceApp/accountsBalanceStore`, `@/stores/AccountsBalanceApp/accountsBalanceFlowStore`.
-- `@/composables/useSaleDeletion`, `@/composables/useAuth`, `@/utils/overheadClassifier`.
+- `@/composables/useSaleDeletion`, `@/composables/useAuth`, `@/composables/useExpenses` (en handlers de eliminación).
 
 ---
 
@@ -49,14 +50,14 @@ Es el **store más usado en toda la aplicación** (referenciado en 63 archivos b
 
 | Variable                      | Tipo                | Línea | Descripción                                                     |
 | ----------------------------- | ------------------- | ----- | --------------------------------------------------------------- |
-| `status`                      | `Ref<String\|null>` | L31   | Estado de la última operación (`null`, `'success'`, `'error'`)  |
-| `transactionsInStore`         | `Ref<Array>`        | L32   | Lista de transacciones cargadas en memoria                      |
-| `transactionToAdd`            | `Ref<Object>`       | L34   | Objeto de la transacción en construcción                        |
-| `itemToAddInTransaction`      | `Ref<Object>`       | L116  | Producto/servicio siendo configurado para agregar a una venta   |
-| `itemToAddInExpenseMaterial`  | `Ref<Object>`       | L136  | Material/mercadería siendo configurado para agregar a un gasto  |
-| `currentStepOfAddTransaction` | `Ref<Number>`       | L164  | Paso actual del flujo legado (`getSteps()`)                     |
+| `status`                      | `Ref<String\|null>` | L50   | Estado de la última operación (`null`, `'success'`, `'error'`)  |
+| `transactionsInStore`         | `Ref<Array>`        | L51   | Lista de transacciones cargadas en memoria                      |
+| `transactionToAdd`            | `Ref<Object>`       | L53   | Objeto de la transacción en construcción                        |
+| `itemToAddInTransaction`      | `Ref<Object>`       | L143  | Producto/servicio siendo configurado para agregar a una venta   |
+| `itemToAddInExpenseMaterial`  | `Ref<Object>`       | L163  | Material/mercadería siendo configurado para agregar a un gasto  |
+| `currentStepOfAddTransaction` | `Ref<Number>`       | L191  | Paso actual del flujo legado (`getSteps()`)                     |
 
-### Estructura completa de `transactionToAdd` (L34–114)
+### Estructura completa de `transactionToAdd` (L53–141)
 
 ```javascript
 {
@@ -134,37 +135,32 @@ Es el **store más usado en toda la aplicación** (referenciado en 63 archivos b
 }
 ```
 
-#### Discrepancias con `resetTransactionToAdd()` y campos dinámicos
+#### Consistencia de `resetTransactionToAdd()` y campos dinámicos (actualizado 0A)
 
-- **`resetTransactionToAdd()` (L1634–1698):**
-  - Resetea `amount: null` (en el estado inicial L76 es `0`).
-  - **Omite** `clientRucOrDni` y `supplierRucOrDni` (quedan eliminados tras el primer reset hasta que se asignen nuevamente).
-- **Campos adjuntados dinámicamente** (no están en la definición inicial L34–114, pero los flujos o el store los escriben sobre `transactionToAdd.value`):
-  - `supplierId`, `supplierName`, `supplierPhone` (adjuntados por `StepAttachSupplier.vue`).
-  - `acopioId` (flujos de acopio).
-  - `subsubcategory` (copiado desde `expenseDocData` o clasificador overhead).
-  - `paymentDecision` (asignado por `transactionFlowStore.defineDynamicSteps('income')` como `'paid'`).
-  - `cost` (usado por `modifyTransactionExpenseDescriptionAndCost` / `modifyTransactionExpenseCost`).
-  - `total` (leído en `operationChain.finish` L1279; en `addTransaction` se calcula `amount`).
-  - `userId`, `registeredBy` (`{ uid, displayName, rol }`, estampados al inicio de `addTransaction` L345–350).
-  - `expirationDays`, `client` (usados por `StepAddQuotePreview.vue` / `useQuotes.js` / `useOrders.js`).
+- **`resetTransactionToAdd()` (corregido en 0A):**
+  - Unificado `amount: 0` tanto en el estado inicial como en `resetTransactionToAdd()`.
+  - Incluye y resetea explícitamente `clientRucOrDni`, `supplierRucOrDni`, `supplierId`, `supplierName`, `supplierPhone`, `acopioId`, `subsubcategory`, `paymentDecision`, `expirationDays` y `orderId`.
+- **Campos adjuntados dinámicamente en runtime:**
+  - `total` (usado en metadata/resúmenes; en `addTransaction()` el total autoritativo se almacena en `amount`).
+  - `userId`, `registeredBy` (`{ uid, displayName, rol }`, estampados síncronamente al inicio de `addTransaction()`).
+  - `client` (usado por `StepAddQuotePreview.vue` / `useQuotes.js` / `useOrders.js`).
 
-### Estructura de `itemToAddInTransaction` (L116–134 vs `resetItemToAddInTransaction` L1902–1935)
+### Estructura de `itemToAddInTransaction` (L143–161)
 
-- **Definición inicial (L116–134):** `description`, `quantity`, `price`, `oldOrNewProduct`, `selectedProductUuid`, `unit`, `stock`, `trackStock: true`, `proceedAnyway: false`, `composition`, `compositionStockValidation`, `type` (`'MERCH' | 'PRODUCT' | 'SERVICE' | 'RAW_MATERIAL'`), `hasVariants: false`, `variantId`, `variantLabel`, `variantSku`, `variantStock`.
-- **Campos adicionales en `resetItemToAddInTransaction()` (L1902–1935) y `modifyItemToAddInTransaction()` (L1798–1863):**
+- **Definición inicial (L143–161):** `description`, `quantity`, `price`, `oldOrNewProduct`, `selectedProductUuid`, `unit`, `stock`, `trackStock: true`, `proceedAnyway: false`, `composition`, `compositionStockValidation`, `type` (`'MERCH' | 'PRODUCT' | 'SERVICE' | 'RAW_MATERIAL'`), `hasVariants: false`, `variantId`, `variantLabel`, `variantSku`, `variantStock`.
+- **Campos adicionales en `resetItemToAddInTransaction()` y `modifyItemToAddInTransaction()`:**
   - `uuid` (asignado en `modifyItemToAddInTransaction` / `addItemToTransaction`).
   - `cost: 0`, `costStructure: null` (`{ materials, mod, cif }`).
   - Presentaciones: `hasPresentations: false`, `presentations: []`, `presentationId: null` (o `'pres_base'` al seleccionar producto), `presentationName: null`, `conversionFactor: 1`, `baseQuantity: null`, `baseUnitCost: null`.
   - Precios, descuentos y margen: `listPrice: null`, `discount: null`, `soldByAmount: null`, `marginCheck: null`.
 
-### Estructura de `itemToAddInExpenseMaterial` (L136–161)
+### Estructura de `itemToAddInExpenseMaterial` (L163–189)
 
-`description`, `quantity`, `cost`, `oldOrNewProduct`, `selectedProductUuid`, `productType: 'RAW_MATERIAL'` (nota: `modifyItemToAddInExpenseMaterial` L1876 usa fallback `'MERCH'`, mientras que la definición inicial y `resetItemToAddInExpenseMaterial` L1944 usan `'RAW_MATERIAL'`), `unit`, `stock`, `trackStock: true`, `hasVariants: false`, `variantId`, `variantLabel`, `variantSku`, `variantStock`, `hasPresentations: false`, `presentations: []`, `presentationId`, `presentationName`, `conversionFactor: 1`, `isNewPresentationOnTheFly: false`, `presentationUsage: ['buy']`, `baseQuantity`, `baseUnitCost`, `baseCost`. (`modifyItemToAddInExpenseMaterial` también asigna `uuid`).
+`description`, `quantity`, `cost`, `oldOrNewProduct`, `selectedProductUuid`, `productType: 'RAW_MATERIAL'` (nota: `modifyItemToAddInExpenseMaterial` usa fallback `'MERCH'`, mientras que la definición inicial y `resetItemToAddInExpenseMaterial` usan `'RAW_MATERIAL'`), `unit`, `stock`, `trackStock: true`, `hasVariants: false`, `variantId`, `variantLabel`, `variantSku`, `variantStock`, `hasPresentations: false`, `presentations: []`, `presentationId`, `presentationName`, `conversionFactor: 1`, `isNewPresentationOnTheFly: false`, `presentationUsage: ['buy']`, `baseQuantity`, `baseUnitCost`, `baseCost`. (`modifyItemToAddInExpenseMaterial` también asigna `uuid`).
 
 ---
 
-## API Exportada (`return` L3806–3873)
+## API Exportada (`return` L2978–3045)
 
 ### State y Computed
 
@@ -183,7 +179,7 @@ Es el **store más usado en toda la aplicación** (referenciado en 63 archivos b
 
 | Action                               | Firma / Parámetros     | Descripción                                                                                                     |
 | ------------------------------------ | ---------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `addTransaction(options = {})`       | `{ awaitRemote? }`     | Crea transacción `income`, `expense` o `transfer` con UI optimista (`useOptimisticSync`), stockLogs y trazabilidad. Retorna `{ success: true, transactionId, transactionUuid }`. |
+| `addTransaction(options = {})`       | `{ awaitRemote? }`     | Estampa metadatos, captura `initialSnapshot` síncrono y `executionState` determinista (`createTransactionExecutionState`), aplica UI optimista (`useOptimisticSync`) y en `remoteUpdate(retryContext)` delega a `executeTransactionPayload()` con `createFirestoreTransactionAdapters({ businessId, user, hooks })`. Retorna `{ success: true, transactionId, transactionUuid }`. |
 | `saveSystemTransaction(transaction)` | `Object` (con `uuid`)  | Guarda directamente en Firestore una transacción de sistema (`opening`, `closure`, `adjustment`) vía `createTransaction`. |
 | `addQuote(expirationDays = 15)`      | `Number`               | Crea cotización `COT-YYYY-####` en `businesses/{businessId}/quotes/{uuid}` sin afectar stock ni cuentas; actualiza metadata del cliente si aplica. |
 | `getNextQuoteNumber()`               | —                      | Calcula el siguiente correlativo `COT-YYYY-####` en `quotes`.                                                  |
@@ -219,7 +215,7 @@ Es el **store más usado en toda la aplicación** (referenciado en 63 archivos b
 | `modifyTransactionExpenseDescriptionAndCost(desc, cost)` | `String, Number`            | Asigna `description` y `cost` (legacy).                                       |
 | `modifyTransactionExpenseDescription(description)`       | `String`                    | Asigna `transactionToAdd.description`.                                        |
 | `modifyTransactionExpenseCost(cost)`                     | `Number`                    | Asigna `transactionToAdd.cost` (legacy).                                      |
-| `getTransactionToAddTotal()`                             | —                           | Suma `multiplyMoney(item.price, item.quantity)` de `items` (o `amount` si `items` está vacío). **No incluye** `packagingCost` ni `deliveryCost`. |
+| `getTransactionToAddTotal()`                             | —                           | Suma `multiplyMoney(item.price, item.quantity)` de `items` + `packagingCost` + `deliveryCost` (cuando `salesChannel === 'DELIVERY' && deliveryPlatform === 'whatsapp' && !isDeliveryFree`), y `materialItems` en `expense/materials` (con `round2`/`addMoney`). |
 | `modifyTransactionToAddAccount(account)`                 | `String`                    | Asigna `transactionToAdd.account`.                                            |
 | `setExpenseDescription(description)`                     | `String`                    | Asigna `transactionToAdd.description`.                                        |
 | `setExpenseAmount(amount)`                               | `Number \| String`          | Asigna `amount = parseMoneyFloat(amount)`.                                    |
@@ -263,7 +259,7 @@ Es el **store más usado en toda la aplicación** (referenciado en 63 archivos b
 | `deletePaymentTransaction(transactionToDelete)`                | `Object`                                                             | Delega a `deletePaymentFromTransaction(transactionToDelete.uuid, transactionToDelete.relatedTransactionId)`.    |
 | `deleteOneTransactionByID(transactionID, confirmCallback = null, options = {})` | `String, Function?, Object?`                           | Despachador principal de eliminación con integridad referencial según `type`: rechaza `opening` y `closure` de días pasados; en `income` llama internamente a `deleteIncomeTransaction` (vía `useSaleDeletion().executeSaleDeletion` → Cloud Function `deleteSale`); en `expense` llama a `deleteMaterialExpenseTransaction` o `deleteOtherExpenseTransaction`; en `payment`/`transfer`/`closure` ejecuta sus handlers internos; luego refresca `getTransactionsToday()` y resetea `accountsBalanceFlowStore`. |
 
-*(Nota: `deleteIncomeTransaction`, `deleteMaterialExpenseTransaction`, `deleteOtherExpenseTransaction`, `deleteTransferTransaction`, `deleteClosureTransaction`, `processCompositionStockLogs`, `normalizeCallableTimestamp` y `getDeleteWarningMessage` son helpers internos del módulo y no se retornan en `useTransactionStore()`).*
+*(Nota: `processCompositionStockLogs` fue **eliminada** en Sub-fase 0C al delegarse al motor headless `transactionRunner.js`. `deleteIncomeTransaction`, `deleteMaterialExpenseTransaction`, `deleteOtherExpenseTransaction`, `deleteTransferTransaction`, `deleteClosureTransaction`, `normalizeCallableTimestamp` y `getDeleteWarningMessage` siguen siendo helpers internos del módulo y no se retornan en `useTransactionStore()`).*
 
 ---
 
@@ -271,7 +267,7 @@ Es el **store más usado en toda la aplicación** (referenciado en 63 archivos b
 
 | Operación / Flujo | Colecciones escritas desde el store | Efectos secundarios y Cloud Functions |
 |---|---|---|
-| `addTransaction` (`income`) | `products/{id}` + `products/{id}/stockLog/{logId}` (producto, materiales vía `processCompositionStockLogs` como `production_out`, y envases `packagingItems` como `sell`), `transactions/{uuid}`, `expenses/{expenseId}` + `transactions/{commissionExpenseUuid}` (si `DELIVERY` y `platformCommissionAmount > 0`), `expenses/{expenseId}` + `transactions/{deliveryExpenseUuid}` (si `DELIVERY` + `whatsapp` y `deliveryCost > 0`), `traceability` | `processTransactionBackground` (`clients/{id}`, `quotes/{quoteId}`, `processingStatus`), `onTransactionWrite` (`dailySummaries/{day}`, `streak`), `trackTransactionCreated` (Analytics) |
+| `addTransaction` (`income`) | `products/{id}` + `products/{id}/stockLog/{logId}` (producto, materiales de composición como `production_out` vía `transactionRunner.js`, y envases `packagingItems` como `sell`), `transactions/{uuid}`, `expenses/{expenseId}` + `transactions/{commissionExpenseUuid}` (si `DELIVERY` y `platformCommissionAmount > 0`), `expenses/{expenseId}` + `transactions/{deliveryExpenseUuid}` (si `DELIVERY` + `whatsapp` y `deliveryCost > 0`, incluso si `isDeliveryFree === true`), `traceability` | `processTransactionBackground` (`clients/{id}`, `quotes/{quoteId}`, `processingStatus`), `onTransactionWrite` (`dailySummaries/{day}`, `streak`), `trackTransactionCreated` (Analytics) |
 | `addTransaction` (`expense` / `materials`) | `products/{id}` + `stockLog` (vía `inventoryStore.addMaterialItemsToInventoryForPurchase`), `expenses/{uuid}`, `transactions/{uuid}`, `suppliers/{id}` (vía `updateSupplierMetadata`), `traceability` | `processTransactionBackground`, `onTransactionWrite`, `trackTransactionCreated` |
 | `addTransaction` (`expense` / `labor`, `overhead`, `owner_draw`) | `expenses/{expenseId}` (crea o agrega log; pre-clasifica `overhead` nuevo con `classifyOverhead`), `transactions/{uuid}`, `suppliers/{id}`, `traceability` | `classifyExpenseOnCreate` (si `expenses/{id}` nuevo en `overhead` sin `local_rules`), `processTransactionBackground`, `onTransactionWrite` |
 | `addTransaction` (`transfer`) | `transactions/{uuid}`, `traceability` | `processTransactionBackground`, `onTransactionWrite` |
@@ -282,21 +278,42 @@ Es el **store más usado en toda la aplicación** (referenciado en 63 archivos b
 
 ---
 
-## Riesgos de Concurrencia, Optimistic Sync y Casos Borde
+## Arquitectura de Delegación al Motor Headless (`addTransaction`, Sub-fase 0C)
 
-1. **Snapshot diferido en `addTransaction()` (Crítico):** `transactionSnapshot` se captura en la línea 419 **dentro** de `remoteUpdate()`, no de forma síncrona al invocar `addTransaction()`. Si `options.awaitRemote` es `false` (comportamiento por defecto) y el llamador ejecuta `resetTransactionToAdd()` inmediatamente después de `addTransaction()`, o inicia una segunda transacción concurrente, `remoteUpdate()` puede leer un `transactionToAdd.value` ya mutado o limpiado. Además, L939–940 y L1278–1280 acceden a `transactionToAdd.value` después de `await`.
-2. **Amplificación por reintentos en `useOptimisticSync`:** `useOptimisticSync` reintenta `remoteUpdate()` hasta 3 veces ante error. Dado que `remoteUpdate()` ejecuta primero `createStockLog`, `processCompositionStockLogs`, `addMaterialItemsToInventoryForPurchase` y `createExpenseWithLog` antes de `createTransaction()`, un fallo en la escritura final puede duplicar o triplicar mutaciones de stock y documentos `expenses`. El `rollback()` local (L1308–1315) solo remueve la transacción de `transactionsInStore` en memoria y no revierte escrituras ya hechas en Firestore.
-3. **Estado singleton compartido:** `transactionToAdd`, `itemToAddInTransaction`, `itemToAddInExpenseMaterial`, `status` y `transactionsInStore` son refs únicos a nivel de módulo, lo que impide construir dos transacciones en paralelo (p. ej., múltiples solicitudes simultáneas en un motor de voz).
-4. **Dependencia de memoria en `createPaymentTransaction()`:** Busca `originalTransaction` solo en `transactionsInStore.value` (L3319), a diferencia de `deleteOneTransactionByID` y `deletePaymentFromTransaction` que hacen fallback a Firestore si no está en memoria.
-5. **Otros detalles de implementación:**
-   - `getTransactionToAddTotal()` (L1767) no suma `packagingCost` ni `deliveryCost` (a diferencia de `addTransaction()` L353–361).
-   - `setPaymentInfo()` (L3205–3233) no asigna `transactionToAdd.value.account = paymentMethod` en pagos parciales/crédito (solo en el objeto `payments[0].account` y en el branch de pago completo L3238).
-   - `addItemToTransaction()` (L1998) calcula `baseQuantity` con redondeo a 2 decimales en lugar de 3 decimales como `toBaseQuantity()` de `presentationMath.js`.
-   - `processCompositionStockLogs()` (L301) y el bloque de `packagingItems` (L589) capturan errores individuales devolviendo `null` para no abortar la venta.
+Dentro de `addTransaction(options = {})`, `remoteUpdate(retryContext = {})` ya no ejecuta directamente escrituras de Firestore ni composición; delega todo el pipeline idempotente al motor headless:
+
+1. Resuelve `checkpoint = retryContext?.checkpoint || executionState`, `businessId = ensureBusinessId()` y `user = { uid, displayName, rol }` desde `initialSnapshot`.
+2. Construye `adapters = createFirestoreTransactionAdapters({ businessId, user, hooks })` con los hooks de integración UI/store:
+   - `processMaterialPurchases`: delega en `useInventoryStore().addMaterialItemsToInventoryForPurchase(pending, txId)`.
+   - `startOperationChain`: `startOperationChain` de `useTraceability`.
+   - `logTransactionOperation`: wrapper que captura `traceId` (en `'create'`) y marca `runnerErrorLogged = true` (en `'error'`) para evitar doble log en `catch`.
+   - `updateSupplierMetadata`: dynamic import de `@/stores/supplierStore`.
+   - `trackTransactionCreated`: filtra con `isValidTransactionForStreak(ev?.transactionType)` y garantiza `businessId` y `dayId` local (`YYYY-MM-DD`).
+   - `onExpenseStoreReset`: `() => expensesStore.resetExpenseToAdd()`.
+3. Ejecuta `executeTransactionPayload(initialSnapshot, { businessId, user, adapters }, { checkpoint, validate: false, skipHydration: true, idGenerator: uuidv4 })`.
+4. Confirma el item optimista en `transactionsInStore.value` usando `runnerResult.transaction` (`isOptimistic: false`) y fija `status.value = 'success'`.
+
+## Riesgos de Concurrencia, Optimistic Sync y Casos Borde (Estado 2026-12-19)
+
+1. **Snapshot diferido en `addTransaction()` — ✅ Resuelto en 0A/0C:** `initialSnapshot` se captura de forma **síncrona** al inicio de `addTransaction()` y se entrega clonado/inmutable a `executeTransactionPayload()`. Cero lecturas/mutaciones post-`await` sobre `transactionToAdd.value`.
+2. **Amplificación por reintentos en `useOptimisticSync` — ✅ Resuelto en 0A/0C:** `executionState` (`createTransactionExecutionState`) persiste vía `retryContext.checkpoint` entre intentos. `stockLogUuid`, `logId`, `expenseId`, `commissionExpenseUuid` y `deliveryExpenseUuid` son deterministas y cada paso está protegido por flags (`runIdempotentStep`), evitando duplicaciones de stock, gastos o transacciones enlazadas.
+3. **Estado singleton compartido en wizard UI — ⚠️ Mitigado para voz/lotes:** los refs de `transactionStore.js` se mantienen para compatibilidad del wizard UI, mientras que voz y multisolicitudes usan directamente `executeTransactionPayload()` / `executeTransactionBatch()` de `transactionRunner.js` (100% libres de refs globales).
+4. **Dependencia de memoria en `createPaymentTransaction()` — ✅ Resuelto en 0A:** si no encuentra la transacción en `transactionsInStore.value`, hace fallback a `await getTransactionByID()`.
+5. **Otros detalles corregidos en 0A:**
+   - `getTransactionToAddTotal()` ahora suma `items` + `packagingCost` + `deliveryCost` (WhatsApp no gratis) y `materialItems` en `expense/materials` con `round2`/`addMoney`.
+   - `setPaymentInfo()` ahora sincroniza `transactionToAdd.value.account = paymentMethod` también en pagos parciales/crédito.
+   - `addItemToTransaction()` usa `toBaseQuantity()` (3 decimales en `item.baseQuantity`, mientras `createStockLog` continúa aplicando `roundStock()` a 2 decimales).
+   - *(Comportamiento intencional)* `transactionRunner.js` captura errores individuales en composición (`production_out`) y envases (`packagingItems`) devolviendo `null` para no abortar la venta.
 
 ---
 
 ## Changelog
+
+### [2026-12-19 - Sub-fase 0C: integración con motor headless]
+- `transactionStore.js` reducido de **4,188 → 3,046 líneas** (**-1,142 líneas netas**, +62/-1,204).
+- `addTransaction()` delega `remoteUpdate(retryContext)` a `executeTransactionPayload()` + `createFirestoreTransactionAdapters({ businessId, user, hooks })`.
+- Eliminada `processCompositionStockLogs()` (0 referencias restantes) e imports sin uso (`useInventory`, `useExpenses` estático, `roundStock`, `collection`/`query`/`where`/`getDocs` estáticos, `classifyStatementLine`, `ensureCheckpointEntry`, `runIdempotentStep`).
+- Documentados los bugs y riesgos resueltos en 0A/0B/0C (`initialSnapshot` síncrono, idempotencia por checkpoint, `resetTransactionToAdd`, `amount: 0`, `getTransactionToAddTotal`, `setPaymentInfo`, `baseQuantity` a 3 decimales vs `roundStock` a 2 decimales, fallback Firestore en `createPaymentTransaction`).
 
 ### [2026-12-16 - Actualización completa contra código fuente]
 - Documentado el esquema completo de `transactionToAdd`, `itemToAddInTransaction` y `itemToAddInExpenseMaterial` (3,874 líneas), incluyendo canal de venta, delivery, envases, detracciones SPOT, `expensePreset`, `statementLine`, `promisedPaymentDate`, `receivableNote`, `deliveryCheck`, `quoteId`, `recurringId`/`recurringPeriod` y campos de presentaciones/margen.

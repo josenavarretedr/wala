@@ -251,8 +251,22 @@ const normalizePresentations = (presentations = [], baseUnit = 'uni', basePrice 
   return normalized;
 };
 
-export function useInventory() {
-  const businessStore = useBusinessStore();
+const getBusinessStoreSafe = () => {
+  try {
+    return useBusinessStore();
+  } catch {
+    return null;
+  }
+};
+
+export function useInventory(options = {}) {
+  const defaultBusinessId = typeof options === 'string'
+    ? options
+    : (options?.businessId || null);
+
+  const resolveBusinessId = (explicitBusinessId = null) => (
+    explicitBusinessId || defaultBusinessId || ensureBusinessId()
+  );
 
   const adjustProductCount = async (businessId, amount) => {
     try {
@@ -261,8 +275,9 @@ export function useInventory() {
         'usage.productCount': increment(amount),
         'usage.lastUpdated': serverTimestamp()
       });
-      // Actualizar estado local del store de negocio si es el negocio actual
-      if (businessStore.business && businessStore.business.id === businessId) {
+      // Actualizar estado local del store de negocio si está disponible y es el negocio actual
+      const businessStore = getBusinessStoreSafe();
+      if (businessStore?.business && businessStore.business.id === businessId) {
         if (!businessStore.business.usage) {
           businessStore.business.usage = { productCount: 0 };
         }
@@ -276,9 +291,9 @@ export function useInventory() {
     }
   };
 
-  const createItem = async (item, type = 'MERCH') => {
+  const createItem = async (item, type = 'MERCH', explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
       if (!businessId) {
         console.warn('No se puede crear item sin businessId activo');
@@ -337,9 +352,9 @@ export function useInventory() {
    * @param {boolean} productData.trackStock - Controlar stock (default: según tipo)
    * @returns {Promise<string>} UUID del producto creado
    */
-  const createProduct = async (productData) => {
+  const createProduct = async (productData, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
       if (!businessId) {
         throw new Error('No se puede crear producto sin businessId activo');
@@ -447,27 +462,30 @@ export function useInventory() {
     }
   };
 
-  const createService = async (serviceData) => {
+  const createService = async (serviceData, explicitBusinessId = null) => {
     return await createProduct({
       ...serviceData,
       type: 'SERVICE',
       trackStock: false,
-    });
+    }, explicitBusinessId);
   }
 
 
 
-  const createStockLog = async (item, typeStockLog = 'sell') => {
+  const createStockLog = async (item, typeStockLog = 'sell', explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
       if (!businessId) {
         console.warn('No se puede crear stock log sin businessId activo');
         return null;
       }
 
+      // Regla de redondeo: item.baseQuantity conserva 3 decimales vía toBaseQuantity().
+      // En Kardex (stockLog.quantity y stockLog.quantityDeducted) se aplica roundStock() (2 decimales)
+      // para mantener paridad exacta con el stock acumulado en Firestore y deleteSale.js.
       const stockLog = {
-        uuid: uuidv4(),
+        uuid: item.stockLogUuid || uuidv4(),
         quantity: roundStock(Number(item.quantity || 0)),
         type: typeStockLog,
         variantId: item.variantId || null,
@@ -559,6 +577,21 @@ export function useInventory() {
       }
 
       const productRef = doc(db, `businesses/${businessId}/products`, item.uuid);
+      const stockLogRef = doc(db, `businesses/${businessId}/products/${item.uuid}/stockLog`, stockLog.uuid);
+
+      // Idempotencia: si se proveyó stockLogUuid pre-generado y ya existe en Firestore,
+      // omitir la escritura y no volver a descontar/sumar stock.
+      if (item.stockLogUuid) {
+        const existingStockLogDoc = await getDoc(stockLogRef);
+        if (existingStockLogDoc.exists()) {
+          console.log('ℹ️ [IDEMPOTENCY] StockLog ya existe, omitiendo duplicado y ajuste de stock:', {
+            productId: item.uuid,
+            stockLogUuid: stockLog.uuid,
+            type: typeStockLog
+          });
+          return stockLog.uuid;
+        }
+      }
 
       // Verificar si el producto existe antes de actualizar
       const productDoc = await getDoc(productRef);
@@ -654,7 +687,6 @@ export function useInventory() {
       }
 
       // ✅ CREAR STOCKLOG EN SUBCOLLECTION (nueva estructura)
-      const stockLogRef = doc(db, `businesses/${businessId}/products/${item.uuid}/stockLog`, stockLog.uuid);
       await setDoc(stockLogRef, {
         ...stockLog,
         createdAt: serverTimestamp(),
@@ -761,9 +793,9 @@ export function useInventory() {
     }
   };
 
-  const deleteStockLog = async (transactionDataById) => {
+  const deleteStockLog = async (transactionDataById, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
       if (!businessId) {
         console.warn('No se puede eliminar stock log sin businessId activo');
@@ -814,9 +846,9 @@ export function useInventory() {
    * @param {Date|Timestamp} filters.endDate - Fecha de fin
    * @returns {Promise<Array>} Array de stockLogs
    */
-  const getStockLogsByProduct = async (productId, filters = {}) => {
+  const getStockLogsByProduct = async (productId, filters = {}, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
       if (!businessId) {
         console.warn('No se puede obtener stockLogs sin businessId activo');
@@ -891,12 +923,12 @@ export function useInventory() {
    * @param {string} type - Tipo de stockLog (default: 'sell')
    * @returns {Promise<Array>} Array de stockLogs filtrados
    */
-  const getStockLogsByDateRange = async (productId, startDate, endDate, type = 'sell') => {
+  const getStockLogsByDateRange = async (productId, startDate, endDate, type = 'sell', explicitBusinessId = null) => {
     return await getStockLogsByProduct(productId, {
       type,
       startDate,
       endDate
-    });
+    }, explicitBusinessId);
   };
 
   const updateStock = async (productRef, stockLog, quantityForStock = undefined) => {
@@ -1002,9 +1034,9 @@ export function useInventory() {
     }
   };
 
-  const getAllItemsInInventory = async () => {
+  const getAllItemsInInventory = async (explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
       if (!businessId) {
         console.warn('No se puede obtener inventario sin businessId activo');
@@ -1024,9 +1056,9 @@ export function useInventory() {
     }
   };
 
-  const getProductById = async (productId) => {
+  const getProductById = async (productId, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
       if (!businessId) {
         console.warn('No se puede obtener producto sin businessId activo');
@@ -1090,9 +1122,9 @@ export function useInventory() {
     }
   };
 
-  const updateProduct = async (productId, updatedData) => {
+  const updateProduct = async (productId, updatedData, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
       if (!businessId) {
         console.warn('No se puede actualizar producto sin businessId activo');
@@ -1302,9 +1334,9 @@ export function useInventory() {
    * @param {string} productId - ID del producto a eliminar
    * @returns {Promise<boolean>}
    */
-  const deleteProduct = async (productId) => {
+  const deleteProduct = async (productId, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
       if (!businessId) {
         throw new Error('No se puede eliminar producto sin businessId activo');
@@ -1349,9 +1381,9 @@ export function useInventory() {
    * @param {string|Object} descriptionOrData - Descripción del producto o { description, type, businessId }
    * @returns {Promise<Object>} Clasificación sugerida
    */
-  const classifyProduct = async (descriptionOrData) => {
+  const classifyProduct = async (descriptionOrData, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
 
       // Si se pasa solo string, construir objeto
       const data = typeof descriptionOrData === 'string'
@@ -1372,9 +1404,9 @@ export function useInventory() {
    * @param {string} productId 
    * @param {Object} newClassification 
    */
-  const correctClassification = async (productId, newClassification) => {
+  const correctClassification = async (productId, newClassification, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
       const productRef = doc(db, `businesses/${businessId}/products`, productId);
 
       const updateData = {
@@ -1401,9 +1433,9 @@ export function useInventory() {
    * 📋 Obtener productos sin clasificar o pendientes de revisión
    * @returns {Promise<Array>} Lista de productos
    */
-  const getUnclassifiedProducts = async () => {
+  const getUnclassifiedProducts = async (explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
       const productsRef = collection(db, `businesses/${businessId}/products`);
 
       const q = query(
@@ -1454,9 +1486,7 @@ export function useInventory() {
    */
   const loadLocalTaxonomy = async (businessId) => {
     try {
-      if (!businessId) {
-        businessId = ensureBusinessId();
-      }
+      businessId = resolveBusinessId(businessId);
 
       const taxonomyRef = doc(db, 'businesses', businessId, 'settings', 'taxonomies');
       const taxonomySnap = await getDoc(taxonomyRef);
@@ -1636,9 +1666,7 @@ export function useInventory() {
    */
   const updateLocalTaxonomy = async (businessId, classification, userInput, confidence) => {
     try {
-      if (!businessId) {
-        businessId = ensureBusinessId();
-      }
+      businessId = resolveBusinessId(businessId);
 
       const taxonomyRef = doc(db, 'businesses', businessId, 'settings', 'taxonomies');
       const taxonomySnap = await getDoc(taxonomyRef);
@@ -1860,7 +1888,7 @@ export function useInventory() {
    */
   const createLocalRule = async (businessId, userInput, classification, confidence, taxonomyData = null) => {
     try {
-      if (!businessId) businessId = ensureBusinessId();
+      businessId = resolveBusinessId(businessId);
 
       const normalized = normalizeDescription(userInput);
 
@@ -1957,7 +1985,7 @@ export function useInventory() {
    */
   const updateTaxonomyFromClassification = async (classification, userInput, isAccepted = true, businessId = null, industry = null) => {
     try {
-      if (!businessId) businessId = ensureBusinessId();
+      businessId = resolveBusinessId(businessId);
 
       const confidence = classification.confidence || 0;
       const source = classification.source || 'unknown';
@@ -2041,9 +2069,9 @@ export function useInventory() {
    * @param {string} excludeProductId - ID del producto a excluir (evitar recursión)
    * @returns {Promise<Array>} - Array de productos
    */
-  const getMaterialCandidates = async (excludeProductId = null) => {
+  const getMaterialCandidates = async (excludeProductId = null, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
       if (!businessId) {
         throw new Error('No se puede obtener materiales sin businessId activo');
       }
@@ -2082,9 +2110,9 @@ export function useInventory() {
    * @param {string} productId - ID del producto
    * @returns {Promise<number|null>} - Costo del producto o null
    */
-  const getProductCostById = async (productId) => {
+  const getProductCostById = async (productId, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
       if (!businessId) {
         throw new Error('No se puede obtener costo sin businessId activo');
       }
@@ -2113,9 +2141,9 @@ export function useInventory() {
    * @param {number} totalCost - Costo total calculado
    * @returns {Promise<boolean>} - true si se guardó exitosamente
    */
-  const saveProductComposition = async (productId, composition, totalCost) => {
+  const saveProductComposition = async (productId, composition, totalCost, explicitBusinessId = null) => {
     try {
-      const businessId = ensureBusinessId();
+      const businessId = resolveBusinessId(explicitBusinessId);
       if (!businessId) {
         throw new Error('No se puede guardar composición sin businessId activo');
       }

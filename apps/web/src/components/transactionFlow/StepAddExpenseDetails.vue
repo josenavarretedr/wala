@@ -1444,12 +1444,17 @@ import {
 import { getBusinessCapabilities } from "@/utils/businessCapabilities";
 import {
   getVisiblePayLaborRoles,
-  classifyPayroll,
-  classifyMaterials,
-  classifyOperations,
-  suggestSplit,
   Bucket,
 } from "@/utils/expenseBucketClassifier";
+import {
+  buildMaterialPurchaseItem,
+  computeMaterialsTotal,
+  configureMaterialsExpense,
+  configureLaborExpense,
+  configureOverheadExpense,
+  configureOwnerDrawExpense,
+  applyExpenseTemplate,
+} from "@/domain/transactions/expenseDomain";
 
 // Computed
 const isCommerceBusiness = computed(() => {
@@ -1492,19 +1497,23 @@ const ownerSalaryFrequencyLabel = computed(() => {
 
 watch(withdrawalReason, (val) => {
   if (transactionStore.transactionToAdd.value.category === "owner_draw") {
-    const clean = (val || "").trim();
-    const desc = clean ? `Retiro personal: ${clean}` : "Retiro personal del dueño";
-    description.value = desc;
-    transactionStore.setExpenseDescription(desc);
+    const next = configureOwnerDrawExpense(transactionStore.transactionToAdd.value, {
+      withdrawalReason: val,
+    });
+    description.value = next.description;
+    transactionStore.setExpenseDescription(next.description);
   }
 });
 
 watch(familyMemberName, (val) => {
   if (transactionStore.transactionToAdd.value.subcategory === "family_salary") {
-    const clean = (val || "").trim();
-    const desc = clean ? `Salario familiar: ${clean}` : "Salario de los familiares";
-    description.value = desc;
-    transactionStore.setExpenseDescription(desc);
+    const next = configureLaborExpense(
+      transactionStore.transactionToAdd.value,
+      { recipient: "family_salary", familyMemberName: val },
+      currentBusinessType.value
+    );
+    description.value = next.description;
+    transactionStore.setExpenseDescription(next.description);
   }
 });
 
@@ -1604,50 +1613,42 @@ const handleExpenseSelected = (expenseData) => {
     // La categoría se mantiene de StepExpenseType (no resetear)
   }
 
-  // Actualizar stores
-  transactionStore.setExpenseDescription(expenseData.description);
-  transactionStore.transactionToAdd.value.expenseId =
-    expenseData.selectedExpenseId;
-  transactionStore.transactionToAdd.value.oldOrNewExpense =
-    expenseData.oldOrNewExpense;
+  // Actualizar stores usando helper puro de dominio
+  const nextDraft = applyExpenseTemplate(
+    transactionStore.transactionToAdd.value,
+    expenseData,
+    { businessType: currentBusinessType.value }
+  );
+
+  transactionStore.setExpenseDescription(nextDraft.description);
+  transactionStore.transactionToAdd.value.expenseId = nextDraft.expenseId;
+  transactionStore.transactionToAdd.value.oldOrNewExpense = nextDraft.oldOrNewExpense;
 
   if (expenseData.category) {
-    transactionStore.setExpenseCategory(expenseData.category);
+    transactionStore.setExpenseCategory(nextDraft.category);
   }
-
   if (expenseData.subcategory) {
-    transactionStore.setExpenseSubcategory(expenseData.subcategory);
+    transactionStore.setExpenseSubcategory(nextDraft.subcategory);
   }
-
   if (expenseData.subsubcategory) {
-    transactionStore.transactionToAdd.value.subsubcategory = expenseData.subsubcategory;
+    transactionStore.transactionToAdd.value.subsubcategory = nextDraft.subsubcategory;
   }
-
-  if (expenseData.paylabor) {
-    selectedPayLabor.value = expenseData.paylabor;
-    transactionStore.setPayLabor(expenseData.paylabor);
-  } else if (
-    transactionStore.transactionToAdd.value.category === "labor" &&
-    expenseData.oldOrNewExpense === "new"
-  ) {
-    applySingleVisiblePayLaborIfApplicable();
+  if (nextDraft.paylabor) {
+    selectedPayLabor.value = nextDraft.paylabor;
+    transactionStore.setPayLabor(nextDraft.paylabor);
   }
-
   if (expenseData.overheadUsage) {
-    selectedOverheadUsage.value = expenseData.overheadUsage;
-    transactionStore.setOverheadUsage(expenseData.overheadUsage);
+    selectedOverheadUsage.value = nextDraft.overheadUsage;
+    transactionStore.setOverheadUsage(nextDraft.overheadUsage);
   }
-
   if (expenseData.statementLine) {
-    transactionStore.transactionToAdd.value.statementLine = expenseData.statementLine;
+    transactionStore.transactionToAdd.value.statementLine = nextDraft.statementLine;
   }
-
-  if (expenseData.bucket) {
-    transactionStore.setBucket(expenseData.bucket);
+  if (nextDraft.bucket) {
+    transactionStore.setBucket(nextDraft.bucket);
   }
-
-  if (expenseData.splits) {
-    transactionStore.setSplits(expenseData.splits);
+  if (expenseData.splits || (nextDraft.paylabor && !expenseData.paylabor)) {
+    transactionStore.setSplits(nextDraft.splits ?? null);
   }
 
   console.log("✅ DEBUG - After Selection:", {
@@ -1972,37 +1973,47 @@ watch(
 const handleAddMaterial = () => {
   const mat = transactionStore.itemToAddInExpenseMaterial.value;
   const pres = currentMaterialPresentation.value;
-  if (pres) {
-    mat.presentationId = pres.id;
-    mat.presentationName = pres.name;
-    mat.conversionFactor = activeConversionFactor.value;
-    mat.baseQuantity = equivalentMaterialBaseQty.value;
-    mat.baseUnitCost = equivalentMaterialUnitCost.value;
-    mat.isNewPresentationOnTheFly = mat.oldOrNewProduct === "old" && isCreatingPackageOnTheFly.value;
-    if (mat.oldOrNewProduct === "new") {
-      mat.presentationUsage = mat.productType === "RAW_MATERIAL" ? ["buy"] : ["buy", "sell"];
-    }
-  }
-
   const activeBusinessId = route.params.businessId || businessStore.business?.id;
   const prodId = mat.selectedProductUuid || mat.uuid;
   const existingProd = prodId
-    ? (inventoryStore.allItemsInInventory.value || []).find((p) => p.uuid === prodId)
+    ? (inventoryStore.allItemsInInventory.value || []).find((p) => p.uuid === prodId) || null
     : null;
-  const prevCost = Number(existingProd?.cost || 0);
-  const newUnitCost = pres
-    ? Number(equivalentMaterialUnitCost.value || 0)
-    : Number(mat.cost || 0);
 
-  if (activeBusinessId && existingProd && prevCost > 0 && newUnitCost >= prevCost * 1.05) {
-    const pct = Math.round(((newUnitCost - prevCost) / prevCost) * 100);
+  const built = buildMaterialPurchaseItem(
+    {
+      ...mat,
+      presentationId: pres?.id ?? mat.presentationId,
+      presentationName: pres?.name ?? mat.presentationName,
+      conversionFactor: activeConversionFactor.value,
+      baseQuantity: equivalentMaterialBaseQty.value,
+      baseUnitCost: equivalentMaterialUnitCost.value,
+      isCustomPackage: isCustomPackageActive.value,
+      isNewPresentationOnTheFly: mat.oldOrNewProduct === "old" && isCreatingPackageOnTheFly.value,
+    },
+    existingProd,
+    { businessType: currentBusinessType.value }
+  );
+
+  if (pres) {
+    mat.presentationId = built.item.presentationId;
+    mat.presentationName = built.item.presentationName;
+    mat.conversionFactor = built.item.conversionFactor;
+    mat.baseQuantity = built.item.baseQuantity;
+    mat.baseUnitCost = built.item.baseUnitCost;
+    mat.isNewPresentationOnTheFly = built.item.isNewPresentationOnTheFly;
+    if (mat.oldOrNewProduct === "new") {
+      mat.presentationUsage = built.item.presentationUsage;
+    }
+  }
+
+  if (activeBusinessId && built.costIncreaseAlert) {
     toastWarning(
-      `Este insumo subió ${pct}% vs. su costo anterior. Revisar precios de venta`,
+      `Este insumo subió ${built.costIncreaseAlert.pct}% vs. su costo anterior. Revisar precios de venta`,
       {
         duration: 4500,
         actionLink: {
           text: "Revisar precios de venta",
-          route: `/business/${activeBusinessId}/inventory/product/${existingProd.uuid}/edit-economic-info`,
+          route: `/business/${activeBusinessId}/inventory/product/${built.costIncreaseAlert.productId}/edit-economic-info`,
         },
       }
     );
@@ -2061,18 +2072,8 @@ const handleAddMaterialOnEnter = () => {
 /**
  * Calcula el total de materiales agregados
  */
-const getMaterialsTotal = () => {
-  if (!transactionStore.transactionToAdd.value.materialItems) {
-    return 0;
-  }
-
-  return transactionStore.transactionToAdd.value.materialItems.reduce(
-    (sum, material) => {
-      return sum + (material.cost || 0) * (material.quantity || 0);
-    },
-    0,
-  );
-};
+const getMaterialsTotal = () =>
+  computeMaterialsTotal(transactionStore.transactionToAdd.value.materialItems);
 
 /**
  * Calcula el total del material actual (no agregado aún)
@@ -2118,12 +2119,14 @@ const visiblePayLaborRoles = computed(() => {
 // ========================================
 
 const selectPayLaborRole = (role) => {
-  selectedPayLabor.value = role;
-  transactionStore.setPayLabor(role);
-
-  // Calcular bucket automáticamente
-  const bucket = classifyPayroll(currentBusinessType.value, role);
-  transactionStore.setBucket(bucket);
+  const next = configureLaborExpense(
+    transactionStore.transactionToAdd.value,
+    { paylabor: role },
+    currentBusinessType.value
+  );
+  selectedPayLabor.value = next.paylabor;
+  transactionStore.setPayLabor(next.paylabor);
+  transactionStore.setBucket(next.bucket);
   transactionStore.setSplits(null);
 };
 
@@ -2137,86 +2140,41 @@ const applySingleVisiblePayLaborIfApplicable = () => {
 
 const selectLaborRecipient = (recipient) => {
   const previousRecipient = laborRecipient.value;
-  const prevSubcategory = transactionStore.transactionToAdd.value.subcategory;
-  const prevPreset = transactionStore.transactionToAdd.value.expensePreset;
-
   laborRecipient.value = recipient;
 
-  // Limpiar selección previa de gasto
   selectedExpenseId.value = null;
   selectedExpenseMetadata.value = null;
-  transactionStore.transactionToAdd.value.expenseId = null;
 
-  if (recipient === "owner_salary") {
-    transactionStore.setExpenseSubcategory("owner_salary");
-    transactionStore.transactionToAdd.value.expensePreset = "owner_salary";
-    transactionStore.transactionToAdd.value.statementLine = null;
-    expenseType.value = "new";
-    transactionStore.transactionToAdd.value.oldOrNewExpense = "new";
+  const next = configureLaborExpense(
+    transactionStore.transactionToAdd.value,
+    {
+      recipient,
+      previousRecipient,
+      description: description.value,
+      amount: amount.value,
+      ownerSalaryAmount: ownerProfileConfig.value.ownerSalaryAmount,
+      familyMemberName: familyMemberName.value,
+    },
+    currentBusinessType.value
+  );
 
-    const currentDesc = (description.value || "").trim();
-    const isOtherTypeDesc =
-      previousRecipient === "family_salary" ||
-      previousRecipient === "other" ||
-      (!previousRecipient &&
-        prevSubcategory !== "owner_salary" &&
-        prevPreset !== "owner_salary") ||
-      !currentDesc ||
-      currentDesc === "Salario de los familiares" ||
-      currentDesc === "Salario a familiares" ||
-      currentDesc.startsWith("Salario familiar:") ||
-      currentDesc.startsWith("Retiro personal");
+  transactionStore.transactionToAdd.value.expenseId = next.expenseId ?? null;
+  transactionStore.setExpenseSubcategory(next.subcategory ?? null);
+  transactionStore.transactionToAdd.value.expensePreset = next.expensePreset ?? null;
+  transactionStore.transactionToAdd.value.statementLine = next.statementLine ?? null;
+  expenseType.value = next.oldOrNewExpense ?? null;
+  transactionStore.transactionToAdd.value.oldOrNewExpense = next.oldOrNewExpense ?? null;
+  description.value = next.description ?? "";
+  transactionStore.setExpenseDescription(description.value);
 
-    if (isOtherTypeDesc) {
-      description.value = "Salario del dueño";
-    }
-    transactionStore.setExpenseDescription(description.value);
-
-    if (
-      (!amount.value || amount.value <= 0) &&
-      ownerProfileConfig.value.ownerSalaryAmount > 0
-    ) {
-      amount.value = Number(ownerProfileConfig.value.ownerSalaryAmount);
-    }
-
-    applySingleVisiblePayLaborIfApplicable();
-  } else if (recipient === "family_salary") {
-    transactionStore.setExpenseSubcategory("family_salary");
-    transactionStore.transactionToAdd.value.expensePreset = "family_salary";
-    transactionStore.transactionToAdd.value.statementLine = null;
-    expenseType.value = "new";
-    transactionStore.transactionToAdd.value.oldOrNewExpense = "new";
-
-    description.value = familyMemberName.value.trim()
-      ? `Salario familiar: ${familyMemberName.value.trim()}`
-      : "Salario de los familiares";
-    transactionStore.setExpenseDescription(description.value);
-
-    applySingleVisiblePayLaborIfApplicable();
-  } else if (recipient === "other") {
-    const currentDesc = (description.value || "").trim();
-    const cameFromSalaryPreset =
-      previousRecipient === "owner_salary" ||
-      previousRecipient === "family_salary" ||
-      prevSubcategory === "owner_salary" ||
-      prevSubcategory === "family_salary" ||
-      prevPreset === "owner_salary" ||
-      prevPreset === "family_salary" ||
-      currentDesc === "Salario del dueño" ||
-      currentDesc === "Salario de los familiares" ||
-      currentDesc === "Salario a familiares" ||
-      currentDesc.startsWith("Salario familiar:");
-
-    transactionStore.setExpenseSubcategory(null);
-    transactionStore.transactionToAdd.value.expensePreset = null;
-    transactionStore.transactionToAdd.value.statementLine = null;
-
-    if (cameFromSalaryPreset) {
-      description.value = "";
-      expenseType.value = null;
-      transactionStore.setExpenseDescription("");
-      transactionStore.transactionToAdd.value.oldOrNewExpense = null;
-    }
+  if (next.amount !== undefined && next.amount !== amount.value) {
+    amount.value = next.amount;
+  }
+  if (next.paylabor) {
+    selectedPayLabor.value = next.paylabor;
+    transactionStore.setPayLabor(next.paylabor);
+    transactionStore.setBucket(next.bucket);
+    transactionStore.setSplits(null);
   }
 };
 
@@ -2224,104 +2182,108 @@ const selectLaborRecipient = (recipient) => {
 // HANDLERS PARA OVERHEAD USAGE
 // ========================================
 
-const selectOverheadUsage = (usage) => {
-  selectedOverheadUsage.value = usage;
-  transactionStore.setOverheadUsage(usage);
+const syncOverheadStateFromDomain = (next) => {
+  selectedOverheadUsage.value = next.overheadUsage;
+  transactionStore.setOverheadUsage(next.overheadUsage);
+  transactionStore.setBucket(next.bucket ?? null);
 
-  if (usage === "MIXED" && amount.value > 0) {
-    // Calcular split sugerido
-    const suggested = suggestSplit(
-      currentBusinessType.value,
-      description.value,
-    );
-    producePercentage.value = suggested.produce;
-    adminPercentage.value = suggested.admin;
-    produceAmount.value =
-      Math.round(amount.value * suggested.produce * 100) / 100;
-    adminAmount.value =
-      Math.round((amount.value - produceAmount.value) * 100) / 100;
-    updateSplitsInStore();
-    transactionStore.setBucket(null);
-  } else if (usage === "PRODUCE") {
-    transactionStore.setBucket(Bucket.MANUFACTURING_OH);
-    transactionStore.setSplits(null);
-    producePercentage.value = 0;
-    adminPercentage.value = 0;
-    produceAmount.value = 0;
-    adminAmount.value = 0;
-  } else if (usage === "ADMIN") {
-    transactionStore.setBucket(Bucket.OVERHEAD);
+  if (next.overheadUsage === "MIXED" && Array.isArray(next.splits) && next.splits.length >= 2) {
+    const prodSplit = next.splits.find((s) => s.bucket === Bucket.MANUFACTURING_OH) || next.splits[0];
+    const admSplit = next.splits.find((s) => s.bucket === Bucket.OVERHEAD) || next.splits[1];
+    producePercentage.value = prodSplit.percentage;
+    adminPercentage.value = admSplit.percentage;
+    produceAmount.value = prodSplit.amount;
+    adminAmount.value = admSplit.amount;
+    transactionStore.setSplits(next.splits);
+  } else {
     transactionStore.setSplits(null);
     producePercentage.value = 0;
     adminPercentage.value = 0;
     produceAmount.value = 0;
     adminAmount.value = 0;
   }
+};
+
+const selectOverheadUsage = (usage) => {
+  const next = configureOverheadExpense(
+    {
+      ...transactionStore.transactionToAdd.value,
+      description: description.value,
+      amount: amount.value,
+    },
+    { overheadUsage: usage },
+    currentBusinessType.value
+  );
+  syncOverheadStateFromDomain(next);
 };
 
 // Handler para el slider de prorrateo
 const handleSliderChange = (value) => {
-  const pct = parseInt(value) / 100;
-  producePercentage.value = pct;
-  adminPercentage.value = 1 - pct;
-  produceAmount.value = Math.round(amount.value * pct * 100) / 100;
-  adminAmount.value =
-    Math.round((amount.value - produceAmount.value) * 100) / 100;
-  updateSplitsInStore();
+  const next = configureOverheadExpense(
+    {
+      ...transactionStore.transactionToAdd.value,
+      description: description.value,
+      amount: amount.value,
+    },
+    {
+      overheadUsage: "MIXED",
+      producePercentage: parseInt(value) / 100,
+    },
+    currentBusinessType.value
+  );
+  syncOverheadStateFromDomain(next);
 };
 
 // Handler para input de monto producción
 const handleProduceAmountChange = (value) => {
-  const val = parseFloat(value) || 0;
-  const clamped = Math.min(Math.max(val, 0), amount.value);
-  produceAmount.value = Math.round(clamped * 100) / 100;
-  adminAmount.value =
-    Math.round((amount.value - produceAmount.value) * 100) / 100;
-  if (amount.value > 0) {
-    producePercentage.value = produceAmount.value / amount.value;
-    adminPercentage.value = 1 - producePercentage.value;
-  }
-  updateSplitsInStore();
+  const next = configureOverheadExpense(
+    {
+      ...transactionStore.transactionToAdd.value,
+      description: description.value,
+      amount: amount.value,
+    },
+    {
+      overheadUsage: "MIXED",
+      produceAmount: parseFloat(value) || 0,
+    },
+    currentBusinessType.value
+  );
+  syncOverheadStateFromDomain(next);
 };
 
 // Handler para input de monto gestión
 const handleAdminAmountChange = (value) => {
-  const val = parseFloat(value) || 0;
-  const clamped = Math.min(Math.max(val, 0), amount.value);
-  adminAmount.value = Math.round(clamped * 100) / 100;
-  produceAmount.value =
-    Math.round((amount.value - adminAmount.value) * 100) / 100;
-  if (amount.value > 0) {
-    adminPercentage.value = adminAmount.value / amount.value;
-    producePercentage.value = 1 - adminPercentage.value;
-  }
-  updateSplitsInStore();
-};
-
-// Actualizar splits en el store
-const updateSplitsInStore = () => {
-  transactionStore.setSplits([
+  const next = configureOverheadExpense(
     {
-      bucket: Bucket.MANUFACTURING_OH,
-      amount: produceAmount.value,
-      percentage: producePercentage.value,
+      ...transactionStore.transactionToAdd.value,
+      description: description.value,
+      amount: amount.value,
     },
     {
-      bucket: Bucket.OVERHEAD,
-      amount: adminAmount.value,
-      percentage: adminPercentage.value,
+      overheadUsage: "MIXED",
+      adminAmount: parseFloat(value) || 0,
     },
-  ]);
+    currentBusinessType.value
+  );
+  syncOverheadStateFromDomain(next);
 };
 
 // Recalcular split cuando cambia el amount y está en MIXED
 watch(amount, (newAmount) => {
   if (selectedOverheadUsage.value === "MIXED" && newAmount > 0) {
-    produceAmount.value =
-      Math.round(newAmount * producePercentage.value * 100) / 100;
-    adminAmount.value =
-      Math.round((newAmount - produceAmount.value) * 100) / 100;
-    updateSplitsInStore();
+    const next = configureOverheadExpense(
+      {
+        ...transactionStore.transactionToAdd.value,
+        description: description.value,
+        amount: newAmount,
+      },
+      {
+        overheadUsage: "MIXED",
+        producePercentage: producePercentage.value,
+      },
+      currentBusinessType.value
+    );
+    syncOverheadStateFromDomain(next);
   }
 });
 
@@ -2330,8 +2292,11 @@ watch(
   () => transactionStore.transactionToAdd.value.category,
   (newCat, oldCat) => {
     if (newCat === "materials") {
-      const bucket = classifyMaterials(currentBusinessType.value);
-      transactionStore.setBucket(bucket);
+      const next = configureMaterialsExpense(
+        transactionStore.transactionToAdd.value,
+        currentBusinessType.value
+      );
+      transactionStore.setBucket(next.bucket);
     }
     // Solo resetear clasificación cuando cambia realmente la categoría (no en montaje inicial)
     if (oldCat !== undefined && newCat !== oldCat) {
@@ -2363,8 +2328,11 @@ onMounted(async () => {
 
   // Auto-clasificar materials también en onMounted
   if (transactionStore.transactionToAdd.value.category === "materials") {
-    const bucket = classifyMaterials(currentBusinessType.value);
-    transactionStore.setBucket(bucket);
+    const next = configureMaterialsExpense(
+      transactionStore.transactionToAdd.value,
+      currentBusinessType.value
+    );
+    transactionStore.setBucket(next.bucket);
   }
 
   // Cargar perfil financiero del negocio (sueldo configurado del dueño)
@@ -2439,13 +2407,16 @@ onMounted(async () => {
   const currentPreset = transactionStore.transactionToAdd.value.expensePreset;
 
   if (currentCat === "owner_draw") {
-    expenseType.value = "new";
-    transactionStore.transactionToAdd.value.oldOrNewExpense = "new";
-    transactionStore.transactionToAdd.value.statementLine = "owner_draw";
-    transactionStore.setExpenseSubcategory("personal_withdrawal");
+    const next = configureOwnerDrawExpense(transactionStore.transactionToAdd.value, {
+      withdrawalReason: withdrawalReason.value,
+    });
+    expenseType.value = next.oldOrNewExpense;
+    transactionStore.transactionToAdd.value.oldOrNewExpense = next.oldOrNewExpense;
+    transactionStore.transactionToAdd.value.statementLine = next.statementLine;
+    transactionStore.setExpenseSubcategory(next.subcategory);
     if (!withdrawalReason.value) {
-      description.value = transactionStore.transactionToAdd.value.description || "Retiro personal del dueño";
-      transactionStore.setExpenseDescription(description.value);
+      description.value = next.description;
+      transactionStore.setExpenseDescription(next.description);
     }
   } else if (currentCat === "labor") {
     if (currentSubcat === "owner_salary" || currentPreset === "owner_salary") {
